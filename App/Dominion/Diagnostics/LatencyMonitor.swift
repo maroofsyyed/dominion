@@ -3,10 +3,10 @@ import Foundation
 /// Rolling p50/p95 per pipeline stage, for the on-device latency HUD.
 struct LatencyMonitor {
     struct Snapshot: Equatable {
-        var fps: Double = 0
-        var poseP50: Double = 0, poseP95: Double = 0
-        var engineP95: Double = 0
-        var totalP50: Double = 0, totalP95: Double = 0
+        var fps: Double = .nan
+        var poseP50: Double = .nan, poseP95: Double = .nan
+        var engineP95: Double = .nan
+        var totalP50: Double = .nan, totalP95: Double = .nan
 
         /// Budgets from docs/ARCHITECTURE.md.
         static let poseBudget = 30.0
@@ -30,6 +30,7 @@ struct LatencyMonitor {
         var s = Snapshot()
         let times = frameTimes.values
         if times.count > 1, let first = times.min(), let last = times.max(), last > first {
+            // fps stays NaN until two frames exist.
             s.fps = Double(times.count - 1) / (last - first)
         }
         s.poseP50 = pose.percentile(0.5)
@@ -60,7 +61,8 @@ struct LatencyMonitor {
         }
 
         func percentile(_ p: Double) -> Double {
-            guard !values.isEmpty else { return 0 }
+            // No data is not a pass: NaN fails every budget comparison and shows as a dash.
+            guard !values.isEmpty else { return .nan }
             let sorted = values.sorted()
             let index = min(sorted.count - 1, Int((Double(sorted.count - 1) * p).rounded()))
             return sorted[index]

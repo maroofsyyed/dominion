@@ -6,7 +6,7 @@ struct LatencyHUD: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            row("fps", String(format: "%.0f", snapshot.fps), ok: snapshot.fps >= 25)
+            row("fps", snapshot.fps.isNaN ? "—" : String(format: "%.0f", snapshot.fps), ok: snapshot.fps >= 25)
             row("pose p95", ms(snapshot.poseP95), ok: snapshot.poseP95 <= LatencyMonitor.Snapshot.poseBudget)
             row("engine p95", ms(snapshot.engineP95), ok: snapshot.engineP95 <= LatencyMonitor.Snapshot.engineBudget)
             row("total p50", ms(snapshot.totalP50), ok: snapshot.totalP50 <= LatencyMonitor.Snapshot.totalBudget)
@@ -18,7 +18,7 @@ struct LatencyHUD: View {
         .allowsHitTesting(false)
     }
 
-    private func ms(_ v: Double) -> String { String(format: "%.1f ms", v) }
+    private func ms(_ v: Double) -> String { v.isNaN ? "—" : String(format: "%.1f ms", v) }
 
     private func row(_ label: String, _ value: String, ok: Bool) -> some View {
         HStack(spacing: 6) {

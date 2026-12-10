@@ -42,7 +42,9 @@ final class SetReviewer {
             let prompt = CoachPrompt.setReview(summary, exercise: exercise, setNumber: setNumber, previous: previous)
             let budget = self.budget
             let text: String? = await withTaskGroup(of: String?.self) { group in
-                group.addTask { try? await session.respond(to: prompt).content }
+                // Two short sentences fit well under 80 tokens; the cap bounds latency and heat.
+                let options = GenerationOptions(maximumResponseTokens: 80)
+                group.addTask { try? await session.respond(to: prompt, options: options).content }
                 group.addTask {
                     try? await Task.sleep(for: budget)
                     return nil

@@ -9,7 +9,9 @@ final class SpeechCoach: NSObject {
     private let voice: AVSpeechSynthesisVoice?
     private let audioSession = AVAudioSession.sharedInstance()
     private var isSessionActive = false
-    var isMuted = false
+    var isMuted = false {
+        didSet { if isMuted { stop() } }
+    }
 
     override init() {
         // Prefer an enhanced/premium voice if the user has one installed.
