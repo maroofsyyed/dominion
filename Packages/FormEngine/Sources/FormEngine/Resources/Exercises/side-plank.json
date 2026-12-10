@@ -1,0 +1,49 @@
+{
+  "id": "side-plank",
+  "name": "Side plank",
+  "category": "calisthenics",
+  "mode": "hold",
+  "cameraView": "front",
+  "setup": "Put the phone on the floor facing you, about 2 m away. Prop up on one forearm with your body sideways to the camera.",
+  "status": "draft",
+  "metrics": {
+    "bodyLine": {
+      "type": "lineDeviation",
+      "points": [
+        "shoulder",
+        "hip",
+        "ankle"
+      ],
+      "side": "mid"
+    },
+    "bodyAngle": {
+      "type": "inclination",
+      "points": [
+        "ankle",
+        "shoulder"
+      ],
+      "reference": "horizontal",
+      "side": "mid"
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "bodyAngle",
+        "max": 45
+      }
+    ],
+    "targetSeconds": 20
+  },
+  "faults": [
+    {
+      "id": "hip-drop",
+      "title": "Hips dropping",
+      "cue": "Lift your hips. Make a straight line from head to feet.",
+      "severity": "warning",
+      "metric": "bodyLine",
+      "above": 0.06,
+      "minDuration": 0.4
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "plank",
+  "name": "Forearm plank",
+  "category": "calisthenics",
+  "mode": "hold",
+  "cameraView": "side",
+  "setup": "Put the phone on the floor side-on, about 2 m away. Forearms down, body straight from head to heels.",
+  "status": "draft",
+  "metrics": {
+    "bodyLine": {
+      "type": "lineDeviation",
+      "points": [
+        "shoulder",
+        "hip",
+        "ankle"
+      ],
+      "side": "visible"
+    },
+    "bodyAngle": {
+      "type": "inclination",
+      "points": [
+        "ankle",
+        "shoulder"
+      ],
+      "reference": "horizontal",
+      "side": "visible"
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "bodyAngle",
+        "max": 30
+      }
+    ],
+    "targetSeconds": 30
+  },
+  "faults": [
+    {
+      "id": "hip-sag",
+      "title": "Hips sagging",
+      "cue": "Squeeze your glutes and lift your hips slightly.",
+      "severity": "warning",
+      "metric": "bodyLine",
+      "above": 0.06,
+      "minDuration": 0.4
+    },
+    {
+      "id": "hip-pike",
+      "title": "Hips too high",
+      "cue": "Lower your hips into one straight line.",
+      "severity": "info",
+      "metric": "bodyLine",
+      "below": -0.1,
+      "minDuration": 0.5
+    }
+  ]
+}

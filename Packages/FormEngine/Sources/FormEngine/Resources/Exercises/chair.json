@@ -1,0 +1,64 @@
+{
+  "id": "chair",
+  "name": "Chair pose",
+  "category": "yoga",
+  "mode": "hold",
+  "cameraView": "side",
+  "setup": "Put the phone at hip height, side-on, about 2.5 m away. Feet together, sit back as if into a chair, arms up.",
+  "status": "draft",
+  "metrics": {
+    "knee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "visible"
+    },
+    "torso": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "vertical",
+      "side": "visible"
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "knee",
+        "min": 75,
+        "max": 150
+      },
+      {
+        "metric": "torso",
+        "min": 5,
+        "max": 65
+      }
+    ],
+    "targetSeconds": 30
+  },
+  "faults": [
+    {
+      "id": "too-high",
+      "title": "Not sitting low enough",
+      "cue": "Sit lower, as if into a chair.",
+      "severity": "warning",
+      "metric": "knee",
+      "above": 135,
+      "minDuration": 0.6
+    },
+    {
+      "id": "chest-down",
+      "title": "Chest dropping",
+      "cue": "Lift your chest and reach your arms up.",
+      "severity": "info",
+      "metric": "torso",
+      "above": 50,
+      "minDuration": 0.6
+    }
+  ]
+}

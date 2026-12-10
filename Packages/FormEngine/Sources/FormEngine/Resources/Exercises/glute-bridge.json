@@ -1,0 +1,77 @@
+{
+  "id": "glute-bridge",
+  "name": "Glute bridge",
+  "category": "calisthenics",
+  "mode": "reps",
+  "cameraView": "side",
+  "setup": "Put the phone on the floor side-on, about 2 m away. Lie on your back, knees bent, feet flat.",
+  "status": "draft",
+  "metrics": {
+    "hip": {
+      "type": "angle",
+      "points": [
+        "shoulder",
+        "hip",
+        "knee"
+      ],
+      "side": "visible"
+    },
+    "knee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "visible"
+    },
+    "torsoAngle": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "horizontal",
+      "side": "visible"
+    }
+  },
+  "reps": {
+    "metric": "hip",
+    "start": 140,
+    "peak": 165,
+    "minDuration": 0.6,
+    "partialCue": "Drive through your heels and lift until your body is straight from shoulders to knees.",
+    "gate": [
+      {
+        "metric": "torsoAngle",
+        "max": 45
+      }
+    ]
+  },
+  "faults": [
+    {
+      "id": "feet-too-close",
+      "title": "Feet too close to hips",
+      "cue": "Walk your feet a little further from your hips.",
+      "severity": "info",
+      "metric": "knee",
+      "below": 65,
+      "phases": [
+        "peak"
+      ],
+      "minDuration": 0.3
+    },
+    {
+      "id": "feet-too-far",
+      "title": "Feet too far away",
+      "cue": "Bring your feet a little closer to your hips.",
+      "severity": "info",
+      "metric": "knee",
+      "above": 115,
+      "phases": [
+        "peak"
+      ],
+      "minDuration": 0.3
+    }
+  ]
+}

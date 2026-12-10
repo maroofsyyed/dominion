@@ -1,0 +1,109 @@
+{
+  "id": "warrior-2",
+  "name": "Warrior II",
+  "category": "yoga",
+  "mode": "hold",
+  "cameraView": "front",
+  "setup": "Put the phone at hip height facing you, about 3 m away. Wide stance, front knee bent, arms out at shoulder height.",
+  "status": "draft",
+  "metrics": {
+    "frontKnee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "min"
+    },
+    "backKnee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "max"
+    },
+    "arms": {
+      "type": "inclination",
+      "points": [
+        "shoulder",
+        "wrist"
+      ],
+      "reference": "horizontal",
+      "side": "max"
+    },
+    "torso": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "vertical",
+      "side": "mid"
+    },
+    "stance": {
+      "type": "widthRatio",
+      "points": [
+        "ankle",
+        "hip"
+      ]
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "stance",
+        "min": 2.0
+      },
+      {
+        "metric": "backKnee",
+        "min": 150
+      },
+      {
+        "metric": "frontKnee",
+        "max": 155
+      }
+    ],
+    "targetSeconds": 30
+  },
+  "faults": [
+    {
+      "id": "shallow-knee",
+      "title": "Front knee not bent enough",
+      "cue": "Bend your front knee deeper, toward ninety degrees.",
+      "severity": "warning",
+      "metric": "frontKnee",
+      "above": 130,
+      "minDuration": 0.6
+    },
+    {
+      "id": "knee-past",
+      "title": "Front knee too deep",
+      "cue": "Ease up a little so your knee stays over your ankle.",
+      "severity": "info",
+      "metric": "frontKnee",
+      "below": 80,
+      "minDuration": 0.6
+    },
+    {
+      "id": "arms-drop",
+      "title": "Arms dropping",
+      "cue": "Lift your arms to shoulder height.",
+      "severity": "info",
+      "metric": "arms",
+      "above": 15,
+      "minDuration": 0.6
+    },
+    {
+      "id": "torso-lean",
+      "title": "Torso leaning",
+      "cue": "Stack your shoulders over your hips.",
+      "severity": "warning",
+      "metric": "torso",
+      "above": 12,
+      "minDuration": 0.6
+    }
+  ]
+}

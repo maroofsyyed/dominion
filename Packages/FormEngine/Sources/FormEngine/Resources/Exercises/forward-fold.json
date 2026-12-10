@@ -1,0 +1,53 @@
+{
+  "id": "forward-fold",
+  "name": "Standing forward fold",
+  "category": "yoga",
+  "mode": "hold",
+  "cameraView": "side",
+  "setup": "Put the phone at hip height, side-on, about 2.5 m away. Hinge at your hips and let your upper body hang.",
+  "status": "draft",
+  "metrics": {
+    "hip": {
+      "type": "angle",
+      "points": [
+        "shoulder",
+        "hip",
+        "knee"
+      ],
+      "side": "visible"
+    },
+    "torso": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "vertical",
+      "side": "visible"
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "hip",
+        "max": 95
+      },
+      {
+        "metric": "torso",
+        "min": 100
+      }
+    ],
+    "targetSeconds": 30
+  },
+  "faults": [
+    {
+      "id": "shallow-fold",
+      "title": "Folding from the back",
+      "cue": "Hinge deeper from your hips and let your head hang heavy.",
+      "severity": "info",
+      "metric": "hip",
+      "above": 75,
+      "minDuration": 0.8
+    }
+  ]
+}

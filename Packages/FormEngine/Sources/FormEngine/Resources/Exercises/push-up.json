@@ -1,0 +1,71 @@
+{
+  "id": "push-up",
+  "name": "Push-up",
+  "category": "calisthenics",
+  "mode": "reps",
+  "cameraView": "side",
+  "setup": "Put the phone on the floor side-on, about 2 m away. Start in a high plank with arms straight.",
+  "status": "draft",
+  "metrics": {
+    "elbow": {
+      "type": "angle",
+      "points": [
+        "shoulder",
+        "elbow",
+        "wrist"
+      ],
+      "side": "visible"
+    },
+    "bodyLine": {
+      "type": "lineDeviation",
+      "points": [
+        "shoulder",
+        "hip",
+        "ankle"
+      ],
+      "side": "visible"
+    },
+    "bodyAngle": {
+      "type": "inclination",
+      "points": [
+        "ankle",
+        "shoulder"
+      ],
+      "reference": "horizontal",
+      "side": "visible"
+    }
+  },
+  "reps": {
+    "metric": "elbow",
+    "start": 155,
+    "peak": 95,
+    "minDuration": 0.5,
+    "partialCue": "Lower until your elbows reach about ninety degrees.",
+    "gate": [
+      {
+        "metric": "bodyAngle",
+        "max": 40
+      }
+    ]
+  },
+  "faults": [
+    {
+      "id": "hip-sag",
+      "title": "Hips sagging",
+      "cue": "Squeeze your glutes and brace. Don't let your hips sag.",
+      "severity": "warning",
+      "metric": "bodyLine",
+      "above": 0.07,
+      "minDuration": 0.25
+    },
+    {
+      "id": "hip-pike",
+      "title": "Hips piking up",
+      "cue": "Lower your hips into one straight line.",
+      "severity": "info",
+      "metric": "bodyLine",
+      "below": -0.1,
+      "minDuration": 0.3
+    }
+  ]
+}

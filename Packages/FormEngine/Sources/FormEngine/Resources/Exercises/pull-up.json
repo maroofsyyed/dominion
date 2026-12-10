@@ -1,0 +1,63 @@
+{
+  "id": "pull-up",
+  "name": "Pull-up",
+  "category": "calisthenics",
+  "mode": "reps",
+  "cameraView": "front",
+  "setup": "Put the phone facing the bar, 2.5 to 3 m away, tilted up so your hands and feet are both in frame. Start from a full hang.",
+  "status": "draft",
+  "metrics": {
+    "elbow": {
+      "type": "angle",
+      "points": [
+        "shoulder",
+        "elbow",
+        "wrist"
+      ],
+      "side": "mean"
+    },
+    "chinOverHands": {
+      "type": "verticalOffset",
+      "points": [
+        "nose",
+        "wrist"
+      ],
+      "side": "mid"
+    },
+    "handsOverhead": {
+      "type": "verticalOffset",
+      "points": [
+        "wrist",
+        "shoulder"
+      ],
+      "side": "mean"
+    }
+  },
+  "reps": {
+    "metric": "elbow",
+    "start": 150,
+    "peak": 80,
+    "minDuration": 0.6,
+    "partialCue": "Pull higher. Get your chin over the bar.",
+    "gate": [
+      {
+        "metric": "handsOverhead",
+        "min": 0.1
+      }
+    ]
+  },
+  "faults": [
+    {
+      "id": "chin-below-bar",
+      "title": "Chin not clearing the bar",
+      "cue": "Pull higher until your chin clears the bar.",
+      "severity": "warning",
+      "metric": "chinOverHands",
+      "below": 0.0,
+      "phases": [
+        "peak"
+      ],
+      "minDuration": 0.15
+    }
+  ]
+}

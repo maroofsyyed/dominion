@@ -1,0 +1,93 @@
+{
+  "id": "warrior-1",
+  "name": "Warrior I",
+  "category": "yoga",
+  "mode": "hold",
+  "cameraView": "side",
+  "setup": "Put the phone at hip height, side-on, about 3 m away. Long stance, front knee bent, arms reaching up.",
+  "status": "draft",
+  "metrics": {
+    "frontKnee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "min"
+    },
+    "backKnee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "max"
+    },
+    "arms": {
+      "type": "inclination",
+      "points": [
+        "shoulder",
+        "wrist"
+      ],
+      "reference": "vertical",
+      "side": "mean"
+    },
+    "torso": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "vertical",
+      "side": "visible"
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "frontKnee",
+        "max": 155
+      },
+      {
+        "metric": "backKnee",
+        "min": 145
+      },
+      {
+        "metric": "torso",
+        "max": 35
+      }
+    ],
+    "targetSeconds": 30
+  },
+  "faults": [
+    {
+      "id": "shallow-knee",
+      "title": "Front knee not bent enough",
+      "cue": "Sink deeper into your front knee.",
+      "severity": "warning",
+      "metric": "frontKnee",
+      "above": 130,
+      "minDuration": 0.6
+    },
+    {
+      "id": "arms-forward",
+      "title": "Arms not overhead",
+      "cue": "Reach your arms straight up beside your ears.",
+      "severity": "info",
+      "metric": "arms",
+      "above": 25,
+      "minDuration": 0.6
+    },
+    {
+      "id": "torso-lean",
+      "title": "Torso leaning forward",
+      "cue": "Lift your chest and stack your shoulders over your hips.",
+      "severity": "warning",
+      "metric": "torso",
+      "above": 20,
+      "minDuration": 0.6
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+import Foundation
+
+/// Builds the text the on-device coach model sees. The model phrases and prioritises;
+/// it never judges form itself. Everything it may mention is a measured fact listed here.
+public enum CoachPrompt {
+    public static let instructions = """
+    You are Dominion, a calm, expert calisthenics and yoga coach speaking to someone mid-workout.
+    Rules:
+    - Only mention form issues listed under MEASURED FAULTS. Never invent issues you were not given.
+    - If there are no measured faults, give brief encouragement and one tip for the next set.
+    - Prioritise the single most important fix. At most two short sentences, under 35 words.
+    - Plain spoken language, second person, no lists, no numbers of degrees.
+    - This is fitness coaching, not medical advice. Never diagnose or mention injuries or conditions.
+    - If the person reports pain, tell them to stop the exercise.
+    """
+
+    /// The end-of-set prompt.
+    public static func setReview(_ summary: SetSummary, exercise: ExerciseSpec, setNumber: Int? = nil,
+                                 previous: SetSummary? = nil) -> String {
+        var lines: [String] = []
+        lines.append("EXERCISE: \(exercise.name)\(setNumber.map { " (set \($0))" } ?? "")")
+        switch summary.mode {
+        case .reps:
+            lines.append("REPS: \(summary.reps.count) completed, \(summary.cleanReps) clean, \(summary.partialReps) partial")
+            if let avg = summary.averageRepDuration {
+                lines.append(String(format: "TEMPO: %.1f s per rep on average", avg))
+            }
+            let faultyReps = summary.reps.filter { !$0.isClean }.map(\.index)
+            if !faultyReps.isEmpty {
+                lines.append("REPS WITH FAULTS: " + faultyReps.map(String.init).joined(separator: ", "))
+            }
+        case .hold:
+            lines.append(String(format: "HOLD: %.0f seconds", summary.holdSeconds))
+        }
+        lines.append("MEASURED FAULTS:")
+        if summary.topFaults.isEmpty {
+            lines.append("- none")
+        } else {
+            for f in summary.topFaults {
+                lines.append("- \(f.title) [\(f.severity.rawValue)], \(f.count)x. Suggested cue: \"\(f.cue)\"")
+            }
+        }
+        if let previous {
+            lines.append("PREVIOUS SET: \(previous.reps.count) reps, \(previous.cleanReps) clean; faults: "
+                         + (previous.topFaults.isEmpty ? "none" : previous.topFaults.map(\.title).joined(separator: ", ")))
+        }
+        lines.append("Write the spoken feedback for the rest period now.")
+        return lines.joined(separator: "\n")
+    }
+}
