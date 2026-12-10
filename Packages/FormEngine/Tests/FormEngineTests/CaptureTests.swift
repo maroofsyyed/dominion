@@ -151,6 +151,27 @@ final class EvalSuiteTests: XCTestCase {
         XCTAssertFalse(squat.meets(precision: 0.5, recall: 0.5), "an extra detected rep must fail the gate")
     }
 
+    func testUntestedFaultsFailTheGate() throws {
+        // Dip's too-deep is a safety fault and never scripted, so scripted data alone can't validate dip.
+        let dip = Fixtures.spec("dip")
+        let script = CaptureScript.standard(for: dip)
+        let trace = PoseTrace(exerciseID: "dip", aspectRatio: 1, frames: [], labels: TraceLabels(reps: []),
+                              script: script)
+        let result = try XCTUnwrap(EvalSuite.run([("dip.json", trace)], library: Fixtures.library).results.first)
+        XCTAssertTrue(result.untestedFaults.contains("too-deep"))
+        XCTAssertFalse(result.meets(precision: 0.5, recall: 0.5))
+        XCTAssertTrue(result.text.contains("too-deep: precision n/a, recall n/a"), result.text)
+        XCTAssertTrue(result.text.contains("[untested: no labelled examples]"), result.text)
+    }
+
+    func testUnlabelledRecordingsAreNotEvidence() throws {
+        var trace = scriptedSquat()
+        trace.script = nil
+        trace.labels = nil
+        let result = try XCTUnwrap(EvalSuite.run([("raw.json", trace)], library: Fixtures.library).results.first)
+        XCTAssertEqual(result.shortfalls(precision: 0.5, recall: 0.5).first, "no labelled recordings")
+    }
+
     func testGateNeverPassesWithoutData() {
         let empty = EvalSuite.run([], library: Fixtures.library)
         XCTAssertEqual(empty.failures(precision: 0.8, recall: 0.8), ["no recordings were scored"])

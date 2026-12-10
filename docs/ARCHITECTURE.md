@@ -127,7 +127,9 @@ Accuracy is the product, so every set can become test data:
 3. Labels come from the script, not the engine, so scoring isn't circular. If the engine's rep count
    differs from the script, the trace is saved unlabelled and counted as a rep-count miss.
 4. `swift run dominion-eval <folder> --precision 0.8 --recall 0.8 --require squat,push-up` scores every recording per exercise; it fails below target, with no data, or when a required exercise has no recordings.
-   A spec becomes `validated` only when it passes; every threshold change re-runs it.
+   Passing needs evidence: labelled recordings and labelled examples of every fault. A fault with none
+   is reported as untested, so safety faults (never scripted) keep a spec in `draft` until a coach
+   labels real reps. A spec becomes `validated` only when it passes; every threshold change re-runs it.
 
 Known bias: faults done on purpose are bigger than real ones, so scripted recall is optimistic.
 Borderline, unscripted reps get coach labels in PR 6.

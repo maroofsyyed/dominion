@@ -38,14 +38,33 @@ public struct EvalSuite: Sendable {
             countedRecordings == 0 ? nil : Double(exactCounts) / Double(countedRecordings)
         }
 
-        /// Every fault with data meets both targets, every scripted set was counted exactly, and in
-        /// labelled recordings every rep was found with no extra (phantom) reps.
-        public func meets(precision: Double, recall: Double) -> Bool {
-            let faultsOK = report.faults.values.allSatisfy {
-                ($0.precision ?? 1) >= precision && ($0.recall ?? 1) >= recall
+        /// Faults with no labelled example of the fault happening: their recall is unknown, so they
+        /// are untested. Safety faults land here until a coach labels real reps (they're never scripted).
+        public var untestedFaults: [String] {
+            report.faults.filter { $0.value.recall == nil }.map { $0.key }.sorted()
+        }
+
+        /// Why this exercise fails the gate; empty when it passes. Passing needs evidence: labelled
+        /// recordings, labelled examples of every fault, both targets met, scripted sets counted
+        /// exactly, and every labelled rep found with no extra (phantom) reps.
+        public func shortfalls(precision: Double, recall: Double) -> [String] {
+            var out: [String] = []
+            if labelledRecordings == 0 { out.append("no labelled recordings") }
+            if !untestedFaults.isEmpty { out.append("untested faults: " + untestedFaults.joined(separator: ", ")) }
+            for (id, s) in report.faults.sorted(by: { $0.key < $1.key }) {
+                if let p = s.precision, p < precision { out.append("\(id) precision below target") }
+                if let r = s.recall, r < recall { out.append("\(id) recall below target") }
             }
-            let repsOK = report.matchedReps == report.labelledReps && report.detectedReps == report.labelledReps
-            return faultsOK && exactCounts == countedRecordings && repsOK
+            if exactCounts < countedRecordings { out.append("rep count wrong in \(countedRecordings - exactCounts) scripted set(s)") }
+            if report.matchedReps < report.labelledReps { out.append("missed labelled reps") }
+            if report.detectedReps > report.labelledReps {
+                out.append("extra reps detected")
+            }
+            return out
+        }
+
+        public func meets(precision: Double, recall: Double) -> Bool {
+            shortfalls(precision: precision, recall: recall).isEmpty
         }
 
         public var text: String {
@@ -59,7 +78,8 @@ public struct EvalSuite: Sendable {
             for (id, s) in report.faults.sorted(by: { $0.key < $1.key }) {
                 let p = s.precision.map { String(format: "%.2f", $0) } ?? "n/a"
                 let r = s.recall.map { String(format: "%.2f", $0) } ?? "n/a"
-                lines.append("  \(id): precision \(p), recall \(r) (tp \(s.truePositives), fp \(s.falsePositives), fn \(s.falseNegatives))")
+                let untested = s.recall == nil ? "  [untested: no labelled examples]" : ""
+                lines.append("  \(id): precision \(p), recall \(r) (tp \(s.truePositives), fp \(s.falsePositives), fn \(s.falseNegatives))\(untested)")
             }
             return lines.joined(separator: "\n")
         }
@@ -119,7 +139,9 @@ public struct EvalSuite: Sendable {
     /// meets the targets. An empty folder never passes.
     public func failures(precision: Double, recall: Double, required: [String] = []) -> [String] {
         var out = missing(required).map { "\($0): no recordings" }
-        out += results.filter { !$0.meets(precision: precision, recall: recall) }.map { "\($0.exerciseID): below target" }
+        for result in results {
+            out += result.shortfalls(precision: precision, recall: recall).map { "\(result.exerciseID): \($0)" }
+        }
         if results.isEmpty, out.isEmpty { out.append("no recordings were scored") }
         return out
     }
