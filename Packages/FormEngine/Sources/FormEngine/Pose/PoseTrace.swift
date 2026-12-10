@@ -15,10 +15,10 @@ public struct PoseTrace: Codable, Sendable {
     public var exerciseID: String?
     public var aspectRatio: Double
     public var frames: [Frame]
-    /// Optional human labels, for example rep boundaries or fault names.
-    public var labels: [String: String]?
+    /// Human labels (rep boundaries and faults), used by `FormEval`.
+    public var labels: TraceLabels?
 
-    public init(exerciseID: String?, aspectRatio: Double, frames: [PoseFrame], labels: [String: String]? = nil) {
+    public init(exerciseID: String?, aspectRatio: Double, frames: [PoseFrame], labels: TraceLabels? = nil) {
         self.exerciseID = exerciseID
         self.aspectRatio = aspectRatio
         self.labels = labels

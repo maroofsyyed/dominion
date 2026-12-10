@@ -2,9 +2,9 @@ import XCTest
 @testable import FormEngine
 
 final class CoachingTests: XCTestCase {
-    func fault(_ id: String, _ severity: Severity, at t: Double = 0) -> FormEvent {
+    func fault(_ id: String, _ severity: Severity, rep: Int? = nil) -> FormEvent {
         .fault(FaultEvent(faultID: id, title: id, cue: "cue-\(id)", severity: severity, metric: "m",
-                          value: 1, threshold: 0, repIndex: 1, timestamp: t))
+                          value: 1, threshold: 0, repIndex: rep, timestamp: 0))
     }
 
     func cleanRep(_ i: Int) -> FormEvent {
@@ -69,9 +69,43 @@ final class CoachingTests: XCTestCase {
         XCTAssertTrue(clean.contains("EXERCISE: Push-up (set 2)"))
         XCTAssertTrue(clean.contains("MEASURED FAULTS:\n- none"))
 
-        summary.record(fault("hip-sag", .warning))
+        summary.record(fault("hip-sag", .warning, rep: 2))
         let faulty = CoachPrompt.setReview(summary, exercise: spec)
-        XCTAssertTrue(faulty.contains("- hip-sag [warning], 1x."))
+        XCTAssertTrue(faulty.contains("- hip-sag [warning], 1x, first on rep 2. Suggested cue"), faulty)
         XCTAssertTrue(CoachPrompt.instructions.contains("Never invent"))
+    }
+
+    func testAtMostOneCorrectionPerRep() {
+        var policy = CuePolicy()
+        XCTAssertEqual(policy.consider([fault("a", .warning, rep: 1)], at: 0)?.key, "a")
+        XCTAssertNil(policy.consider([fault("b", .warning, rep: 1)], at: 5), "second correction in the same rep")
+        XCTAssertEqual(policy.consider([fault("deep", .critical, rep: 1)], at: 5.5)?.key, "deep", "safety still gets through")
+        XCTAssertEqual(policy.consider([fault("b", .warning, rep: 2)], at: 9)?.key, "b")
+    }
+
+    func testFatigueTrendReachesThePrompt() {
+        let spec = Fixtures.spec("push-up")
+        var summary = SetSummary(exercise: spec)
+        for i in 1...8 {
+            let slow = i > 5
+            summary.record(.repCompleted(RepSummary(index: i, duration: slow ? 3.0 : 1.8, timeToPeak: 1,
+                                                    extremeValue: 90, faults: [], timestamp: 0)))
+            if i >= 6 { summary.record(fault("hip-sag", .warning, rep: i)) }
+        }
+        XCTAssertEqual(summary.topFaults.first?.reps, [6, 7, 8])
+        XCTAssertEqual(summary.trend?.tempoRatio ?? 0, 3.0 / 1.8, accuracy: 0.01)
+        let prompt = CoachPrompt.setReview(summary, exercise: spec)
+        XCTAssertTrue(prompt.contains("FATIGUE: reps slowed from 1.8 s to 3.0 s"), prompt)
+        XCTAssertTrue(prompt.contains("first on rep 6"), prompt)
+    }
+
+    func testScreeningAndPainCheckIn() {
+        XCTAssertEqual(SafetyGuard.screen([:]), .clear)
+        XCTAssertEqual(SafetyGuard.screen(["heart": false, "injury": true]), .checkWithProfessional(questionIDs: ["injury"]))
+        let squat = Fixtures.spec("squat")
+        XCTAssertEqual(SafetyGuard.checkIn(.fine, exercise: squat), .carryOn)
+        guard case let .stop(message) = SafetyGuard.checkIn(.pain, exercise: squat) else { return XCTFail() }
+        XCTAssertTrue(message.contains("stop bodyweight squat"))
+        for q in SafetyGuard.screeningQuestions { XCTAssertTrue(q.text.hasSuffix("?"), q.id) }
     }
 }

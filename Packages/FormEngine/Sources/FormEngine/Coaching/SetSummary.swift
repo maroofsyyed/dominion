@@ -12,6 +12,23 @@ public struct SetSummary: Sendable, Equatable {
         public var worstValue: Double
         public var metric: String
         public var threshold: Double
+        /// Reps the fault appeared in (rep exercises).
+        public var reps: [Int]
+
+        /// The rep it first appeared in.
+        public var firstRep: Int? { reps.min() }
+    }
+
+    /// How the set changed from its first reps to its last, the raw material for
+    /// fatigue-aware coaching ("your hips sagged from rep 6 as you slowed down").
+    public struct Trend: Sendable, Equatable {
+        public var earlyRepDuration: Double
+        public var lateRepDuration: Double
+        public var earlyExtreme: Double
+        public var lateExtreme: Double
+
+        /// Above 1 means reps got slower.
+        public var tempoRatio: Double { earlyRepDuration > 0 ? lateRepDuration / earlyRepDuration : 1 }
     }
 
     public let exerciseID: String
@@ -34,6 +51,15 @@ public struct SetSummary: Sendable, Equatable {
     public var averageRepDuration: Double? {
         guard !reps.isEmpty else { return nil }
         return reps.map(\.duration).reduce(0, +) / Double(reps.count)
+    }
+
+    /// Early (first three) vs late (last three) reps. Needs at least six reps.
+    public var trend: Trend? {
+        guard reps.count >= 6 else { return nil }
+        let early = reps.prefix(3), late = reps.suffix(3)
+        func mean(_ xs: [Double]) -> Double { xs.reduce(0, +) / Double(xs.count) }
+        return Trend(earlyRepDuration: mean(early.map(\.duration)), lateRepDuration: mean(late.map(\.duration)),
+                     earlyExtreme: mean(early.map(\.extremeValue)), lateExtreme: mean(late.map(\.extremeValue)))
     }
 
     /// Faults sorted by severity, then frequency.
@@ -64,9 +90,11 @@ public struct SetSummary: Sendable, Equatable {
                 let worse = f.value > f.threshold ? max(faultCounts[i].worstValue, f.value)
                                                   : min(faultCounts[i].worstValue, f.value)
                 faultCounts[i].worstValue = worse
+                if let rep = f.repIndex, !faultCounts[i].reps.contains(rep) { faultCounts[i].reps.append(rep) }
             } else {
                 faultCounts.append(FaultCount(id: f.faultID, title: f.title, cue: f.cue, severity: f.severity,
-                                              count: 1, worstValue: f.value, metric: f.metric, threshold: f.threshold))
+                                              count: 1, worstValue: f.value, metric: f.metric, threshold: f.threshold,
+                                              reps: f.repIndex.map { [$0] } ?? []))
             }
         case .holdStarted, .holdTargetReached, .trackingRecovered:
             break

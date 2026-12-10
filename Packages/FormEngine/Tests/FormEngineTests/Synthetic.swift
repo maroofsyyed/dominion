@@ -72,20 +72,52 @@ enum Synthetic {
     /// Frames for `reps` repetitions at 30 fps, with a pause at the start position between reps.
     static func repFrames(reps: Int, repSeconds: Double = 2, pause: Double = 0.5, fps: Double = 30,
                           make: (_ t: Double, _ progress: Double) -> PoseFrame) -> [PoseFrame] {
+        repFrames(reps: reps, repSeconds: repSeconds, pause: pause, fps: fps) { t, p, _ in make(t, p) }
+    }
+
+    /// Same, with the 1-based rep index (0 during the opening pause) passed to `make`.
+    static func repFrames(reps: Int, repSeconds: Double = 2, pause: Double = 0.5, fps: Double = 30,
+                          make: (_ t: Double, _ progress: Double, _ rep: Int) -> PoseFrame) -> [PoseFrame] {
         var frames: [PoseFrame] = []
         var t = 0.0
         let dt = 1 / fps
-        func emit(_ progress: Double) {
-            frames.append(make(t, progress))
+        func emit(_ progress: Double, _ rep: Int) {
+            frames.append(make(t, progress, rep))
             t += dt
         }
-        for _ in 0..<Int(pause * fps) { emit(0) }
-        for _ in 0..<reps {
+        for _ in 0..<Int(pause * fps) { emit(0, 0) }
+        for rep in 1...max(reps, 1) where reps > 0 {
             let n = Int(repSeconds * fps)
-            for i in 0...n { emit(repProfile(Double(i) / Double(n))) }
-            for _ in 0..<Int(pause * fps) { emit(0) }
+            for i in 0...n { emit(repProfile(Double(i) / Double(n)), rep) }
+            for _ in 0..<Int(pause * fps) { emit(0, rep) }
         }
         return frames
+    }
+
+    /// Start and end time of each rep produced by `repFrames` with the default timing.
+    static func repWindows(reps: Int, repSeconds: Double = 2, pause: Double = 0.5, fps: Double = 30) -> [(Double, Double)] {
+        let pauseFrames = Double(Int(pause * fps)), repFrames = Double(Int(repSeconds * fps) + 1)
+        return (0..<reps).map { k in
+            let start = (pauseFrames + Double(k) * (repFrames + pauseFrames)) / fps
+            return (start, start + repFrames / fps)
+        }
+    }
+
+    /// Front-facing standing pose: shoulders and hips wide apart.
+    static func frontStanding(t: Double) -> PoseFrame {
+        var keypoints: [Joint: Keypoint] = [:]
+        func put(_ l: Landmark, _ y: Double, halfWidth: Double) {
+            keypoints[Joint.resolve(l, .left)] = Keypoint(x: 0.5 + halfWidth, y: y, confidence: 0.9)
+            keypoints[Joint.resolve(l, .right)] = Keypoint(x: 0.5 - halfWidth, y: y, confidence: 0.9)
+        }
+        put(.shoulder, 0.3, halfWidth: 0.1)
+        put(.elbow, 0.45, halfWidth: 0.12)
+        put(.wrist, 0.58, halfWidth: 0.12)
+        put(.hip, 0.58, halfWidth: 0.07)
+        put(.knee, 0.75, halfWidth: 0.07)
+        put(.ankle, 0.9, halfWidth: 0.07)
+        keypoints[.nose] = Keypoint(x: 0.5, y: 0.2, confidence: 0.9)
+        return PoseFrame(timestamp: t, keypoints: keypoints)
     }
 
     static func events(_ engine: FormEngine, _ frames: [PoseFrame]) -> [FormEvent] {

@@ -10,11 +10,13 @@ public struct Cue: Sendable, Equatable {
     /// Fault id or another stable key, used to avoid nagging with the same line.
     public var key: String
     public var timestamp: TimeInterval
+    /// The rep a fault cue belongs to.
+    public var repIndex: Int? = nil
 }
 
 /// Decides which single cue, if any, to speak. A coach who talks constantly gets ignored,
-/// so this is deliberately stingy: one cue at a time, no repeats within a cooldown, and
-/// safety cues always get through.
+/// so this is deliberately stingy: at most one correction per rep, one cue at a time, no repeats
+/// within a cooldown, and safety cues always get through.
 public struct CuePolicy: Sendable {
     /// Minimum seconds between any two non-critical cues.
     public var minGap: TimeInterval = 2.5
@@ -26,6 +28,7 @@ public struct CuePolicy: Sendable {
     public var praiseEvery: Int? = 5
 
     private var lastCueTime: TimeInterval?
+    private var lastCorrectedRep: Int?
     private var lastSaid: [String: TimeInterval] = [:]
     private var cleanStreak = 0
 
@@ -36,7 +39,8 @@ public struct CuePolicy: Sendable {
         for event in events {
             switch event {
             case let .fault(f):
-                candidates.append(Cue(text: f.cue, severity: f.severity, kind: .fault, key: f.faultID, timestamp: time))
+                candidates.append(Cue(text: f.cue, severity: f.severity, kind: .fault, key: f.faultID,
+                                      timestamp: time, repIndex: f.repIndex))
             case let .partialRep(p):
                 cleanStreak = 0
                 candidates.append(Cue(text: p.cue ?? "Use your full range of motion.", severity: .warning,
@@ -70,6 +74,7 @@ public struct CuePolicy: Sendable {
         for cue in ordered where allowed(cue, at: time) {
             lastCueTime = time
             lastSaid[cue.key] = time
+            if cue.kind == .fault, let rep = cue.repIndex { lastCorrectedRep = rep }
             return cue
         }
         return nil
@@ -79,6 +84,7 @@ public struct CuePolicy: Sendable {
         if cue.severity == .critical {
             return lastSaid[cue.key].map { time - $0 >= criticalRepeatCooldown } ?? true
         }
+        if cue.kind == .fault, let rep = cue.repIndex, rep == lastCorrectedRep { return false }
         if let last = lastCueTime, time - last < minGap { return false }
         if let said = lastSaid[cue.key], time - said < repeatCooldown { return false }
         return true
