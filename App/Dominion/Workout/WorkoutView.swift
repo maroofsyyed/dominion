@@ -145,8 +145,11 @@ struct WorkoutView: View {
                     if model.stage == .setup || model.isRecording {
                         toggle("record.circle", label: "Record this set for testing", isOn: model.isRecording,
                                tint: model.isRecording ? Theme.color(for: .critical) : nil) {
-                            if model.stage == .setup { model.isRecording.toggle() }
+                            model.isRecording.toggle()
                         }
+                        // Locked once the set starts: the script is already running.
+                        .disabled(model.stage != .setup)
+                        .accessibilityHint(model.stage == .setup ? "" : "Recording. Change it before the next set.")
                     }
                     toggle(model.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
                            label: "Voice coaching", isOn: !model.isMuted) { model.isMuted.toggle() }
