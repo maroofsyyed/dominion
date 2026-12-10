@@ -27,6 +27,11 @@ enum Theme {
     static let body = Font.system(.body, design: .rounded)
     static let caption = Font.system(.caption, design: .rounded)
     static let mono = Font.system(.caption2, design: .monospaced)
+    /// Live cues and setup lines are read from 2 m away, mid-movement: large and heavy.
+    static let cue = Font.system(size: 30, weight: .bold, design: .rounded)
+    static let setupLine = Font.system(size: 32, weight: .bold, design: .rounded)
+    /// Solid scrim behind live text. Cheaper than a blur material over 30 fps video, and steadier to read.
+    static let scrim = Color.black.opacity(0.72)
 
     static let corner: CGFloat = 20
     static let padding: CGFloat = 16

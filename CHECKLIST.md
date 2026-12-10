@@ -4,7 +4,7 @@ Work top to bottom. Tick items as you go.
 
 ## Setup (once)
 - [ ] Xcode 16 or newer installed, opened once, command line tools selected (`xcode-select -p`)
-- [ ] Homebrew installed, then `brew install xcodegen` (for the app project, PR 2)
+- [x] XcodeGen installed (done in ~/.local/xcodegen; `brew install xcodegen` also works)
 - [ ] iPhone 13 or newer, Developer Mode on (Settings → Privacy & Security → Developer Mode)
 - [ ] Apple ID added in Xcode → Settings → Accounts (free account is fine for your own phone)
 
@@ -13,9 +13,9 @@ Work top to bottom. Tick items as you go.
 - [ ] `cd Packages/FormEngine && swift test` passes
 - [ ] Merge
 
-## PR 2: App shell
-- [ ] `cd App && xcodegen generate && open Dominion.xcodeproj`
-- [ ] Pick your team under Signing & Capabilities, run on your iPhone
+## PR 3: App, first device test
+- [ ] Plug in the iPhone and run `scripts/run-on-device.sh` (builds, signs, installs, launches)
+- [ ] Walk through docs/DEVICE_TEST.md and fill in its results table
 - [ ] Skeleton follows you smoothly; latency HUD p95 within budget
 - [ ] Merge
 

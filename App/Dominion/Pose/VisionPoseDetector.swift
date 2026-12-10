@@ -36,8 +36,12 @@ final class VisionPoseDetector {
         } catch {
             return nil
         }
-        guard let observation = request.results?.first,
-              let points = try? observation.recognizedPoints(.all) else { return nil }
+        // With more than one person in view, coach the most clearly visible one.
+        let best = (request.results ?? []).compactMap { obs -> (points: [VNHumanBodyPoseObservation.JointName: VNRecognizedPoint], score: Int)? in
+            guard let pts = try? obs.recognizedPoints(.all) else { return nil }
+            return (pts, pts.values.filter { $0.confidence >= 0.3 }.count)
+        }.max { $0.score < $1.score }
+        guard let points = best?.points else { return nil }
 
         var keypoints: [Joint: Keypoint] = [:]
         keypoints.reserveCapacity(points.count)
@@ -47,11 +51,15 @@ final class VisionPoseDetector {
                                         confidence: Double(point.confidence))
         }
 
+        return PoseFrame(timestamp: timestamp, keypoints: keypoints,
+                         aspectRatio: Self.aspectRatio(of: pixelBuffer, orientation: orientation))
+    }
+
+    /// Width / height of the upright (oriented) image.
+    static func aspectRatio(of pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation) -> Double {
         let width = Double(CVPixelBufferGetWidth(pixelBuffer))
         let height = Double(CVPixelBufferGetHeight(pixelBuffer))
         let rotatedOrientations: [CGImagePropertyOrientation] = [.left, .right, .leftMirrored, .rightMirrored]
-        let rotated = rotatedOrientations.contains(orientation)
-        let aspect = rotated ? height / width : width / height
-        return PoseFrame(timestamp: timestamp, keypoints: keypoints, aspectRatio: aspect)
+        return rotatedOrientations.contains(orientation) ? height / width : width / height
     }
 }

@@ -15,8 +15,9 @@ final class SetReviewer {
         var source: Source
     }
 
-    /// From docs/ARCHITECTURE.md: first spoken word within 1.5 s of the set ending.
-    var budget: Duration = .milliseconds(1500)
+    /// From docs/ARCHITECTURE.md: first spoken word within 1.5 s of the set ending. Generation gets
+    /// 1.2 s so speech start-up still fits.
+    var budget: Duration = .milliseconds(1200)
 
     private var prepared: AnyObject?
 

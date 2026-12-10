@@ -9,6 +9,8 @@ final class SpeechCoach: NSObject {
     private let voice: AVSpeechSynthesisVoice?
     private let audioSession = AVAudioSession.sharedInstance()
     private var isSessionActive = false
+    /// The silent warm-up utterance may be interrupted by anything real.
+    private var isPrewarming = false
     var isMuted = false {
         didSet { if isMuted { stop() } }
     }
@@ -29,22 +31,30 @@ final class SpeechCoach: NSObject {
     private func prewarm() {
         let silent = AVSpeechUtterance(string: " ")
         silent.volume = 0
+        silent.voice = voice   // load the voice we will actually use; it has the biggest first-use cost
+        isPrewarming = true
         synthesizer.speak(silent)
     }
 
-    func say(_ text: String, interrupt: Bool = false) {
-        guard !isMuted else { return }
+    /// Returns false when the line was not spoken (muted, or busy and not allowed to interrupt).
+    @discardableResult
+    func say(_ text: String, interrupt: Bool = false) -> Bool {
+        guard !isMuted else { return false }
         if synthesizer.isSpeaking {
-            guard interrupt else { return }
+            guard interrupt || isPrewarming else { return false }
             synthesizer.stopSpeaking(at: .immediate)
         }
+        isPrewarming = false
         activateSession()
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 1.05
         utterance.preUtteranceDelay = 0
         synthesizer.speak(utterance)
+        return true
     }
+
+    var isSpeaking: Bool { synthesizer.isSpeaking }
 
     func stop() {
         synthesizer.stopSpeaking(at: .immediate)
@@ -56,7 +66,12 @@ final class SpeechCoach: NSObject {
         isSessionActive = (try? audioSession.setActive(true)) != nil
     }
 
-    fileprivate func releaseSession() {
+    fileprivate func finished() {
+        isPrewarming = false
+        releaseSession()
+    }
+
+    private func releaseSession() {
         guard isSessionActive, !synthesizer.isSpeaking else { return }
         isSessionActive = false
         try? audioSession.setActive(false, options: .notifyOthersOnDeactivation)
@@ -65,10 +80,10 @@ final class SpeechCoach: NSObject {
 
 extension SpeechCoach: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.releaseSession() }
+        Task { @MainActor in self.finished() }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.releaseSession() }
+        Task { @MainActor in self.finished() }
     }
 }

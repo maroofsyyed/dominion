@@ -4,13 +4,16 @@ import Observation
 import QuartzCore
 
 /// Drives one exercise session: owns the pipeline, turns engine output into UI state and speech.
+///
+/// Rendering cost matters: properties the UI reads are written only when their value changes, and
+/// the per-frame skeleton lives in its own view, so a 30 fps stream doesn't rebuild the whole screen.
 @MainActor
 @Observable
 final class WorkoutModel {
     enum Stage: Equatable {
         case starting
         case denied
-        case failed(String)
+        case failed
         /// Camera running; waiting for the setup check to pass.
         case setup
         case live
@@ -21,8 +24,15 @@ final class WorkoutModel {
     let pipeline = CameraPipeline()
 
     private(set) var stage: Stage = .starting
+    /// Latest pose, for the skeleton only.
     private(set) var frame: PoseFrame?
-    private(set) var result: FrameResult?
+    private(set) var repCount = 0
+    /// Whole seconds of the current hold.
+    private(set) var holdSeconds = 0
+    /// Length of the last finished hold, shown when not holding.
+    private(set) var lastHoldSeconds: Int?
+    private(set) var faultyLandmarks: [Landmark: Severity] = [:]
+    private(set) var isTrackingLost = false
     private(set) var cue: Cue?
     private(set) var setupInstruction: String?
     private(set) var latency = LatencyMonitor.Snapshot()
@@ -35,13 +45,24 @@ final class WorkoutModel {
 
     @ObservationIgnored private var cuePolicy = CuePolicy()
     @ObservationIgnored private var setupMonitor: SetupMonitor
+    @ObservationIgnored private var pendingInstruction: (text: String, since: TimeInterval)?
     @ObservationIgnored private var lastSetupSpeech: (text: String, time: TimeInterval)?
     @ObservationIgnored private var previousSummary: SetSummary?
     @ObservationIgnored private var monitor = LatencyMonitor()
     @ObservationIgnored private var lastSnapshot: TimeInterval = 0
+    @ObservationIgnored private var liveSince: TimeInterval = 0
+    @ObservationIgnored private var lastRepTime: TimeInterval = 0
+    @ObservationIgnored private var exactHoldSeconds = 0.0
     @ObservationIgnored private let speech = SpeechCoach()
     @ObservationIgnored private let reviewer = SetReviewer()
     @ObservationIgnored private var cueHideTask: Task<Void, Never>?
+    @ObservationIgnored private var reviewTask: Task<Void, Never>?
+    @ObservationIgnored private let inbox = OutputInbox()
+
+    /// Reps exercises end automatically after this long without a new rep.
+    static let autoEndAfter: TimeInterval = 8
+    /// Holds shorter than this don't end the set when the person leaves the pose.
+    static let minimumHold: Double = 3
 
     init(spec: ExerciseSpec) {
         self.spec = spec
@@ -49,65 +70,67 @@ final class WorkoutModel {
         self.setupMonitor = SetupMonitor(spec: spec)
     }
 
-    var repCount: Int { result?.repCount ?? 0 }
-    var holdSeconds: Double { result?.holdSeconds ?? 0 }
-    var isTrackingLost: Bool {
-        guard stage == .live else { return false }
-        if case .lost = result?.tracking { return true }
-        return frame == nil
-    }
-
-    /// Landmarks involved in currently active faults, with the worst severity, for overlay colouring.
-    var faultyLandmarks: [Landmark: Severity] {
-        guard stage == .live else { return [:] }
-        var out: [Landmark: Severity] = [:]
-        for id in result?.activeFaults ?? [] {
-            guard let fault = spec.faults.first(where: { $0.id == id }),
-                  let metric = spec.metrics[fault.metric] else { continue }
-            for l in metric.points {
-                out[l] = max(out[l] ?? fault.severity, fault.severity)
-            }
-        }
-        return out
-    }
-
     func start() async {
         pipeline.setExercise(spec)
+        let inbox = self.inbox
         pipeline.onOutput = { [weak self] output in
+            // Coalesce: if the main thread is busy, keep only the newest frame but never drop events.
+            guard inbox.put(output) else { return }
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { self?.handle(output) }
+                MainActor.assumeIsolated {
+                    guard let output = inbox.take() else { return }
+                    self?.handle(output)
+                }
             }
         }
         do {
             try await pipeline.configure(position: .front)
+            guard !Task.isCancelled else {
+                pipeline.stop()
+                return
+            }
             pipeline.start()
-            stage = .setup
-            speech.say(spec.setup)
-            lastSetupSpeech = (spec.setup, CACurrentMediaTime())
+            enterSetup(announce: true)
         } catch CameraPipeline.SetupError.notAuthorized {
             stage = .denied
         } catch {
-            stage = .failed(String(describing: error))
+            stage = .failed
         }
     }
 
+    func retry() async {
+        stage = .starting
+        await start()
+    }
+
     func stop() {
+        reviewTask?.cancel()
+        cueHideTask?.cancel()
         pipeline.stop()
         speech.stop()
     }
 
     func endSet() {
-        if spec.mode == .hold { summary.recordHoldInProgress(seconds: holdSeconds) }
+        guard stage == .live else { return }
+        if spec.mode == .hold { summary.recordHoldInProgress(seconds: exactHoldSeconds) }
         let finished = summary
         let number = setNumber
+        stage = .review
+        cue = nil
+        pipeline.setDetecting(false)
         // Show the deterministic summary instantly; replace it if the coach model answers in budget.
         review = SetReviewer.Review(text: finished.templateFeedback(), source: .template)
-        stage = .review
-        Task {
-            let result = await reviewer.review(finished, exercise: spec, setNumber: number, previous: previousSummary)
-            guard stage == .review, setNumber == number else { return }
-            review = result
-            speech.say(result.text, interrupt: true)
+        reviewTask?.cancel()
+        reviewTask = Task { [weak self] in
+            guard let self else { return }
+            let result = await self.reviewer.review(finished, exercise: self.spec, setNumber: number,
+                                                    previous: self.previousSummary)
+            guard !Task.isCancelled, self.stage == .review, self.setNumber == number else { return }
+            self.review = result
+            // Never talk over a pain answer.
+            if self.painAction == nil {
+                self.speech.say(result.text + " How did that feel?", interrupt: true)
+            }
         }
     }
 
@@ -127,60 +150,153 @@ final class WorkoutModel {
 
     func nextSet() {
         guard canContinue else { return }
+        reviewTask?.cancel()
         previousSummary = summary
         setNumber += 1
         summary = SetSummary(exercise: spec)
         review = nil
         painAction = nil
-        result = nil
+        enterSetup(announce: false)
+    }
+
+    // MARK: - Stages
+
+    private func enterSetup(announce: Bool) {
+        cueHideTask?.cancel()
+        cue = nil
+        repCount = 0
+        holdSeconds = 0
+        exactHoldSeconds = 0
+        lastHoldSeconds = nil
+        isTrackingLost = false
+        faultyLandmarks = [:]
         setupMonitor = SetupMonitor(spec: spec)
+        pendingInstruction = nil
+        setupInstruction = nil
         stage = .setup
+        pipeline.setDetecting(true)
+        let now = CACurrentMediaTime()
+        if announce, speech.say(spec.setup) { lastSetupSpeech = (spec.setup, now) }
+    }
+
+    private func enterLive(_ now: TimeInterval) {
+        setupInstruction = nil
+        cuePolicy = CuePolicy()
+        pipeline.resetEngine()
+        // Results computed before the reset belong to the old set: ignore them.
+        liveSince = now
+        lastRepTime = now
+        stage = .live
+        speech.say(spec.mode == .reps ? "Looks good. Start when you're ready." : "Looks good. Get into position.",
+                   interrupt: true)
     }
 
     // MARK: - Per frame (main thread)
 
     private func handle(_ output: PipelineOutput) {
         let now = CACurrentMediaTime()
-        monitor.record(output.timings, at: now)
+        var timings = output.timings
+        timings.hop = max(0, now - timings.readyAt) * 1000
+        timings.total += timings.hop   // the person sees the result only after the hop
+        monitor.record(timings, at: now)
         if now - lastSnapshot > 0.5 {
             latency = monitor.snapshot()
             lastSnapshot = now
         }
-        frame = output.frame
 
         switch stage {
         case .setup:
+            frame = output.frame
             runSetupCheck(now)
         case .live:
-            guard let result = output.result else { return }
-            self.result = result
-            guard !result.events.isEmpty else { return }
-            summary.record(result.events)
-            if let cue = cuePolicy.consider(result.events, at: result.timestamp) {
-                show(cue)
-            }
+            frame = output.frame
+            guard let result = output.result, result.timestamp >= liveSince else { return }
+            apply(result, now: now)
         default:
             break
         }
     }
 
-    private func runSetupCheck(_ now: TimeInterval) {
-        let (check, stable) = setupMonitor.update(frame, at: now)
-        setupInstruction = check.instruction
-        if stable {
-            setupInstruction = nil
-            cuePolicy = CuePolicy()
-            result = nil
-            pipeline.resetEngine()
-            stage = .live
-            speech.say(spec.mode == .reps ? "Looks good. Start when you're ready." : "Looks good. Get into position.",
-                       interrupt: true)
+    private func apply(_ result: FrameResult, now: TimeInterval) {
+        set(\.repCount, result.repCount)
+        exactHoldSeconds = result.holdSeconds
+        set(\.holdSeconds, Int(result.holdSeconds))
+        let lost: Bool
+        if case .lost = result.tracking { lost = true } else { lost = false }
+        set(\.isTrackingLost, lost)
+        set(\.faultyLandmarks, landmarks(for: result.activeFaults))
+
+        guard !result.events.isEmpty else {
+            autoEndIfIdle(now)
             return
         }
-        // Repeat the fix every 5 s, or straight away when it changes.
-        if let text = check.instruction,
-           lastSetupSpeech.map({ $0.text != text || now - $0.time > 5 }) ?? true {
-            speech.say(text)
+        summary.record(result.events)
+
+        var spoke = false
+        if let cue = cuePolicy.consider(result.events, at: result.timestamp) {
+            show(cue)
+            spoke = true
+        }
+        for event in result.events {
+            switch event {
+            case let .repCompleted(rep):
+                lastRepTime = now
+                // Count out loud for people side-on to the screen, unless a cue just took the slot.
+                if !spoke { speech.say("\(rep.index)") }
+            case let .holdEnded(seconds):
+                lastHoldSeconds = Int(seconds.rounded())
+                if seconds >= Self.minimumHold {
+                    speech.say("Set done.", interrupt: true)
+                    endSet()
+                    return
+                }
+            default:
+                break
+            }
+        }
+        autoEndIfIdle(now)
+    }
+
+    private func autoEndIfIdle(_ now: TimeInterval) {
+        guard spec.mode == .reps, stage == .live, repCount > 0, now - lastRepTime > Self.autoEndAfter else { return }
+        speech.say("Set done.", interrupt: true)
+        endSet()
+    }
+
+    private func landmarks(for activeFaults: [String]) -> [Landmark: Severity] {
+        var out: [Landmark: Severity] = [:]
+        for id in activeFaults {
+            guard let fault = spec.faults.first(where: { $0.id == id }),
+                  let metric = spec.metrics[fault.metric] else { continue }
+            for l in metric.points {
+                out[l] = max(out[l] ?? fault.severity, fault.severity)
+            }
+        }
+        return out
+    }
+
+    private func runSetupCheck(_ now: TimeInterval) {
+        let (check, stable) = setupMonitor.update(frame, at: now)
+        if stable {
+            enterLive(now)
+            return
+        }
+        guard let text = check.instruction else {
+            set(\.setupInstruction, nil)
+            pendingInstruction = nil
+            return
+        }
+        // Only show and say an instruction once it has held for 0.7 s, so walking into place
+        // doesn't produce a burst of alternating lines.
+        if pendingInstruction?.text != text {
+            pendingInstruction = (text, now)
+            return
+        }
+        guard let pending = pendingInstruction, now - pending.since >= 0.7 else { return }
+        set(\.setupInstruction, text)
+        // Say it when it changes, and repeat every 5 s.
+        if lastSetupSpeech.map({ $0.text != text || now - $0.time > 5 }) ?? true,
+           speech.say(text) {
             lastSetupSpeech = (text, now)
         }
     }
@@ -194,5 +310,45 @@ final class WorkoutModel {
             guard !Task.isCancelled else { return }
             self?.cue = nil
         }
+    }
+
+    /// Write only on change: @Observable notifies on every assignment, equal or not.
+    private func set<T: Equatable>(_ keyPath: ReferenceWritableKeyPath<WorkoutModel, T>, _ value: T) {
+        if self[keyPath: keyPath] != value { self[keyPath: keyPath] = value }
+    }
+}
+
+/// Hands pipeline output to the main thread at most one hop at a time. Frames are coalesced to the
+/// newest, but events from skipped frames are carried forward so no rep or fault is lost.
+final class OutputInbox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var pending: PipelineOutput?
+
+    /// Returns true when the caller should schedule a main-thread hop.
+    func put(_ output: PipelineOutput) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard var existing = pending else {
+            pending = output
+            return true
+        }
+        var merged = output
+        if let old = existing.result?.events, !old.isEmpty, merged.result != nil {
+            merged.result!.events = old + merged.result!.events
+        } else if existing.result != nil, merged.result == nil {
+            existing.frame = output.frame
+            existing.timings = output.timings
+            merged = existing
+        }
+        pending = merged
+        return false
+    }
+
+    func take() -> PipelineOutput? {
+        lock.lock()
+        defer { lock.unlock() }
+        let output = pending
+        pending = nil
+        return output
     }
 }
