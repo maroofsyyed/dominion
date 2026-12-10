@@ -11,6 +11,7 @@ public enum CoachPrompt {
     - Prioritise the single most important fix. At most two short sentences, under 35 words.
     - Plain spoken language, second person, no lists, no numbers of degrees.
     - This is fitness coaching, not medical advice. Never diagnose or mention injuries or conditions.
+    - If a fault started late in the set and FATIGUE is listed, say it appeared as they tired and suggest fewer reps or a rest.
     - If the person reports pain, tell them to stop the exercise.
     """
 
@@ -25,6 +26,9 @@ public enum CoachPrompt {
             if let avg = summary.averageRepDuration {
                 lines.append(String(format: "TEMPO: %.1f s per rep on average", avg))
             }
+            if let trend = summary.trend, trend.tempoRatio > 1.25 {
+                lines.append(String(format: "FATIGUE: reps slowed from %.1f s to %.1f s", trend.earlyRepDuration, trend.lateRepDuration))
+            }
             let faultyReps = summary.reps.filter { !$0.isClean }.map(\.index)
             if !faultyReps.isEmpty {
                 lines.append("REPS WITH FAULTS: " + faultyReps.map(String.init).joined(separator: ", "))
@@ -37,7 +41,9 @@ public enum CoachPrompt {
             lines.append("- none")
         } else {
             for f in summary.topFaults {
-                lines.append("- \(f.title) [\(f.severity.rawValue)], \(f.count)x. Suggested cue: \"\(f.cue)\"")
+                var line = "- \(f.title) [\(f.severity.rawValue)], \(f.count)x"
+                if let first = f.firstRep, summary.mode == .reps { line += ", first on rep \(first)" }
+                lines.append(line + ". Suggested cue: \"\(f.cue)\"")
             }
         }
         if let previous {
