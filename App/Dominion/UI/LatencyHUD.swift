@@ -9,6 +9,7 @@ struct LatencyHUD: View {
             row("fps", snapshot.fps.isNaN ? "—" : String(format: "%.0f", snapshot.fps), ok: snapshot.fps >= 25)
             row("pose p95", ms(snapshot.poseP95), ok: snapshot.poseP95 <= LatencyMonitor.Snapshot.poseBudget)
             row("engine p95", ms(snapshot.engineP95), ok: snapshot.engineP95 <= LatencyMonitor.Snapshot.engineBudget)
+            row("main hop p95", ms(snapshot.hopP95), ok: snapshot.hopP95 <= LatencyMonitor.Snapshot.hopBudget)
             row("total p50", ms(snapshot.totalP50), ok: snapshot.totalP50 <= LatencyMonitor.Snapshot.totalBudget)
             row("total p95", ms(snapshot.totalP95), ok: snapshot.totalP95 <= LatencyMonitor.Snapshot.totalBudget)
         }

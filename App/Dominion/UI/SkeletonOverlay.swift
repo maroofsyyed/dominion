@@ -1,14 +1,15 @@
 import FormEngine
 import SwiftUI
 
-/// Maps engine coordinates (normalized, y down, in the upright image) onto an aspect-fill view.
+/// Maps engine coordinates (normalized, y down, in the upright image) onto an aspect-fit view,
+/// matching the preview, so no body part is ever cropped off screen.
 struct OverlayGeometry {
     let viewSize: CGSize
     /// Image width / height.
     let aspectRatio: Double
 
     func point(_ k: Keypoint) -> CGPoint {
-        let imageHeight = max(viewSize.width / aspectRatio, viewSize.height)
+        let imageHeight = min(viewSize.width / aspectRatio, viewSize.height)
         let imageWidth = imageHeight * aspectRatio
         let x = (viewSize.width - imageWidth) / 2 + k.position.x * imageWidth
         let y = (viewSize.height - imageHeight) / 2 + k.position.y * imageHeight
@@ -49,12 +50,15 @@ struct SkeletonOverlay: View {
                 path.addLine(to: pb)
                 let severity = [a, b].compactMap { faulty[$0.landmark] }.max()
                 let color = severity.map(Theme.color(for:)) ?? Theme.skeleton
-                context.stroke(path, with: .color(color),
-                               style: StrokeStyle(lineWidth: severity == nil ? 4 : 7, lineCap: .round))
+                let width: CGFloat = severity == nil ? 6 : 9
+                // Dark underlay keeps the skeleton readable on light walls and bright clothes.
+                context.stroke(path, with: .color(.black.opacity(0.45)),
+                               style: StrokeStyle(lineWidth: width + 4, lineCap: .round))
+                context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
             }
             for joint in Joint.allCases {
                 guard let p = visible(joint) else { continue }
-                let r: CGFloat = 5
+                let r: CGFloat = 6
                 let color = faulty[joint.landmark].map(Theme.color(for:)) ?? Theme.joint
                 context.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)),
                              with: .color(color))

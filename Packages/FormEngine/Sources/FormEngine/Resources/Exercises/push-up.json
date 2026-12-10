@@ -4,7 +4,7 @@
   "category": "calisthenics",
   "mode": "reps",
   "cameraView": "side",
-  "setup": "Put the phone on the floor side-on, about 2 m away. Start in a high plank with arms straight.",
+  "setup": "Prop the phone on the floor, screen facing you, about 2 m to your side. Start in a high plank with arms straight.",
   "status": "draft",
   "metrics": {
     "elbow": {
@@ -52,7 +52,7 @@
     {
       "id": "hip-sag",
       "title": "Hips sagging",
-      "cue": "Squeeze your glutes and brace. Don't let your hips sag.",
+      "cue": "Squeeze your glutes and lift your hips into one line.",
       "severity": "warning",
       "metric": "bodyLine",
       "above": 0.07,

@@ -10,7 +10,7 @@ One JSON file per exercise in `Packages/FormEngine/Sources/FormEngine/Resources/
   "category": "calisthenics",          // calisthenics | yoga
   "mode": "reps",                      // reps | hold
   "cameraView": "side",                // side | front | any
-  "setup": "Put the phone on the floor side-on, about 2 m away...",
+  "setup": "Prop the phone on the floor, screen facing you, about 2 m to your side...",
   "status": "draft",                   // draft | validated
   "minConfidence": 0.3,                // optional, keypoints below this are ignored
   "metrics": {

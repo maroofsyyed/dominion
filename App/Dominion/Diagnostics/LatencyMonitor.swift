@@ -6,22 +6,27 @@ struct LatencyMonitor {
         var fps: Double = .nan
         var poseP50: Double = .nan, poseP95: Double = .nan
         var engineP95: Double = .nan
+        var hopP95: Double = .nan
         var totalP50: Double = .nan, totalP95: Double = .nan
 
         /// Budgets from docs/ARCHITECTURE.md.
         static let poseBudget = 30.0
         static let engineBudget = 2.0
+        /// Part of the 16 ms result-to-overlay budget.
+        static let hopBudget = 8.0
         static let totalBudget = 64.0 // glass-to-glass 80 ms minus ~16 ms display
     }
 
     private var pose = Ring(capacity: 120)
     private var engine = Ring(capacity: 120)
+    private var hop = Ring(capacity: 120)
     private var total = Ring(capacity: 120)
     private var frameTimes = Ring(capacity: 60)
 
     mutating func record(_ t: FrameTimings, at time: TimeInterval) {
         pose.append(t.captureToDelivery + t.pose)
         engine.append(t.engine)
+        hop.append(t.hop)
         total.append(t.total)
         frameTimes.append(time)
     }
@@ -36,6 +41,7 @@ struct LatencyMonitor {
         s.poseP50 = pose.percentile(0.5)
         s.poseP95 = pose.percentile(0.95)
         s.engineP95 = engine.percentile(0.95)
+        s.hopP95 = hop.percentile(0.95)
         s.totalP50 = total.percentile(0.5)
         s.totalP95 = total.percentile(0.95)
         return s

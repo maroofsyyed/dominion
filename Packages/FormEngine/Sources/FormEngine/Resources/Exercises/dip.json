@@ -4,7 +4,7 @@
   "category": "calisthenics",
   "mode": "reps",
   "cameraView": "side",
-  "setup": "Put the phone side-on at chest height, about 2.5 m away. Start at the top with arms straight.",
+  "setup": "Prop the phone at chest height, screen facing you, about 2.5 m to your side. Start at the top with arms straight.",
   "status": "draft",
   "metrics": {
     "elbow": {
@@ -51,7 +51,7 @@
     {
       "id": "too-deep",
       "title": "Sinking too deep",
-      "cue": "Don't sink so deep. Stop at about ninety degrees at the elbow.",
+      "cue": "Stop higher, at about ninety degrees at the elbow.",
       "severity": "critical",
       "metric": "elbow",
       "below": 65,

@@ -32,6 +32,9 @@ public struct CuePolicy: Sendable {
     private var lastSaid: [String: TimeInterval] = [:]
     private var cleanStreak = 0
 
+    /// The one line used everywhere for lost tracking, spoken and on screen.
+    public static let trackingLostLine = "Step back so I can see your whole body."
+
     public init() {}
 
     public mutating func consider(_ events: [FormEvent], at time: TimeInterval) -> Cue? {
@@ -56,7 +59,7 @@ public struct CuePolicy: Sendable {
                     cleanStreak = 0
                 }
             case .trackingLost:
-                candidates.append(Cue(text: "I can't see you fully. Step back so your whole body is in frame.",
+                candidates.append(Cue(text: CuePolicy.trackingLostLine,
                                       severity: .warning, kind: .tracking, key: "tracking", timestamp: time))
             case let .holdTargetReached(seconds):
                 candidates.append(Cue(text: "\(Int(seconds.rounded())) seconds. Target reached, great hold.",

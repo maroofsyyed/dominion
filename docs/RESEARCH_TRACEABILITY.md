@@ -15,7 +15,7 @@ Status: ✅ in code and tested · 🟡 partly in code · ⏳ planned (PR from [R
 | Score confidence; stay silent when the camera angle is bad | ✅ | `MetricEvaluator` (min confidence), `FormEngine` tracking gate, `TrackingState`, test `testStaysSilentAndReportsWhenTrackingIsLost` |
 | Exercise = small JSON spec: phases, angles, safe ranges, named faults | ✅ | `Spec/ExerciseSpec.swift`, `Resources/Exercises/*.json`, docs/EXERCISE_SPEC.md |
 | Outputs rep counts, tempo and fault events with numbers | ✅ | `RepSummary` (duration, time to peak, extreme value), `FaultEvent` (value, threshold) |
-| Coach model picks the one cue that matters, in plain words | ✅ | `CuePolicy` (live), `App/Dominion/Coach/SetReviewer.swift` (Foundation Models, 1.5 s budget, template fallback) |
+| Coach model picks the one cue that matters, in plain words | ✅ | `CuePolicy` (live), `App/Dominion/Coach/SetReviewer.swift` (Foundation Models, 1.2 s budget inside the 1.5 s first-word target, template fallback) |
 | Urgent safety cues use pre-written lines, instantly | ✅ | `FaultSpec.cue`, `Severity.critical` bypasses gaps in `CuePolicy`; e.g. `dip.json` `too-deep` |
 | Model may phrase but not invent | ✅ | `CoachPrompt.instructions`, prompt lists measured faults only, test `testPromptOnlyContainsMeasuredFaults` |
 | Adaptive, conversational coaching ("knee caves on rep 6 as you fatigue") | ✅ / ⏳ | `SetSummary.trend`, `FaultCount.firstRep`, FATIGUE line in `CoachPrompt`; voice Q&A Phase 2 |
@@ -32,7 +32,8 @@ Status: ✅ in code and tested · 🟡 partly in code · ⏳ planned (PR from [R
 | ~25 exercises: squat, push-up, lunge, plank, glute bridge, pull-up, dip, pike push-up, hollow hold, ~15 yoga | ✅ (draft) | 28 specs; all `draft` until tuned |
 | Live rep counting, tempo, 3–5 named faults, skeleton overlay | ✅ | Engine + `App/Dominion/UI/SkeletonOverlay.swift` (faulty segments coloured) |
 | One cue per rep at most | ✅ | `CuePolicy` per-rep rule, test `testAtMostOneCorrectionPerRep` |
-| Short spoken summary after each set | ✅ | `SetReviewer` + `SpeechCoach` |
+| Short spoken summary after each set | ✅ | `SetReviewer` + `SpeechCoach`; sets end by themselves ("Set done.") after a finished hold or 8 s without a rep, so nobody walks to the phone |
+| Whole body always visible to the person and the coach | ✅ | Aspect-fit preview and overlay (`CameraPreview`, `OverlayGeometry`) |
 | Progression advice across sessions | ⏳ | PR 7 (history) and Phase 2 programs |
 | Camera setup check before every set ("I can't see your feet") | ✅ | `Setup/SetupCheck.swift`, `SetupMonitor`; app `setup` stage with spoken fixes before every set |
 | Prescribed camera angle per exercise, checked | ✅ | `cameraView` in every spec, `SetupCheck.detectView`, test `testWrongCameraAngle` |
@@ -49,9 +50,9 @@ Status: ✅ in code and tested · 🟡 partly in code · ⏳ planned (PR from [R
 | First step: record 200 reps of squats and push-ups, label, measure | ⏳ | PR 5, CHECKLIST.md |
 | 2D camera limits: prescribe angle, setup check, "can't judge from here" | ✅ | `SetupCheck`, tracking gate; 3D pose evaluation noted in ARCHITECTURE |
 | Pre-workout screening questions | ✅ / ⏳ | `SafetyGuard.screeningQuestions`, `screen(_:)`; onboarding UI in PR 4 |
-| Pain check-ins that stop the session | ✅ | `SafetyGuard.checkIn`; review sheet asks after every set and blocks "Next set" on pain |
+| Pain check-ins that stop the session | ✅ | `SafetyGuard.checkIn`; review sheet asks (and says) "How did that feel?" after every set and blocks "Next set" on pain; the review voice never talks over the answer |
 | No injury or disease language; physio only via B2B with clinicians | ✅ | CLAUDE.md rule, `CoachPrompt.instructions`, README scope |
-| Heat and battery: LLM only between sets, capped tokens, 30 fps | ✅ | 30 fps capture; one short LLM call per set |
+| Heat and battery: LLM only between sets, capped tokens, 30 fps | ✅ | 30 fps capture; Vision paused on the review sheet (`CameraPipeline.setDetecting`); one short LLM call per set |
 | Older phones: cloud model for text only (angles up, never video) | ⏳ | Phase 2 fallback |
 | Liability: clear terms, insurance | ⏳ | Before TestFlight beta (business task, CHECKLIST.md) |
 

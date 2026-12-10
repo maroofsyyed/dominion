@@ -26,9 +26,17 @@ struct WorkoutView: View {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }
                 }
-            case let .failed(message):
-                ContentUnavailableView("Camera unavailable", systemImage: "exclamationmark.triangle",
-                                       description: Text(message))
+            case .failed:
+                ContentUnavailableView {
+                    Label("The camera didn't start", systemImage: "camera.badge.ellipsis")
+                } description: {
+                    Text("Another app may be using it. Close other camera apps, then try again.")
+                } actions: {
+                    Button("Try again") { Task { await model.retry() } }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Theme.accent)
+                        .foregroundStyle(Theme.onAccent)
+                }
             case .setup, .live, .review:
                 live
             }
@@ -52,7 +60,8 @@ struct WorkoutView: View {
     private var live: some View {
         ZStack {
             CameraPreview(session: model.pipeline.session).ignoresSafeArea()
-            SkeletonOverlay(frame: model.frame, faulty: model.faultyLandmarks).ignoresSafeArea()
+            // Its own view, so 30 fps pose updates redraw only the skeleton, not this screen.
+            LiveSkeleton(model: model).ignoresSafeArea()
             LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
@@ -66,7 +75,7 @@ struct WorkoutView: View {
                         CueBanner(cue: cue)
                             .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                     } else if model.isTrackingLost {
-                        CueBanner(text: "Step back so I can see your whole body.", color: Theme.textSecondary,
+                        CueBanner(text: CuePolicy.trackingLostLine, color: Theme.textSecondary,
                                   symbol: "figure.stand")
                     }
                     bottomPanel
@@ -81,11 +90,11 @@ struct WorkoutView: View {
     private var bottomPanel: some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(model.spec.mode == .reps ? "\(model.repCount)" : timeString(model.holdSeconds))
+                Text(model.spec.mode == .reps ? "\(model.repCount)" : timeString(displayedHold))
                     .font(Theme.display(88))
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                    .animation(.snappy, value: model.repCount)
+                    .animation(reduceMotion ? nil : .snappy, value: model.repCount)
                 Text(model.spec.mode == .reps ? "reps" : holdLabel)
                     .font(Theme.title)
                     .foregroundStyle(Theme.textSecondary)
@@ -100,9 +109,16 @@ struct WorkoutView: View {
                     .background(Theme.accent, in: Capsule())
             }
         }
+        .accessibilityElement(children: .contain)
+    }
+
+    /// While not holding, show the last hold rather than a bare 0.
+    private var displayedHold: Int {
+        model.holdSeconds > 0 ? model.holdSeconds : (model.lastHoldSeconds ?? 0)
     }
 
     private var holdLabel: String {
+        if model.holdSeconds == 0, model.lastHoldSeconds != nil { return "last hold, s" }
         if let target = model.spec.hold?.targetSeconds { return "of \(Int(target)) s" }
         return "seconds"
     }
@@ -113,7 +129,7 @@ struct WorkoutView: View {
                 Image(systemName: "xmark")
                     .font(.headline)
                     .frame(width: 44, height: 44)
-                    .background(.ultraThinMaterial, in: Circle())
+                    .background(Theme.scrim, in: Circle())
             }
             .accessibilityLabel("Close workout")
             VStack(alignment: .leading, spacing: 2) {
@@ -140,7 +156,7 @@ struct WorkoutView: View {
             Image(systemName: symbol)
                 .font(.subheadline)
                 .frame(width: 44, height: 44)
-                .background(.ultraThinMaterial, in: Circle())
+                .background(Theme.scrim, in: Circle())
         }
         .accessibilityLabel(label)
         .accessibilityValue(isOn ? "On" : "Off")
@@ -151,8 +167,7 @@ struct WorkoutView: View {
         dismiss()
     }
 
-    private func timeString(_ s: Double) -> String {
-        let total = Int(s)
+    private func timeString(_ total: Int) -> String {
         return total >= 60 ? String(format: "%d:%02d", total / 60, total % 60) : "\(total)"
     }
 }
@@ -175,14 +190,16 @@ private struct CueBanner: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: symbol).foregroundStyle(color)
-            Text(text).font(Theme.body.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: symbol).font(.title2).foregroundStyle(color)
+            Text(text).font(Theme.cue).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(14)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.corner))
-        .overlay(RoundedRectangle(cornerRadius: Theme.corner).stroke(color.opacity(0.6), lineWidth: 1))
+        .padding(16)
+        .background(Theme.scrim, in: RoundedRectangle(cornerRadius: Theme.corner))
+        .overlay(RoundedRectangle(cornerRadius: Theme.corner).stroke(color.opacity(0.8), lineWidth: 2))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
     }
 }
 
@@ -202,7 +219,7 @@ private struct SetupCard: View {
                 }
             }
             Text(instruction ?? setup)
-                .font(Theme.title)
+                .font(Theme.setupLine)
                 .fixedSize(horizontal: false, vertical: true)
             if instruction != nil {
                 Text(setup).font(Theme.caption).foregroundStyle(Theme.textSecondary)
@@ -210,7 +227,7 @@ private struct SetupCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.corner))
+        .background(Theme.scrim, in: RoundedRectangle(cornerRadius: Theme.corner))
     }
 }
 
@@ -253,7 +270,8 @@ private struct ReviewSheet: View {
         switch model.painAction {
         case nil:
             VStack(alignment: .leading, spacing: 8) {
-                Text("How did that feel?").font(Theme.caption).foregroundStyle(Theme.textSecondary)
+                Label("How did that feel?", systemImage: "hand.raised.fill")
+                    .font(Theme.body.weight(.semibold))
                 HStack(spacing: 8) {
                     chip("Good") { model.checkIn(.fine) }
                     chip("Some discomfort") { model.checkIn(.discomfort) }
@@ -289,8 +307,10 @@ private struct ReviewSheet: View {
 
     private func chip(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(Theme.caption.weight(.semibold))
-                .padding(.horizontal, 12).padding(.vertical, 8)
+            Text(title).font(Theme.body.weight(.semibold))
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.horizontal, 8)
                 .background(Theme.surfaceRaised, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -304,5 +324,14 @@ private struct ReviewSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(Theme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+/// Reads only the per-frame state, so frame updates invalidate just this view.
+private struct LiveSkeleton: View {
+    let model: WorkoutModel
+
+    var body: some View {
+        SkeletonOverlay(frame: model.frame, faulty: model.faultyLandmarks)
     }
 }
