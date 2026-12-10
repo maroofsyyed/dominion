@@ -1,0 +1,72 @@
+{
+  "id": "cobra",
+  "name": "Cobra",
+  "category": "yoga",
+  "mode": "hold",
+  "cameraView": "side",
+  "setup": "Put the phone on the floor side-on, about 2 m away. Lie face down, hands under shoulders, then lift your chest.",
+  "status": "draft",
+  "metrics": {
+    "torso": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "horizontal",
+      "side": "visible"
+    },
+    "legs": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "ankle"
+      ],
+      "reference": "horizontal",
+      "side": "visible"
+    },
+    "elbow": {
+      "type": "angle",
+      "points": [
+        "shoulder",
+        "elbow",
+        "wrist"
+      ],
+      "side": "visible"
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "torso",
+        "min": 12,
+        "max": 75
+      },
+      {
+        "metric": "legs",
+        "max": 20
+      }
+    ],
+    "targetSeconds": 20
+  },
+  "faults": [
+    {
+      "id": "over-arch",
+      "title": "Lifting too high",
+      "cue": "Lower a little. Lift with your back, not by pushing hard with your arms.",
+      "severity": "warning",
+      "metric": "torso",
+      "above": 55,
+      "minDuration": 0.6
+    },
+    {
+      "id": "locked-elbows",
+      "title": "Elbows locked",
+      "cue": "Keep a slight bend in your elbows.",
+      "severity": "info",
+      "metric": "elbow",
+      "above": 172,
+      "minDuration": 0.8
+    }
+  ]
+}

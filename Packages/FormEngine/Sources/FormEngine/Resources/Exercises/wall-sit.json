@@ -1,0 +1,63 @@
+{
+  "id": "wall-sit",
+  "name": "Wall sit",
+  "category": "calisthenics",
+  "mode": "hold",
+  "cameraView": "side",
+  "setup": "Put the phone at knee height, side-on, about 2 m away. Back against the wall, slide down until your knees are bent.",
+  "status": "draft",
+  "metrics": {
+    "knee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "visible"
+    },
+    "torsoLean": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "vertical",
+      "side": "visible"
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "knee",
+        "min": 65,
+        "max": 130
+      },
+      {
+        "metric": "torsoLean",
+        "max": 30
+      }
+    ],
+    "targetSeconds": 45
+  },
+  "faults": [
+    {
+      "id": "too-high",
+      "title": "Not low enough",
+      "cue": "Slide lower until your thighs are parallel to the floor.",
+      "severity": "warning",
+      "metric": "knee",
+      "above": 105,
+      "minDuration": 0.6
+    },
+    {
+      "id": "too-low",
+      "title": "Too low",
+      "cue": "Come up a little so your knees are at ninety degrees.",
+      "severity": "info",
+      "metric": "knee",
+      "below": 75,
+      "minDuration": 0.6
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "id": "squat-front",
+  "name": "Bodyweight squat (front view)",
+  "category": "calisthenics",
+  "mode": "reps",
+  "cameraView": "front",
+  "setup": "Put the phone at hip height facing you, about 2.5 m away. Feet shoulder-width apart, toes slightly out.",
+  "status": "draft",
+  "metrics": {
+    "hipHeight": {
+      "type": "verticalOffset",
+      "points": [
+        "hip",
+        "knee"
+      ],
+      "side": "mean",
+      "normalizeBy": [
+        "shoulder"
+      ]
+    },
+    "kneeWidth": {
+      "type": "widthRatio",
+      "points": [
+        "knee",
+        "ankle"
+      ]
+    },
+    "torsoTilt": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "vertical",
+      "side": "mid"
+    }
+  },
+  "reps": {
+    "metric": "hipHeight",
+    "start": 0.9,
+    "peak": 0.3,
+    "minDuration": 0.6,
+    "partialCue": "Sit a little deeper. Aim for thighs parallel to the floor."
+  },
+  "faults": [
+    {
+      "id": "knee-valgus",
+      "title": "Knees caving in",
+      "cue": "Push your knees out over your toes.",
+      "severity": "warning",
+      "metric": "kneeWidth",
+      "below": 0.8,
+      "phases": [
+        "moving",
+        "peak",
+        "returning"
+      ],
+      "minDuration": 0.15
+    },
+    {
+      "id": "lateral-shift",
+      "title": "Shifting to one side",
+      "cue": "Keep your weight even on both feet.",
+      "severity": "info",
+      "metric": "torsoTilt",
+      "above": 10,
+      "phases": [
+        "moving",
+        "peak",
+        "returning"
+      ],
+      "minDuration": 0.3
+    }
+  ]
+}

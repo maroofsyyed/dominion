@@ -1,0 +1,70 @@
+{
+  "id": "lunge",
+  "name": "Reverse lunge",
+  "category": "calisthenics",
+  "mode": "reps",
+  "cameraView": "side",
+  "setup": "Put the phone at hip height, side-on, about 2.5 m away. Stand tall, then step back into each lunge.",
+  "status": "draft",
+  "metrics": {
+    "frontKnee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "min"
+    },
+    "torsoLean": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "vertical",
+      "side": "visible"
+    }
+  },
+  "reps": {
+    "metric": "frontKnee",
+    "start": 155,
+    "peak": 105,
+    "minDuration": 0.6,
+    "partialCue": "Drop your back knee closer to the floor.",
+    "gate": [
+      {
+        "metric": "torsoLean",
+        "max": 60
+      }
+    ]
+  },
+  "faults": [
+    {
+      "id": "forward-lean",
+      "title": "Torso leaning forward",
+      "cue": "Stay tall. Keep your torso upright over your hips.",
+      "severity": "warning",
+      "metric": "torsoLean",
+      "above": 25,
+      "phases": [
+        "moving",
+        "peak",
+        "returning"
+      ],
+      "minDuration": 0.25
+    },
+    {
+      "id": "too-deep",
+      "title": "Front knee collapsing",
+      "cue": "Ease off a little. Keep your front shin close to vertical.",
+      "severity": "info",
+      "metric": "frontKnee",
+      "below": 70,
+      "phases": [
+        "peak"
+      ],
+      "minDuration": 0.2
+    }
+  ]
+}

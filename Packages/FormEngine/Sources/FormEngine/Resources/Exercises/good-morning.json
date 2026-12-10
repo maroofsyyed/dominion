@@ -1,0 +1,52 @@
+{
+  "id": "good-morning",
+  "name": "Bodyweight good morning",
+  "category": "calisthenics",
+  "mode": "reps",
+  "cameraView": "side",
+  "setup": "Put the phone at hip height, side-on, about 2.5 m away. Stand tall, hands behind your head.",
+  "status": "draft",
+  "metrics": {
+    "hip": {
+      "type": "angle",
+      "points": [
+        "shoulder",
+        "hip",
+        "knee"
+      ],
+      "side": "visible"
+    },
+    "knee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "visible"
+    }
+  },
+  "reps": {
+    "metric": "hip",
+    "start": 160,
+    "peak": 110,
+    "minDuration": 0.8,
+    "partialCue": "Hinge a little further, pushing your hips back."
+  },
+  "faults": [
+    {
+      "id": "squatting",
+      "title": "Bending the knees too much",
+      "cue": "Keep a soft knee and hinge from your hips, not a squat.",
+      "severity": "info",
+      "metric": "knee",
+      "below": 140,
+      "phases": [
+        "moving",
+        "peak",
+        "returning"
+      ],
+      "minDuration": 0.3
+    }
+  ]
+}

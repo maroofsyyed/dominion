@@ -1,0 +1,62 @@
+{
+  "id": "inverted-row",
+  "name": "Inverted row",
+  "category": "calisthenics",
+  "mode": "reps",
+  "cameraView": "side",
+  "setup": "Put the phone side-on at bar height, about 2.5 m away. Hang under a low bar with your body straight and heels on the floor.",
+  "status": "draft",
+  "metrics": {
+    "elbow": {
+      "type": "angle",
+      "points": [
+        "shoulder",
+        "elbow",
+        "wrist"
+      ],
+      "side": "visible"
+    },
+    "bodyLine": {
+      "type": "lineDeviation",
+      "points": [
+        "shoulder",
+        "hip",
+        "ankle"
+      ],
+      "side": "visible"
+    },
+    "bodyAngle": {
+      "type": "inclination",
+      "points": [
+        "ankle",
+        "shoulder"
+      ],
+      "reference": "horizontal",
+      "side": "visible"
+    }
+  },
+  "reps": {
+    "metric": "elbow",
+    "start": 150,
+    "peak": 90,
+    "minDuration": 0.6,
+    "partialCue": "Pull your chest all the way to the bar.",
+    "gate": [
+      {
+        "metric": "bodyAngle",
+        "max": 60
+      }
+    ]
+  },
+  "faults": [
+    {
+      "id": "hip-sag",
+      "title": "Hips sagging",
+      "cue": "Squeeze your glutes. Keep your body in one straight line.",
+      "severity": "warning",
+      "metric": "bodyLine",
+      "above": 0.08,
+      "minDuration": 0.25
+    }
+  ]
+}

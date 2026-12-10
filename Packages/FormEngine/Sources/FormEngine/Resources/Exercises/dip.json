@@ -1,0 +1,79 @@
+{
+  "id": "dip",
+  "name": "Parallel bar dip",
+  "category": "calisthenics",
+  "mode": "reps",
+  "cameraView": "side",
+  "setup": "Put the phone side-on at chest height, about 2.5 m away. Start at the top with arms straight.",
+  "status": "draft",
+  "metrics": {
+    "elbow": {
+      "type": "angle",
+      "points": [
+        "shoulder",
+        "elbow",
+        "wrist"
+      ],
+      "side": "visible"
+    },
+    "torsoLean": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "vertical",
+      "side": "visible"
+    },
+    "handsAboveHips": {
+      "type": "verticalOffset",
+      "points": [
+        "wrist",
+        "hip"
+      ],
+      "side": "visible"
+    }
+  },
+  "reps": {
+    "metric": "elbow",
+    "start": 155,
+    "peak": 95,
+    "minDuration": 0.5,
+    "partialCue": "Lower until your elbows reach about ninety degrees.",
+    "gate": [
+      {
+        "metric": "handsAboveHips",
+        "min": 0.1
+      }
+    ]
+  },
+  "faults": [
+    {
+      "id": "too-deep",
+      "title": "Sinking too deep",
+      "cue": "Don't sink so deep. Stop at about ninety degrees at the elbow.",
+      "severity": "critical",
+      "metric": "elbow",
+      "below": 65,
+      "phases": [
+        "peak",
+        "returning"
+      ],
+      "minDuration": 0.1
+    },
+    {
+      "id": "forward-lean",
+      "title": "Leaning far forward",
+      "cue": "Stay more upright to keep the load on your triceps.",
+      "severity": "info",
+      "metric": "torsoLean",
+      "above": 45,
+      "phases": [
+        "moving",
+        "peak",
+        "returning"
+      ],
+      "minDuration": 0.3
+    }
+  ]
+}

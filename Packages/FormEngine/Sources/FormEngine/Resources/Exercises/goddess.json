@@ -1,0 +1,86 @@
+{
+  "id": "goddess",
+  "name": "Goddess pose",
+  "category": "yoga",
+  "mode": "hold",
+  "cameraView": "front",
+  "setup": "Put the phone at hip height facing you, about 3 m away. Wide stance, toes out, bend both knees.",
+  "status": "draft",
+  "metrics": {
+    "knees": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "mean"
+    },
+    "stance": {
+      "type": "widthRatio",
+      "points": [
+        "ankle",
+        "hip"
+      ]
+    },
+    "kneeWidth": {
+      "type": "widthRatio",
+      "points": [
+        "knee",
+        "ankle"
+      ]
+    },
+    "torso": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "vertical",
+      "side": "mid"
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "stance",
+        "min": 2.0
+      },
+      {
+        "metric": "knees",
+        "min": 75,
+        "max": 155
+      }
+    ],
+    "targetSeconds": 30
+  },
+  "faults": [
+    {
+      "id": "too-high",
+      "title": "Not sinking low enough",
+      "cue": "Sink lower. Bend your knees toward ninety degrees.",
+      "severity": "info",
+      "metric": "knees",
+      "above": 125,
+      "minDuration": 0.6
+    },
+    {
+      "id": "knee-valgus",
+      "title": "Knees caving in",
+      "cue": "Press your knees out over your toes.",
+      "severity": "warning",
+      "metric": "kneeWidth",
+      "below": 0.85,
+      "minDuration": 0.4
+    },
+    {
+      "id": "torso-lean",
+      "title": "Torso leaning",
+      "cue": "Keep your torso upright, shoulders over hips.",
+      "severity": "warning",
+      "metric": "torso",
+      "above": 12,
+      "minDuration": 0.6
+    }
+  ]
+}

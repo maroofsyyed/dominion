@@ -1,0 +1,74 @@
+{
+  "id": "mountain",
+  "name": "Mountain pose",
+  "category": "yoga",
+  "mode": "hold",
+  "cameraView": "front",
+  "setup": "Put the phone at hip height facing you, about 2.5 m away. Stand tall, feet hip-width apart, arms by your sides.",
+  "status": "draft",
+  "metrics": {
+    "knees": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "min"
+    },
+    "torso": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "vertical",
+      "side": "mid"
+    },
+    "shoulders": {
+      "type": "tilt",
+      "points": [
+        "shoulder"
+      ]
+    },
+    "hips": {
+      "type": "tilt",
+      "points": [
+        "hip"
+      ]
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "knees",
+        "min": 160
+      },
+      {
+        "metric": "torso",
+        "max": 15
+      }
+    ],
+    "targetSeconds": 20
+  },
+  "faults": [
+    {
+      "id": "shoulders-uneven",
+      "title": "Shoulders uneven",
+      "cue": "Level your shoulders and relax them down.",
+      "severity": "info",
+      "metric": "shoulders",
+      "above": 5,
+      "minDuration": 0.8
+    },
+    {
+      "id": "hips-uneven",
+      "title": "Hips uneven",
+      "cue": "Spread your weight evenly on both feet.",
+      "severity": "info",
+      "metric": "hips",
+      "above": 5,
+      "minDuration": 0.8
+    }
+  ]
+}

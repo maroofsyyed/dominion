@@ -1,0 +1,64 @@
+{
+  "id": "hollow-hold",
+  "name": "Hollow body hold",
+  "category": "calisthenics",
+  "mode": "hold",
+  "cameraView": "side",
+  "setup": "Put the phone on the floor side-on, about 2 m away. Lie on your back, lift shoulders and legs, arms reaching long.",
+  "status": "draft",
+  "metrics": {
+    "legLift": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "ankle"
+      ],
+      "reference": "horizontal",
+      "side": "visible"
+    },
+    "shoulderLift": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "horizontal",
+      "side": "visible"
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "legLift",
+        "min": 3,
+        "max": 60
+      },
+      {
+        "metric": "shoulderLift",
+        "min": 3,
+        "max": 60
+      }
+    ],
+    "targetSeconds": 20
+  },
+  "faults": [
+    {
+      "id": "shoulders-down",
+      "title": "Shoulders on the floor",
+      "cue": "Lift your shoulder blades off the floor.",
+      "severity": "warning",
+      "metric": "shoulderLift",
+      "below": 8,
+      "minDuration": 0.5
+    },
+    {
+      "id": "legs-high",
+      "title": "Legs too high",
+      "cue": "Lower your legs closer to the floor to make it work harder.",
+      "severity": "info",
+      "metric": "legLift",
+      "above": 40,
+      "minDuration": 0.5
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "knee-push-up",
+  "name": "Knee push-up",
+  "category": "calisthenics",
+  "mode": "reps",
+  "cameraView": "side",
+  "setup": "Put the phone on the floor side-on, about 2 m away. Knees down, arms straight, body straight from shoulders to knees.",
+  "status": "draft",
+  "metrics": {
+    "elbow": {
+      "type": "angle",
+      "points": [
+        "shoulder",
+        "elbow",
+        "wrist"
+      ],
+      "side": "visible"
+    },
+    "bodyLine": {
+      "type": "lineDeviation",
+      "points": [
+        "shoulder",
+        "hip",
+        "knee"
+      ],
+      "side": "visible"
+    },
+    "bodyAngle": {
+      "type": "inclination",
+      "points": [
+        "knee",
+        "shoulder"
+      ],
+      "reference": "horizontal",
+      "side": "visible"
+    }
+  },
+  "reps": {
+    "metric": "elbow",
+    "start": 155,
+    "peak": 95,
+    "minDuration": 0.5,
+    "partialCue": "Lower until your elbows reach about ninety degrees.",
+    "gate": [
+      {
+        "metric": "bodyAngle",
+        "max": 45
+      }
+    ]
+  },
+  "faults": [
+    {
+      "id": "hip-sag",
+      "title": "Hips sagging",
+      "cue": "Brace your core and keep a straight line from shoulders to knees.",
+      "severity": "warning",
+      "metric": "bodyLine",
+      "above": 0.08,
+      "minDuration": 0.25
+    },
+    {
+      "id": "hip-pike",
+      "title": "Hips piking up",
+      "cue": "Lower your hips into one straight line.",
+      "severity": "info",
+      "metric": "bodyLine",
+      "below": -0.12,
+      "minDuration": 0.3
+    }
+  ]
+}

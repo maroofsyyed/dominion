@@ -1,0 +1,53 @@
+{
+  "id": "bridge-pose",
+  "name": "Bridge pose",
+  "category": "yoga",
+  "mode": "hold",
+  "cameraView": "side",
+  "setup": "Put the phone on the floor side-on, about 2 m away. Lie on your back, feet flat, then lift your hips.",
+  "status": "draft",
+  "metrics": {
+    "hip": {
+      "type": "angle",
+      "points": [
+        "shoulder",
+        "hip",
+        "knee"
+      ],
+      "side": "visible"
+    },
+    "thighs": {
+      "type": "inclination",
+      "points": [
+        "knee",
+        "shoulder"
+      ],
+      "reference": "horizontal",
+      "side": "visible"
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "hip",
+        "min": 145
+      },
+      {
+        "metric": "thighs",
+        "max": 45
+      }
+    ],
+    "targetSeconds": 30
+  },
+  "faults": [
+    {
+      "id": "hips-low",
+      "title": "Hips dropping",
+      "cue": "Press through your feet and lift your hips higher.",
+      "severity": "warning",
+      "metric": "hip",
+      "below": 160,
+      "minDuration": 0.6
+    }
+  ]
+}

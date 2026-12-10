@@ -1,0 +1,85 @@
+{
+  "id": "high-lunge",
+  "name": "High lunge",
+  "category": "yoga",
+  "mode": "hold",
+  "cameraView": "side",
+  "setup": "Put the phone at hip height, side-on, about 3 m away. Step one foot far back, bend the front knee, arms up.",
+  "status": "draft",
+  "metrics": {
+    "frontKnee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "min"
+    },
+    "backKnee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "max"
+    },
+    "torso": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "vertical",
+      "side": "visible"
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "frontKnee",
+        "min": 75,
+        "max": 150
+      },
+      {
+        "metric": "backKnee",
+        "min": 145
+      },
+      {
+        "metric": "torso",
+        "max": 35
+      }
+    ],
+    "targetSeconds": 30
+  },
+  "faults": [
+    {
+      "id": "shallow-knee",
+      "title": "Front knee not bent enough",
+      "cue": "Sink deeper into your front knee.",
+      "severity": "info",
+      "metric": "frontKnee",
+      "above": 125,
+      "minDuration": 0.6
+    },
+    {
+      "id": "back-knee-bent",
+      "title": "Back knee bending",
+      "cue": "Press back through your heel to straighten the back leg.",
+      "severity": "info",
+      "metric": "backKnee",
+      "below": 160,
+      "minDuration": 0.8
+    },
+    {
+      "id": "torso-lean",
+      "title": "Torso leaning forward",
+      "cue": "Lift your torso upright over your hips.",
+      "severity": "warning",
+      "metric": "torso",
+      "above": 15,
+      "minDuration": 0.6
+    }
+  ]
+}

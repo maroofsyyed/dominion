@@ -1,0 +1,67 @@
+{
+  "id": "squat",
+  "name": "Bodyweight squat",
+  "category": "calisthenics",
+  "mode": "reps",
+  "cameraView": "side",
+  "setup": "Put the phone at hip height, side-on, about 2.5 m away so your whole body is in frame. Stand tall to start.",
+  "status": "draft",
+  "metrics": {
+    "knee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "visible"
+    },
+    "hip": {
+      "type": "angle",
+      "points": [
+        "shoulder",
+        "hip",
+        "knee"
+      ],
+      "side": "visible"
+    },
+    "torsoLean": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "vertical",
+      "side": "visible"
+    }
+  },
+  "reps": {
+    "metric": "knee",
+    "start": 155,
+    "peak": 100,
+    "minDuration": 0.6,
+    "partialCue": "Sit a little deeper. Aim for thighs parallel to the floor.",
+    "gate": [
+      {
+        "metric": "torsoLean",
+        "max": 80
+      }
+    ]
+  },
+  "faults": [
+    {
+      "id": "forward-lean",
+      "title": "Excessive forward lean",
+      "cue": "Chest up. Keep your torso more upright.",
+      "severity": "warning",
+      "metric": "torsoLean",
+      "above": 55,
+      "phases": [
+        "moving",
+        "peak",
+        "returning"
+      ],
+      "minDuration": 0.25
+    }
+  ]
+}

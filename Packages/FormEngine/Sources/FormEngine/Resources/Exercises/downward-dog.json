@@ -1,0 +1,80 @@
+{
+  "id": "downward-dog",
+  "name": "Downward-facing dog",
+  "category": "yoga",
+  "mode": "hold",
+  "cameraView": "side",
+  "setup": "Put the phone on the floor side-on, about 2.5 m away. Hands and feet down, hips lifted high.",
+  "status": "draft",
+  "metrics": {
+    "hip": {
+      "type": "angle",
+      "points": [
+        "shoulder",
+        "hip",
+        "knee"
+      ],
+      "side": "visible"
+    },
+    "knee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "visible"
+    },
+    "shoulder": {
+      "type": "angle",
+      "points": [
+        "elbow",
+        "shoulder",
+        "hip"
+      ],
+      "side": "visible"
+    },
+    "hipsUp": {
+      "type": "verticalOffset",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "side": "visible"
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "hip",
+        "min": 40,
+        "max": 115
+      },
+      {
+        "metric": "hipsUp",
+        "min": 0.3
+      }
+    ],
+    "targetSeconds": 30
+  },
+  "faults": [
+    {
+      "id": "shoulders-closed",
+      "title": "Shoulders closed",
+      "cue": "Push the floor away and lengthen through your arms and spine.",
+      "severity": "warning",
+      "metric": "shoulder",
+      "below": 150,
+      "minDuration": 0.6
+    },
+    {
+      "id": "knees-bent",
+      "title": "Knees bent",
+      "cue": "If your hamstrings allow, straighten your legs and press your heels down.",
+      "severity": "info",
+      "metric": "knee",
+      "below": 150,
+      "minDuration": 0.8
+    }
+  ]
+}

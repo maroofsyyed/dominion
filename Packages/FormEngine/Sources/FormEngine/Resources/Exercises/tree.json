@@ -1,0 +1,92 @@
+{
+  "id": "tree",
+  "name": "Tree pose",
+  "category": "yoga",
+  "mode": "hold",
+  "cameraView": "front",
+  "setup": "Put the phone at hip height facing you, about 2.5 m away. Stand on one leg with the other foot on your inner calf or thigh.",
+  "status": "draft",
+  "metrics": {
+    "standingKnee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "max"
+    },
+    "liftedKnee": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "min"
+    },
+    "torso": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "vertical",
+      "side": "mid"
+    },
+    "shoulders": {
+      "type": "tilt",
+      "points": [
+        "shoulder"
+      ]
+    },
+    "hips": {
+      "type": "tilt",
+      "points": [
+        "hip"
+      ]
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "standingKnee",
+        "min": 160
+      },
+      {
+        "metric": "liftedKnee",
+        "max": 110
+      }
+    ],
+    "targetSeconds": 30
+  },
+  "faults": [
+    {
+      "id": "torso-lean",
+      "title": "Leaning to one side",
+      "cue": "Stand tall. Keep your hips and shoulders stacked.",
+      "severity": "warning",
+      "metric": "torso",
+      "above": 10,
+      "minDuration": 0.6
+    },
+    {
+      "id": "hip-hike",
+      "title": "Hips uneven",
+      "cue": "Level your hips. Let the lifted-leg hip drop to match the other.",
+      "severity": "info",
+      "metric": "hips",
+      "above": 10,
+      "minDuration": 0.8
+    },
+    {
+      "id": "shoulders-uneven",
+      "title": "Shoulders uneven",
+      "cue": "Level your shoulders and relax them down.",
+      "severity": "info",
+      "metric": "shoulders",
+      "above": 8,
+      "minDuration": 0.8
+    }
+  ]
+}

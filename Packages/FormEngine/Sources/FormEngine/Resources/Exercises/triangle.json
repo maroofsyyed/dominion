@@ -1,0 +1,80 @@
+{
+  "id": "triangle",
+  "name": "Triangle pose",
+  "category": "yoga",
+  "mode": "hold",
+  "cameraView": "front",
+  "setup": "Put the phone at hip height facing you, about 3 m away. Wide stance, legs straight, reach down one leg with the other arm up.",
+  "status": "draft",
+  "metrics": {
+    "knees": {
+      "type": "angle",
+      "points": [
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "side": "min"
+    },
+    "torso": {
+      "type": "inclination",
+      "points": [
+        "hip",
+        "shoulder"
+      ],
+      "reference": "vertical",
+      "side": "mid"
+    },
+    "stance": {
+      "type": "widthRatio",
+      "points": [
+        "ankle",
+        "hip"
+      ]
+    },
+    "arms": {
+      "type": "tilt",
+      "points": [
+        "wrist"
+      ]
+    }
+  },
+  "hold": {
+    "conditions": [
+      {
+        "metric": "stance",
+        "min": 2.0
+      },
+      {
+        "metric": "torso",
+        "min": 30,
+        "max": 100
+      },
+      {
+        "metric": "knees",
+        "min": 140
+      }
+    ],
+    "targetSeconds": 30
+  },
+  "faults": [
+    {
+      "id": "arms-not-stacked",
+      "title": "Arms not stacked",
+      "cue": "Stack your top arm directly above your bottom arm.",
+      "severity": "info",
+      "metric": "arms",
+      "below": 70,
+      "minDuration": 0.8
+    },
+    {
+      "id": "front-knee-bent",
+      "title": "Front knee bending",
+      "cue": "Keep your front leg long, without locking the knee.",
+      "severity": "info",
+      "metric": "knees",
+      "below": 155,
+      "minDuration": 0.8
+    }
+  ]
+}
