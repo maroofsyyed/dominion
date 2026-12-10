@@ -138,6 +138,16 @@ final class EvalSuiteTests: XCTestCase {
         XCTAssertEqual(suite.skipped, ["c.json: unknown exercise handstand"])
     }
 
+    func testGateNeverPassesWithoutData() {
+        let empty = EvalSuite.run([], library: Fixtures.library)
+        XCTAssertEqual(empty.failures(precision: 0.8, recall: 0.8), ["no recordings were scored"])
+
+        let squatOnly = EvalSuite.run([("a.json", scriptedSquat())], library: Fixtures.library)
+        XCTAssertEqual(squatOnly.failures(precision: 0.8, recall: 0.8), [])
+        XCTAssertEqual(squatOnly.failures(precision: 0.8, recall: 0.8, required: ["squat", "push-up"]),
+                       ["push-up: no recordings"])
+    }
+
     func testScriptedPlankScoresBothFaults() throws {
         let script = CaptureScript.standard(for: Fixtures.spec("plank"))
         var frames: [PoseFrame] = []

@@ -46,7 +46,7 @@ Status: ✅ in code and tested · 🟡 partly in code · ⏳ planned (PR from [R
 | Risk mitigation | Status | Where |
 | --- | --- | --- |
 | Cues only from measured fault events | ✅ | `CuePolicy` takes `FormEvent`s only |
-| Test every exercise spec against labelled reps | ✅ | `Eval/FormEval.swift`, `Eval/EvalSuite.swift` (per-exercise precision/recall and rep-count accuracy across recordings), `swift run dominion-eval <folder> --precision P --recall R` exits non-zero below target |
+| Test every exercise spec against labelled reps | ✅ | `Eval/FormEval.swift`, `Eval/EvalSuite.swift` (per-exercise precision/recall and rep-count accuracy across recordings), `swift run dominion-eval <folder> --precision P --recall R --require squat,push-up` exits non-zero below target, when nothing was scored, or when a required exercise has no recordings. Exercises without recordings are not yet tested: that is the PR 5/6 data work |
 | First step: record 200 reps of squats and push-ups, label, measure | 🟡 | Record mode in the app (`CaptureScript`, `TraceRecorder`, `CameraPipeline.resetEngine(recording:)`): the app speaks a script, so recordings arrive labelled; traces land in Files → Dominion → Traces. Recording the 200 reps is on maroof (CHECKLIST.md) |
 | 2D camera limits: prescribe angle, setup check, "can't judge from here" | ✅ | `SetupCheck`, tracking gate; 3D pose evaluation noted in ARCHITECTURE |
 | Pre-workout screening questions | ✅ / ⏳ | `SafetyGuard.screeningQuestions`, `screen(_:)`; onboarding UI in PR 4 |

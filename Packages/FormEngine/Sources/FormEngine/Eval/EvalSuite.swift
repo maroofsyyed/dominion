@@ -107,6 +107,21 @@ public struct EvalSuite: Sendable {
         return EvalSuite(results: byExercise.values.sorted { $0.exerciseID < $1.exerciseID }, skipped: skipped)
     }
 
+    /// Exercises that must be scored but had no recordings.
+    public func missing(_ required: [String]) -> [String] {
+        let scored = Set(results.map(\.exerciseID))
+        return required.filter { !scored.contains($0) }
+    }
+
+    /// The gate: something was scored, every required exercise was scored, and every scored exercise
+    /// meets the targets. An empty folder never passes.
+    public func failures(precision: Double, recall: Double, required: [String] = []) -> [String] {
+        var out = missing(required).map { "\($0): no recordings" }
+        out += results.filter { !$0.meets(precision: precision, recall: recall) }.map { "\($0.exerciseID): below target" }
+        if results.isEmpty, out.isEmpty { out.append("no recordings were scored") }
+        return out
+    }
+
     public var text: String {
         var parts = results.map(\.text)
         if !skipped.isEmpty { parts.append("Skipped:\n" + skipped.map { "  " + $0 }.joined(separator: "\n")) }

@@ -4,17 +4,20 @@ import FormEngine
 // Scores recorded traces against the exercise specs.
 //
 //   swift run dominion-eval <file-or-folder>... [--specs <folder>] [--precision 0.8 --recall 0.8]
+//                         [--require squat,push-up]
 //
-// With targets it exits 1 when any exercise misses them, so it can gate a spec change in CI.
+// With targets it exits 1 when any exercise misses them, when nothing was scored, or when a
+// --require exercise has no recordings, so it can gate a spec change in CI.
 
 let usage = """
-Usage: dominion-eval <trace.json or folder>... [--specs <folder>] [--precision P] [--recall R]
+Usage: dominion-eval <trace.json or folder>... [--specs <folder>] [--precision P] [--recall R] [--require id,id]
 """
 
 var paths: [String] = []
 var specsDir: String?
 var precision: Double?
 var recall: Double?
+var required: [String] = []
 
 var args = Array(CommandLine.arguments.dropFirst())
 while !args.isEmpty {
@@ -23,6 +26,8 @@ while !args.isEmpty {
     case "--specs": specsDir = args.isEmpty ? nil : args.removeFirst()
     case "--precision": precision = args.isEmpty ? nil : Double(args.removeFirst())
     case "--recall": recall = args.isEmpty ? nil : Double(args.removeFirst())
+    case "--require":
+        required = args.isEmpty ? [] : args.removeFirst().split(separator: ",").map(String.init)
     case "-h", "--help":
         print(usage)
         exit(0)
@@ -78,12 +83,12 @@ if !unreadable.isEmpty {
 }
 
 if let precision, let recall {
-    let failing = suite.results.filter { !$0.meets(precision: precision, recall: recall) }
+    let failures = suite.failures(precision: precision, recall: recall, required: required)
     print("")
-    if failing.isEmpty {
-        print("PASS: every exercise meets precision \(precision) and recall \(recall), with exact rep counts.")
+    if failures.isEmpty {
+        print("PASS: every scored exercise meets precision \(precision) and recall \(recall), with exact rep counts.")
     } else {
-        print("FAIL: " + failing.map(\.exerciseID).joined(separator: ", "))
+        print("FAIL:\n" + failures.map { "  " + $0 }.joined(separator: "\n"))
         exit(1)
     }
 }
