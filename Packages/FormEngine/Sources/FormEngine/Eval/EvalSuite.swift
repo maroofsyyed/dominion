@@ -38,12 +38,14 @@ public struct EvalSuite: Sendable {
             countedRecordings == 0 ? nil : Double(exactCounts) / Double(countedRecordings)
         }
 
-        /// Every fault with data meets both targets, and every scripted set was counted exactly.
+        /// Every fault with data meets both targets, every scripted set was counted exactly, and in
+        /// labelled recordings every rep was found with no extra (phantom) reps.
         public func meets(precision: Double, recall: Double) -> Bool {
             let faultsOK = report.faults.values.allSatisfy {
                 ($0.precision ?? 1) >= precision && ($0.recall ?? 1) >= recall
             }
-            return faultsOK && exactCounts == countedRecordings && report.matchedReps == report.labelledReps
+            let repsOK = report.matchedReps == report.labelledReps && report.detectedReps == report.labelledReps
+            return faultsOK && exactCounts == countedRecordings && repsOK
         }
 
         public var text: String {

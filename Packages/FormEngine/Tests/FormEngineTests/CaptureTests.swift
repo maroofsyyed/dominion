@@ -138,6 +138,19 @@ final class EvalSuiteTests: XCTestCase {
         XCTAssertEqual(suite.skipped, ["c.json: unknown exercise handstand"])
     }
 
+    func testPhantomRepFailsTheGate() throws {
+        // Hand-labelled, no script: the labeller saw 8 reps but the engine counted 9.
+        var trace = scriptedSquat()
+        trace.script = nil
+        trace.labels?.reps.removeLast()
+        let suite = EvalSuite.run([("hand.json", trace)], library: Fixtures.library)
+        let squat = try XCTUnwrap(suite.results.first)
+        XCTAssertEqual(squat.report.labelledReps, 8)
+        XCTAssertEqual(squat.report.detectedReps, 9)
+        XCTAssertEqual(squat.report.matchedReps, 8)
+        XCTAssertFalse(squat.meets(precision: 0.5, recall: 0.5), "an extra detected rep must fail the gate")
+    }
+
     func testGateNeverPassesWithoutData() {
         let empty = EvalSuite.run([], library: Fixtures.library)
         XCTAssertEqual(empty.failures(precision: 0.8, recall: 0.8), ["no recordings were scored"])
