@@ -5,7 +5,7 @@
 #   DEVELOPMENT_TEAM=ABCDE12345 scripts/run-on-device.sh
 #
 # The signing team is read from $DEVELOPMENT_TEAM, then App/.team (gitignored), then the first
-# Apple Development certificate in your keychain. Once it works, the team is saved to App/.team.
+# Apple Development certificate in your keychain, then the team Xcode lists for your Apple ID. Once it works, the team is saved to App/.team.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -28,6 +28,21 @@ if [[ -z "$TEAM" ]]; then
   # The OU of an Apple Development certificate is the team ID.
   CERT="$(security find-certificate -a -c "Apple Development" -p 2>/dev/null | awk '/BEGIN/{c=""} {c=c $0 "\n"} /END/{print c; exit}')"
   [[ -n "$CERT" ]] && TEAM="$(printf '%s' "$CERT" | openssl x509 -noout -subject 2>/dev/null | sed -nE 's/.*OU ?= ?([A-Z0-9]{10}).*/\1/p')"
+fi
+if [[ -z "$TEAM" ]]; then
+  # Right after adding an Apple ID there is no certificate yet, but Xcode already lists the team.
+  TEAM="$(defaults export com.apple.dt.Xcode - 2>/dev/null | /usr/bin/python3 -c '
+import plistlib, sys
+def walk(o):
+    if isinstance(o, dict):
+        t = o.get("teamID")
+        if isinstance(t, str) and len(t) == 10: yield t
+        for v in o.values(): yield from walk(v)
+    elif isinstance(o, list):
+        for v in o: yield from walk(v)
+try: print(next(walk(plistlib.loads(sys.stdin.buffer.read()))))
+except Exception: pass
+' || true)"
 fi
 [[ -n "$TEAM" ]] || fail "No signing team. In Xcode open Settings > Accounts, add your Apple ID, then run this again
        (or pass DEVELOPMENT_TEAM=<your 10-character team ID>)."
