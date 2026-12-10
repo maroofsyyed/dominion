@@ -10,7 +10,7 @@ Each item is one reviewable PR. Owners: Claude Code builds, maroof reviews and t
 | 2 | Research audit: setup and camera-angle check, one cue per rep, screening and pain check-in, eval harness, fatigue facts, traceability doc, Claude Code skills | `swift test` passes |
 | 3 | iPhone app: XcodeGen project, camera pipeline, Vision adapter, skeleton overlay with faulty-segment colour, latency HUD, setup check UI, speech cues, pain check-in, on-device coach review | Squat and plank sets coached end to end; HUD p95 inside budget |
 | 4 | Onboarding with screening, rest timer, workout plans, history hooks | Screening stored; rest timer spoken |
-| 5 | Recording + eval harness: PoseTrace capture, labelling format, replay report (precision/recall per fault) | First 200 labelled reps scored |
+| 5 | Recording + eval harness: scripted record mode (labels come from the script), PoseTrace capture to Files, `dominion-eval` CLI with per-exercise precision/recall and rep-count accuracy | First 200 labelled reps scored |
 | 6 | Spec tuning round 1: squat, push-up, lunge, plank, glute bridge to `validated` | Targets met on labelled data |
 | 7 | History: sessions, ROM and tempo trends (SwiftData) | Progress visible across a week |
 | 8 | Design pass: onboarding, workout flow, typography, motion, accessibility | Design review sign-off |

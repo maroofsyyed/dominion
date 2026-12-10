@@ -77,6 +77,8 @@ struct WorkoutView: View {
                     } else if model.isTrackingLost {
                         CueBanner(text: CuePolicy.trackingLostLine, color: Theme.textSecondary,
                                   symbol: "figure.stand")
+                    } else if let line = model.scriptInstruction {
+                        CueBanner(text: line, color: Theme.color(for: .critical), symbol: "record.circle")
                     }
                     bottomPanel
                 }
@@ -140,6 +142,12 @@ struct WorkoutView: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 8) {
                 HStack(spacing: 8) {
+                    if model.stage == .setup || model.isRecording {
+                        toggle("record.circle", label: "Record this set for testing", isOn: model.isRecording,
+                               tint: model.isRecording ? Theme.color(for: .critical) : nil) {
+                            if model.stage == .setup { model.isRecording.toggle() }
+                        }
+                    }
                     toggle(model.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
                            label: "Voice coaching", isOn: !model.isMuted) { model.isMuted.toggle() }
                     toggle("gauge.with.needle", label: "Latency display", isOn: model.showsHUD) { model.showsHUD.toggle() }
@@ -151,10 +159,12 @@ struct WorkoutView: View {
         .padding(Theme.padding)
     }
 
-    private func toggle(_ symbol: String, label: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+    private func toggle(_ symbol: String, label: String, isOn: Bool, tint: Color? = nil,
+                        action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.subheadline)
+                .foregroundStyle(tint ?? .white)
                 .frame(width: 44, height: 44)
                 .background(Theme.scrim, in: Circle())
         }
@@ -257,6 +267,12 @@ private struct ReviewSheet: View {
                         Text(review.text).font(Theme.body).foregroundStyle(.white.opacity(0.9))
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                }
+                if let status = model.recordingStatus {
+                    Label(status, systemImage: "record.circle")
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 painCheckIn
                 buttons

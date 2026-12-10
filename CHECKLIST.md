@@ -19,10 +19,36 @@ Work top to bottom. Tick items as you go.
 - [ ] Skeleton follows you smoothly; latency HUD p95 within budget
 - [ ] Merge
 
-## Data (starts with PR 5)
-- [ ] Record 200 reps of squats and push-ups (good and deliberately bad), side-on, good light
-- [ ] Label faults with a coach (or yourself, using the spec definitions)
-- [ ] Run the eval report; agree targets before tuning
+## Tomorrow's run (about 40 minutes)
+1. [ ] Merge PR 5 (record mode + eval) once CI is green
+2. [ ] `cd ~/dominion && git pull && scripts/run-on-device.sh`
+3. [ ] docs/DEVICE_TEST.md steps 0–7 (the app works end to end), fill in the results table
+4. [ ] docs/DEVICE_TEST.md step 8: one recorded squat set and one recorded plank, then `swift run dominion-eval`
+5. [ ] Paste the HUD numbers and the eval report into the chat; I'll turn them into PR 6
+
+## Data (PR 5 onward)
+Record mode labels as you go: the app tells you what to do, so no separate labelling step.
+- [ ] Squat: 10 recorded sets (about 90 reps). Vary: shoes on/off, two rooms, left and right side
+- [ ] Push-up: 10 recorded sets
+- [ ] Lunge, plank, glute bridge: 5 recorded sets each
+- [ ] Copy Traces from Files → Dominion into `~/dominion/recordings/` and run `dominion-eval`
+- [ ] Agree targets before tuning (proposal: precision ≥ 0.85, recall ≥ 0.80, rep count exact ≥ 95% of sets)
+- [ ] Ask a coach or experienced friend to watch 20 live reps (no filming) and call faults out loud; we score
+      borderline reps from those (scripted faults are exaggerated, so they flatter recall)
+
+## Tools, plugins and API keys
+Nothing below blocks the app: pose, judging, coaching and speech all run on the phone with no keys.
+
+| What | Why | When | Key or account |
+|---|---|---|---|
+| GitHub (connected) | Code, PRs, CI on Linux and macOS | Now | Done |
+| Xcode + Apple ID | Build and install on your iPhone | Now | Free Apple ID (reinstall every 7 days) |
+| Apple Developer Program | TestFlight beta, no 7-day expiry | Before beta | $99/year, your Apple ID |
+| Hugging Face | Pose checkpoints (MediaPipe/RTMPose for Android), Fit3D / FitAQA datasets | PR 6 onward | Read token, add as a connector |
+| Roboflow | Labelling unscripted reps; VLM auto-label (barbell-post recipe) | Phase 2 teacher pipeline | API key, add as a connector |
+| Linear or Notion | Roadmap, exercise library status, beta feedback | When beta testers join | Workspace connector |
+| Anthropic API | Opt-in post-workout deep review (keypoints only) and the offline spec-drafting teacher | Phase 2 | API key, stored as an environment secret, never in the app |
+| Sentry, PostHog | Crashes and product analytics | TestFlight beta | Project keys |
 
 ## Product decisions waiting on you
 - [ ] Confirm the hybrid architecture (pose + rules + on-device LLM) as the MVP direction

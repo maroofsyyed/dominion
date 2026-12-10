@@ -6,11 +6,16 @@ let package = Package(
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "FormEngine", targets: ["FormEngine"]),
+        .executable(name: "dominion-eval", targets: ["dominion-eval"]),
     ],
     targets: [
         .target(
             name: "FormEngine",
             resources: [.copy("Resources/Exercises")]
+        ),
+        .executableTarget(
+            name: "dominion-eval",
+            dependencies: ["FormEngine"]
         ),
         .testTarget(
             name: "FormEngineTests",

@@ -43,7 +43,7 @@ when still, little lag when moving.
 | Engine | `FormEngine/Engine` | `FormEngine.process(_:)` per frame; `replay` for recorded traces |
 | Coaching | `FormEngine/Coaching` | `CuePolicy`, `SetSummary`, `CoachPrompt` |
 | App | `App/` | Camera, Vision adapter, overlay, speech, Foundation Models coach |
-| Eval harness | planned | Replays labelled `PoseTrace` recordings, reports per-fault precision/recall |
+| Eval harness | `FormEngine/Eval`, `dominion-eval` | Scripted capture (`CaptureScript`) labels recordings at record time; `EvalSuite` replays them and reports per-fault precision/recall and rep-count accuracy per exercise |
 
 ### The exercise spec model
 
@@ -113,3 +113,21 @@ What we take from each product in the research, and where it lands:
 - MediaPipe Pose Landmarker iOS sample (live-stream mode, landmark smoothing).
 - QuickPose iOS SDK and its FitCount sample (feature API shape, visibility feedback, overlay styling).
 - Casiez et al., "1€ Filter", CHI 2012.
+
+## The data loop
+
+Accuracy is the product, so every set can become test data:
+
+1. **Record mode** (the ⏺ button before a set). The app speaks a script built from the spec: clean
+   reps, then a short block of each fault done on purpose, then clean reps again. Safety-critical
+   faults are never scripted.
+2. The pipeline keeps every frame the engine judged (`TraceRecorder`, one append per frame, well inside
+   the 2 ms engine budget). At the end of the set it writes a `PoseTrace` with the script and labels to
+   `Documents/Traces` (keypoints only, visible in Files and Finder).
+3. Labels come from the script, not the engine, so scoring isn't circular. If the engine's rep count
+   differs from the script, the trace is saved unlabelled and counted as a rep-count miss.
+4. `swift run dominion-eval <folder> --precision 0.8 --recall 0.8` scores every recording per exercise.
+   A spec becomes `validated` only when it passes; every threshold change re-runs it.
+
+Known bias: faults done on purpose are bigger than real ones, so scripted recall is optimistic.
+Borderline, unscripted reps get coach labels in PR 6.

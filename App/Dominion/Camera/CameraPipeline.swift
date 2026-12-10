@@ -44,6 +44,7 @@ final class CameraPipeline: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     private var engine: FormEngine?
     private var position: AVCaptureDevice.Position = .front
     private var isDetecting = true
+    private var recorder: TraceRecorder?
 
     /// Called on the pipeline queue.
     var onOutput: (@Sendable (PipelineOutput) -> Void)?
@@ -66,8 +67,22 @@ final class CameraPipeline: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         queue.async { self.engine = FormEngine(spec: spec) }
     }
 
-    func resetEngine() {
-        queue.async { self.engine?.reset() }
+    /// Resets the engine for a new set. With `recording`, every frame the engine sees from here on is
+    /// also kept, so the saved trace replays exactly what the engine judged.
+    func resetEngine(recording: Bool = false) {
+        queue.async {
+            self.engine?.reset()
+            self.recorder = recording ? TraceRecorder() : nil
+        }
+    }
+
+    /// Stops recording and hands back what was recorded (on the main thread).
+    func finishRecording(_ completion: @escaping @MainActor @Sendable (TraceRecorder?) -> Void) {
+        queue.async {
+            let recorder = self.recorder
+            self.recorder = nil
+            DispatchQueue.main.async { MainActor.assumeIsolated { completion(recorder) } }
+        }
     }
 
     /// Pause pose detection between sets so Vision doesn't compete with the coach model or heat the phone.
@@ -143,6 +158,8 @@ final class CameraPipeline: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
                                            aspectRatio: VisionPoseDetector.aspectRatio(of: pixelBuffer, orientation: orientation))
             let engineState = signposter.beginInterval("engine")
             result = engine.process(input)
+            // One value-type append: microseconds, inside the engine budget.
+            recorder?.append(input)
             signposter.endInterval("engine", engineState)
         }
         let done = CACurrentMediaTime()
