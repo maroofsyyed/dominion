@@ -1,0 +1,31 @@
+import SwiftUI
+import FormEngine
+
+/// One place for colour, type and spacing so the app reads as one system.
+enum Theme {
+    static let accent = Color(red: 0.78, green: 1.0, blue: 0.24)      // electric lime
+    static let background = Color.black
+    static let surface = Color(white: 0.11)
+    static let surfaceRaised = Color(white: 0.16)
+    static let textSecondary = Color(white: 0.62)
+
+    static func color(for severity: Severity) -> Color {
+        switch severity {
+        case .info: return Color(red: 0.45, green: 0.78, blue: 1.0)
+        case .warning: return Color(red: 1.0, green: 0.72, blue: 0.2)
+        case .critical: return Color(red: 1.0, green: 0.3, blue: 0.3)
+        }
+    }
+
+    static let skeleton = Color.white.opacity(0.9)
+    static let joint = accent
+
+    static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .bold, design: .rounded) }
+    static let title = Font.system(.title2, design: .rounded).weight(.semibold)
+    static let body = Font.system(.body, design: .rounded)
+    static let caption = Font.system(.caption, design: .rounded)
+    static let mono = Font.system(.caption2, design: .monospaced)
+
+    static let corner: CGFloat = 20
+    static let padding: CGFloat = 16
+}

@@ -1,0 +1,41 @@
+name: Dominion
+options:
+  bundleIdPrefix: com.maroofsyyed
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  FormEngine:
+    path: ../Packages/FormEngine
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Dominion:
+    type: application
+    platform: iOS
+    sources:
+      - path: Dominion
+    dependencies:
+      - package: FormEngine
+    info:
+      path: Dominion/Info.plist
+      properties:
+        CFBundleDisplayName: Dominion
+        NSCameraUsageDescription: "Dominion watches your form through the camera. Video never leaves your iPhone."
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIUserInterfaceStyle: Dark
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.maroofsyyed.dominion
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""

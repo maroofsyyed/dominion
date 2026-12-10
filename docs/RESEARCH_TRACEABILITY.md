@@ -10,12 +10,12 @@ Status: ✅ in code and tested · 🟡 partly in code · ⏳ planned (PR from [R
 | Recommendation | Status | Where |
 | --- | --- | --- |
 | Hybrid: pose model measures, rules judge, small LLM only talks | ✅ | `FormEngine` (judge), `CoachPrompt` (talk); docs/ARCHITECTURE.md |
-| Pose tracking every frame, on device | 🟡 | `Pose/PoseFrame.swift`; Vision adapter in the app PR (PR 3) |
+| Pose tracking every frame, on device | ✅ | `App/Dominion/Pose/VisionPoseDetector.swift`, `Camera/CameraPipeline.swift` (30 fps, late frames dropped) |
 | Smooth keypoints over time | ✅ | `Engine/OneEuroFilter.swift` (1€ filter), `GeometryTests` |
 | Score confidence; stay silent when the camera angle is bad | ✅ | `MetricEvaluator` (min confidence), `FormEngine` tracking gate, `TrackingState`, test `testStaysSilentAndReportsWhenTrackingIsLost` |
 | Exercise = small JSON spec: phases, angles, safe ranges, named faults | ✅ | `Spec/ExerciseSpec.swift`, `Resources/Exercises/*.json`, docs/EXERCISE_SPEC.md |
 | Outputs rep counts, tempo and fault events with numbers | ✅ | `RepSummary` (duration, time to peak, extreme value), `FaultEvent` (value, threshold) |
-| Coach model picks the one cue that matters, in plain words | ✅ / ⏳ | `CuePolicy` (live), `CoachPrompt` (between sets); Foundation Models call in PR 3 |
+| Coach model picks the one cue that matters, in plain words | ✅ | `CuePolicy` (live), `App/Dominion/Coach/SetReviewer.swift` (Foundation Models, 1.5 s budget, template fallback) |
 | Urgent safety cues use pre-written lines, instantly | ✅ | `FaultSpec.cue`, `Severity.critical` bypasses gaps in `CuePolicy`; e.g. `dip.json` `too-deep` |
 | Model may phrase but not invent | ✅ | `CoachPrompt.instructions`, prompt lists measured faults only, test `testPromptOnlyContainsMeasuredFaults` |
 | Adaptive, conversational coaching ("knee caves on rep 6 as you fatigue") | ✅ / ⏳ | `SetSummary.trend`, `FaultCount.firstRep`, FATIGUE line in `CoachPrompt`; voice Q&A Phase 2 |
@@ -28,13 +28,13 @@ Status: ✅ in code and tested · 🟡 partly in code · ⏳ planned (PR from [R
 
 | Recommendation | Status | Where |
 | --- | --- | --- |
-| iPhone first | 🟡 | App in PR 3 |
+| iPhone first | ✅ | `App/` (XcodeGen, SwiftUI) |
 | ~25 exercises: squat, push-up, lunge, plank, glute bridge, pull-up, dip, pike push-up, hollow hold, ~15 yoga | ✅ (draft) | 28 specs; all `draft` until tuned |
-| Live rep counting, tempo, 3–5 named faults, skeleton overlay | ✅ / 🟡 | Engine done; overlay colours faulty segments in PR 3 |
+| Live rep counting, tempo, 3–5 named faults, skeleton overlay | ✅ | Engine + `App/Dominion/UI/SkeletonOverlay.swift` (faulty segments coloured) |
 | One cue per rep at most | ✅ | `CuePolicy` per-rep rule, test `testAtMostOneCorrectionPerRep` |
-| Short spoken summary after each set | ✅ / ⏳ | `SetSummary.templateFeedback()` fallback; LLM review in PR 3 |
+| Short spoken summary after each set | ✅ | `SetReviewer` + `SpeechCoach` |
 | Progression advice across sessions | ⏳ | PR 7 (history) and Phase 2 programs |
-| Camera setup check before every set ("I can't see your feet") | ✅ | `Setup/SetupCheck.swift`, `SetupMonitor`, `SetupCheckTests`; UI in PR 3 |
+| Camera setup check before every set ("I can't see your feet") | ✅ | `Setup/SetupCheck.swift`, `SetupMonitor`; app `setup` stage with spoken fixes before every set |
 | Prescribed camera angle per exercise, checked | ✅ | `cameraView` in every spec, `SetupCheck.detectView`, test `testWrongCameraAngle` |
 | Coverage of non-standing positions | ✅ | Lying/supine/prone specs: plank, glute bridge, hollow hold, cobra, bridge pose, boat |
 | No video leaves the phone; only angles and events saved | ✅ | No networking in the package; `PoseTrace` stores keypoints only; CLAUDE.md rule |
@@ -48,10 +48,10 @@ Status: ✅ in code and tested · 🟡 partly in code · ⏳ planned (PR from [R
 | Test every exercise spec against labelled reps | ✅ / ⏳ | `Eval/FormEval.swift` (precision/recall per fault, `meets`), `TraceLabels`; recording UI and first 200 reps in PR 5 |
 | First step: record 200 reps of squats and push-ups, label, measure | ⏳ | PR 5, CHECKLIST.md |
 | 2D camera limits: prescribe angle, setup check, "can't judge from here" | ✅ | `SetupCheck`, tracking gate; 3D pose evaluation noted in ARCHITECTURE |
-| Pre-workout screening questions | ✅ / ⏳ | `SafetyGuard.screeningQuestions`, `screen(_:)`; onboarding UI in PR 3 |
-| Pain check-ins that stop the session | ✅ / ⏳ | `SafetyGuard.checkIn` (`stop`/`easeOff`); review-sheet UI in PR 3 |
+| Pre-workout screening questions | ✅ / ⏳ | `SafetyGuard.screeningQuestions`, `screen(_:)`; onboarding UI in PR 4 |
+| Pain check-ins that stop the session | ✅ | `SafetyGuard.checkIn`; review sheet asks after every set and blocks "Next set" on pain |
 | No injury or disease language; physio only via B2B with clinicians | ✅ | CLAUDE.md rule, `CoachPrompt.instructions`, README scope |
-| Heat and battery: LLM only between sets, capped tokens, 30 fps | ✅ / ⏳ | 30 fps in pipeline (PR 3); LLM between sets only by design |
+| Heat and battery: LLM only between sets, capped tokens, 30 fps | ✅ | 30 fps capture; one short LLM call per set |
 | Older phones: cloud model for text only (angles up, never video) | ⏳ | Phase 2 fallback |
 | Liability: clear terms, insurance | ⏳ | Before TestFlight beta (business task, CHECKLIST.md) |
 

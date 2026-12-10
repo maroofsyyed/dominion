@@ -4,7 +4,7 @@ An AI form coach on your phone. Point the camera at yourself, train, and Dominio
 times your holds, and tells you the one thing to fix, out loud, while you move. Calisthenics and yoga
 first, iPhone first. Nothing you film leaves the phone.
 
-> Status: foundation. The form engine and 28 exercise specs are in; the iPhone app is next.
+> Status: foundation. Form engine, 28 exercise specs and the first iPhone app build are in.
 > Exercise thresholds are **draft** values until we tune them against labelled recordings.
 
 ## How it works
@@ -29,7 +29,7 @@ as teachers that help label recordings and draft new exercise specs.
 | --- | --- |
 | `Packages/FormEngine` | Swift package: pose types, geometry, the engine, coaching policy, exercise specs, tests |
 | `Packages/FormEngine/Sources/FormEngine/Resources/Exercises` | One JSON spec per exercise |
-| `App/` | The iPhone app (coming in the next PR) |
+| `App/` | The iPhone app (SwiftUI, camera, Vision pose, overlay, spoken cues) |
 | `docs/` | Architecture, latency budgets, exercise spec format, roadmap |
 | `CHECKLIST.md` | Builder checklist: what to do, in order |
 
@@ -43,6 +43,20 @@ swift test
 ```
 
 Or open `Packages/FormEngine/Package.swift` in Xcode and press ⌘U.
+
+## Run the app on your iPhone
+
+Needs Xcode 16+, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) and an
+iPhone with Developer Mode on.
+
+```sh
+cd App
+xcodegen generate
+open Dominion.xcodeproj
+```
+
+In Xcode: select the Dominion target → Signing & Capabilities → pick your Team (change the bundle id if
+it's taken), choose your iPhone and press ⌘R. The gauge button toggles the latency HUD.
 
 ## Add or tune an exercise
 
