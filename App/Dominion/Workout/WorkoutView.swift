@@ -4,6 +4,7 @@ import SwiftUI
 struct WorkoutView: View {
     @State private var model: WorkoutModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(spec: ExerciseSpec) {
         _model = State(initialValue: WorkoutModel(spec: spec))
@@ -63,7 +64,7 @@ struct WorkoutView: View {
                 } else {
                     if let cue = model.cue {
                         CueBanner(cue: cue)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                     } else if model.isTrackingLost {
                         CueBanner(text: "Step back so I can see your whole body.", color: Theme.textSecondary,
                                   symbol: "figure.stand")
@@ -93,7 +94,7 @@ struct WorkoutView: View {
             Button(action: model.endSet) {
                 Text("End set")
                     .font(Theme.body.weight(.semibold))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(Theme.onAccent)
                     .padding(.horizontal, 22)
                     .padding(.vertical, 14)
                     .background(Theme.accent, in: Capsule())
@@ -111,9 +112,10 @@ struct WorkoutView: View {
             Button(action: close) {
                 Image(systemName: "xmark")
                     .font(.headline)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
                     .background(.ultraThinMaterial, in: Circle())
             }
+            .accessibilityLabel("Close workout")
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.spec.name).font(Theme.body.weight(.semibold))
                 Text("Set \(model.setNumber)").font(Theme.caption).foregroundStyle(Theme.textSecondary)
@@ -122,8 +124,9 @@ struct WorkoutView: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 8) {
                 HStack(spacing: 8) {
-                    toggle(model.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill") { model.isMuted.toggle() }
-                    toggle("gauge.with.needle") { model.showsHUD.toggle() }
+                    toggle(model.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                           label: "Voice coaching", isOn: !model.isMuted) { model.isMuted.toggle() }
+                    toggle("gauge.with.needle", label: "Latency display", isOn: model.showsHUD) { model.showsHUD.toggle() }
                 }
                 if model.showsHUD { LatencyHUD(snapshot: model.latency) }
             }
@@ -132,13 +135,15 @@ struct WorkoutView: View {
         .padding(Theme.padding)
     }
 
-    private func toggle(_ symbol: String, action: @escaping () -> Void) -> some View {
+    private func toggle(_ symbol: String, label: String, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.subheadline)
-                .frame(width: 40, height: 40)
+                .frame(width: 44, height: 44)
                 .background(.ultraThinMaterial, in: Circle())
         }
+        .accessibilityLabel(label)
+        .accessibilityValue(isOn ? "On" : "Off")
     }
 
     private func close() {
@@ -273,7 +278,7 @@ private struct ReviewSheet: View {
                 .background(Theme.surfaceRaised, in: Capsule())
             if model.canContinue {
                 Button(action: onNext) {
-                    Text("Next set").foregroundStyle(.black)
+                    Text("Next set").foregroundStyle(Theme.onAccent)
                         .font(Theme.body.weight(.semibold))
                         .frame(maxWidth: .infinity).padding(.vertical, 14)
                         .background(Theme.accent, in: Capsule())

@@ -8,6 +8,8 @@ enum Theme {
     static let surface = Color(white: 0.11)
     static let surfaceRaised = Color(white: 0.16)
     static let textSecondary = Color(white: 0.62)
+    /// Text and icons on top of the accent colour.
+    static let onAccent = Color.black
 
     static func color(for severity: Severity) -> Color {
         switch severity {
