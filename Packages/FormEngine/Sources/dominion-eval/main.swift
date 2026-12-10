@@ -19,25 +19,43 @@ var precision: Double?
 var recall: Double?
 var required: [String] = []
 
+/// Bad arguments exit 2: a gate that silently switches itself off is worse than no gate.
+func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data(("dominion-eval: " + message + "\n" + usage + "\n").utf8))
+    exit(2)
+}
+
+func value(for flag: String, _ args: inout [String]) -> String {
+    guard !args.isEmpty, !args[0].hasPrefix("--") else { fail("\(flag) needs a value") }
+    return args.removeFirst()
+}
+
+func target(for flag: String, _ args: inout [String]) -> Double {
+    let raw = value(for: flag, &args)
+    guard let v = Double(raw), (0...1).contains(v) else { fail("\(flag) must be a number from 0 to 1, got \(raw)") }
+    return v
+}
+
 var args = Array(CommandLine.arguments.dropFirst())
 while !args.isEmpty {
     let arg = args.removeFirst()
     switch arg {
-    case "--specs": specsDir = args.isEmpty ? nil : args.removeFirst()
-    case "--precision": precision = args.isEmpty ? nil : Double(args.removeFirst())
-    case "--recall": recall = args.isEmpty ? nil : Double(args.removeFirst())
+    case "--specs": specsDir = value(for: arg, &args)
+    case "--precision": precision = target(for: arg, &args)
+    case "--recall": recall = target(for: arg, &args)
     case "--require":
-        required = args.isEmpty ? [] : args.removeFirst().split(separator: ",").map(String.init)
+        required = value(for: arg, &args).split(separator: ",").map(String.init)
     case "-h", "--help":
         print(usage)
         exit(0)
-    default: paths.append(arg)
+    default:
+        if arg.hasPrefix("--") { fail("unknown option \(arg)") }
+        paths.append(arg)
     }
 }
-guard !paths.isEmpty else {
-    FileHandle.standardError.write(Data((usage + "\n").utf8))
-    exit(2)
-}
+if paths.isEmpty { fail("no recordings given") }
+if (precision == nil) != (recall == nil) { fail("give both --precision and --recall, or neither") }
+if !required.isEmpty, precision == nil { fail("--require only applies with --precision and --recall") }
 
 let library: ExerciseLibrary
 do {
