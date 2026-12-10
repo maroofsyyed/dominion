@@ -22,6 +22,13 @@ jobs:
       - name: Build for iOS (unsigned)
         working-directory: App
         run: |
+          set -o pipefail
           xcodebuild -project Dominion.xcodeproj -scheme Dominion \
             -destination 'generic/platform=iOS' -configuration Debug \
-            CODE_SIGNING_ALLOWED=NO build
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log || {
+              # Surface compiler errors as annotations so they show on the PR.
+              grep -E "error:|fatal error" build.log | sort -u | head -10 | while IFS= read -r line; do
+                echo "::error::${line}"
+              done
+              exit 1
+            }
