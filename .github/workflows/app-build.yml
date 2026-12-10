@@ -1,0 +1,27 @@
+name: iOS app build
+
+on:
+  pull_request:
+    paths: ["App/**", "Packages/FormEngine/**", ".github/workflows/app-build.yml"]
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        working-directory: App
+        run: xcodegen generate
+      - name: Build for iOS (unsigned)
+        working-directory: App
+        run: |
+          xcodebuild -project Dominion.xcodeproj -scheme Dominion \
+            -destination 'generic/platform=iOS' -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO build
