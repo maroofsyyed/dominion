@@ -18,3 +18,4 @@ App/*.xcodeproj
 
 # Recordings (keypoint traces can be large; commit curated fixtures only under Fixtures/)
 recordings/
+App/Dominion/Info.plist

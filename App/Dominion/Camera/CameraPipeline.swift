@@ -1,0 +1,136 @@
+import AVFoundation
+import CoreMedia
+import FormEngine
+import os
+
+/// What the pipeline hands to the UI for each processed frame.
+struct PipelineOutput: Sendable {
+    var frame: PoseFrame?
+    var result: FrameResult?
+    var timings: FrameTimings
+}
+
+/// Per-frame stage timings in milliseconds.
+struct FrameTimings: Sendable {
+    /// From the moment the sensor captured the frame to the moment the pipeline received it.
+    var captureToDelivery: Double
+    var pose: Double
+    var engine: Double
+    /// Capture to result ready for the UI.
+    var total: Double
+}
+
+/// Camera capture, pose detection and the form engine, all on one serial queue.
+///
+/// Patterns follow Apple's Vision sports-analysis sample: a dedicated capture queue,
+/// late frames discarded rather than queued (a stale frame is worse than a skipped one),
+/// and Vision running synchronously on the capture queue so there's never a backlog.
+final class CameraPipeline: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+    enum SetupError: Error { case noCamera, cannotAddInput, cannotAddOutput, notAuthorized }
+
+    let session = AVCaptureSession()
+    private let queue = DispatchQueue(label: "dominion.pipeline", qos: .userInteractive)
+    private let output = AVCaptureVideoDataOutput()
+    private let detector = VisionPoseDetector()
+    private let signposter = OSSignposter(subsystem: "app.dominion", category: "pipeline")
+
+    // Touched only on `queue`.
+    private var engine: FormEngine?
+    private var position: AVCaptureDevice.Position = .front
+
+    /// Called on the pipeline queue.
+    var onOutput: (@Sendable (PipelineOutput) -> Void)?
+
+    func configure(position: AVCaptureDevice.Position = .front) async throws {
+        guard await AVCaptureDevice.requestAccess(for: .video) else { throw SetupError.notAuthorized }
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            queue.async {
+                do {
+                    try self.configureSession(position: position)
+                    continuation.resume()
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+
+    func setExercise(_ spec: ExerciseSpec) {
+        queue.async { self.engine = FormEngine(spec: spec) }
+    }
+
+    func resetEngine() {
+        queue.async { self.engine?.reset() }
+    }
+
+    func start() {
+        queue.async { if !self.session.isRunning { self.session.startRunning() } }
+    }
+
+    func stop() {
+        queue.async { if self.session.isRunning { self.session.stopRunning() } }
+    }
+
+    // MARK: - Capture setup
+
+    private func configureSession(position: AVCaptureDevice.Position) throws {
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+        session.sessionPreset = .hd1280x720
+        session.inputs.forEach(session.removeInput)
+
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position) else {
+            throw SetupError.noCamera
+        }
+        let input = try AVCaptureDeviceInput(device: device)
+        guard session.canAddInput(input) else { throw SetupError.cannotAddInput }
+        session.addInput(input)
+        self.position = position
+
+        // 30 fps: enough for coaching, half the heat of 60.
+        if (try? device.lockForConfiguration()) != nil {
+            device.activeVideoMinFrameDuration = CMTime(value: 1, timescale: 30)
+            device.activeVideoMaxFrameDuration = CMTime(value: 1, timescale: 30)
+            device.unlockForConfiguration()
+        }
+
+        if !session.outputs.contains(output) {
+            output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
+            output.alwaysDiscardsLateVideoFrames = true
+            output.setSampleBufferDelegate(self, queue: queue)
+            guard session.canAddOutput(output) else { throw SetupError.cannotAddOutput }
+            session.addOutput(output)
+        }
+    }
+
+    // MARK: - Per frame
+
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer,
+                       from connection: AVCaptureConnection) {
+        let received = CACurrentMediaTime()
+        let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
+        // Capture timestamps are on the host clock, the same clock as CACurrentMediaTime.
+        let captureToDelivery = pts.isFinite ? max(0, received - pts) : 0
+        guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+
+        let poseState = signposter.beginInterval("pose")
+        let frame = detector.detect(in: pixelBuffer, timestamp: pts.isFinite ? pts : received,
+                                    orientation: position == .front ? .leftMirrored : .right)
+        signposter.endInterval("pose", poseState)
+        let afterPose = CACurrentMediaTime()
+
+        var result: FrameResult?
+        if let frame, let engine {
+            let engineState = signposter.beginInterval("engine")
+            result = engine.process(frame)
+            signposter.endInterval("engine", engineState)
+        }
+        let done = CACurrentMediaTime()
+
+        let timings = FrameTimings(captureToDelivery: captureToDelivery * 1000,
+                                   pose: (afterPose - received) * 1000,
+                                   engine: (done - afterPose) * 1000,
+                                   total: (captureToDelivery + done - received) * 1000)
+        onOutput?(PipelineOutput(frame: frame, result: result, timings: timings))
+    }
+}

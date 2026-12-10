@@ -1,0 +1,308 @@
+import FormEngine
+import SwiftUI
+
+struct WorkoutView: View {
+    @State private var model: WorkoutModel
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(spec: ExerciseSpec) {
+        _model = State(initialValue: WorkoutModel(spec: spec))
+    }
+
+    var body: some View {
+        ZStack {
+            Theme.background.ignoresSafeArea()
+            switch model.stage {
+            case .starting:
+                ProgressView().tint(Theme.accent)
+            case .denied:
+                ContentUnavailableView {
+                    Label("Camera access needed", systemImage: "camera")
+                } description: {
+                    Text("Dominion needs the camera to see your form. Video never leaves your iPhone.")
+                } actions: {
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                    }
+                }
+            case let .failed(message):
+                ContentUnavailableView("Camera unavailable", systemImage: "exclamationmark.triangle",
+                                       description: Text(message))
+            case .setup, .live, .review:
+                live
+            }
+        }
+        .overlay(alignment: .topLeading) { topBar }
+        .sheet(isPresented: Binding(get: { model.stage == .review }, set: { _ in })) {
+            ReviewSheet(model: model, onNext: model.nextSet, onDone: close)
+                .presentationDetents([.medium, .large])
+                .interactiveDismissDisabled()
+        }
+        .task { await model.start() }
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onDisappear {
+            model.stop()
+            UIApplication.shared.isIdleTimerDisabled = false
+        }
+    }
+
+    private var live: some View {
+        ZStack {
+            CameraPreview(session: model.pipeline.session).ignoresSafeArea()
+            SkeletonOverlay(frame: model.frame, faulty: model.faultyLandmarks).ignoresSafeArea()
+            LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+            VStack {
+                Spacer()
+                if model.stage == .setup {
+                    SetupCard(instruction: model.setupInstruction, setup: model.spec.setup)
+                        .transition(.opacity)
+                } else {
+                    if let cue = model.cue {
+                        CueBanner(cue: cue)
+                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    } else if model.isTrackingLost {
+                        CueBanner(text: "Step back so I can see your whole body.", color: Theme.textSecondary,
+                                  symbol: "figure.stand")
+                    }
+                    bottomPanel
+                }
+            }
+            .padding(Theme.padding)
+            .animation(.spring(duration: 0.3), value: model.cue)
+            .animation(.easeInOut(duration: 0.25), value: model.stage)
+        }
+    }
+
+    private var bottomPanel: some View {
+        HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(model.spec.mode == .reps ? "\(model.repCount)" : timeString(model.holdSeconds))
+                    .font(Theme.display(88))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(.snappy, value: model.repCount)
+                Text(model.spec.mode == .reps ? "reps" : holdLabel)
+                    .font(Theme.title)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer()
+            Button(action: model.endSet) {
+                Text("End set")
+                    .font(Theme.body.weight(.semibold))
+                    .foregroundStyle(Theme.onAccent)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 14)
+                    .background(Theme.accent, in: Capsule())
+            }
+        }
+    }
+
+    private var holdLabel: String {
+        if let target = model.spec.hold?.targetSeconds { return "of \(Int(target)) s" }
+        return "seconds"
+    }
+
+    private var topBar: some View {
+        HStack(alignment: .top) {
+            Button(action: close) {
+                Image(systemName: "xmark")
+                    .font(.headline)
+                    .frame(width: 44, height: 44)
+                    .background(.ultraThinMaterial, in: Circle())
+            }
+            .accessibilityLabel("Close workout")
+            VStack(alignment: .leading, spacing: 2) {
+                Text(model.spec.name).font(Theme.body.weight(.semibold))
+                Text("Set \(model.setNumber)").font(Theme.caption).foregroundStyle(Theme.textSecondary)
+            }
+            .padding(.leading, 4)
+            Spacer()
+            VStack(alignment: .trailing, spacing: 8) {
+                HStack(spacing: 8) {
+                    toggle(model.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                           label: "Voice coaching", isOn: !model.isMuted) { model.isMuted.toggle() }
+                    toggle("gauge.with.needle", label: "Latency display", isOn: model.showsHUD) { model.showsHUD.toggle() }
+                }
+                if model.showsHUD { LatencyHUD(snapshot: model.latency) }
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(Theme.padding)
+    }
+
+    private func toggle(_ symbol: String, label: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.subheadline)
+                .frame(width: 44, height: 44)
+                .background(.ultraThinMaterial, in: Circle())
+        }
+        .accessibilityLabel(label)
+        .accessibilityValue(isOn ? "On" : "Off")
+    }
+
+    private func close() {
+        model.stop()
+        dismiss()
+    }
+
+    private func timeString(_ s: Double) -> String {
+        let total = Int(s)
+        return total >= 60 ? String(format: "%d:%02d", total / 60, total % 60) : "\(total)"
+    }
+}
+
+private struct CueBanner: View {
+    let text: String
+    let color: Color
+    let symbol: String
+
+    init(cue: Cue) {
+        text = cue.text
+        color = cue.kind == .praise || cue.kind == .holdTarget ? Theme.accent : Theme.color(for: cue.severity)
+        symbol = cue.kind == .praise || cue.kind == .holdTarget ? "hand.thumbsup.fill" : "exclamationmark.circle.fill"
+    }
+
+    init(text: String, color: Color, symbol: String) {
+        self.text = text
+        self.color = color
+        self.symbol = symbol
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: symbol).foregroundStyle(color)
+            Text(text).font(Theme.body.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.corner))
+        .overlay(RoundedRectangle(cornerRadius: Theme.corner).stroke(color.opacity(0.6), lineWidth: 1))
+    }
+}
+
+private struct SetupCard: View {
+    let instruction: String?
+    let setup: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                if instruction == nil {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
+                    Text("Hold still…").font(Theme.body.weight(.semibold))
+                } else {
+                    ProgressView().tint(Theme.accent)
+                    Text("Checking your setup").font(Theme.body.weight(.semibold))
+                }
+            }
+            Text(instruction ?? setup)
+                .font(Theme.title)
+                .fixedSize(horizontal: false, vertical: true)
+            if instruction != nil {
+                Text(setup).font(Theme.caption).foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.corner))
+    }
+}
+
+private struct ReviewSheet: View {
+    let model: WorkoutModel
+    let onNext: () -> Void
+    let onDone: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("Set \(model.setNumber) done").font(Theme.title)
+                HStack(spacing: 12) {
+                    if model.spec.mode == .reps {
+                        stat("\(model.summary.reps.count)", "reps")
+                        stat("\(model.summary.cleanReps)", "clean")
+                        stat("\(model.summary.partialReps)", "partial")
+                    } else {
+                        stat("\(Int(model.summary.holdSeconds.rounded()))", "seconds")
+                        stat("\(model.summary.faultCounts.reduce(0) { $0 + $1.count })", "corrections")
+                    }
+                }
+                if let review = model.review {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: review.source == .model ? "sparkles" : "text.bubble")
+                            .foregroundStyle(Theme.accent)
+                        Text(review.text).font(Theme.body).foregroundStyle(.white.opacity(0.9))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                painCheckIn
+                buttons
+            }
+            .padding(24)
+        }
+        .presentationBackground(Theme.surface)
+    }
+
+    @ViewBuilder private var painCheckIn: some View {
+        switch model.painAction {
+        case nil:
+            VStack(alignment: .leading, spacing: 8) {
+                Text("How did that feel?").font(Theme.caption).foregroundStyle(Theme.textSecondary)
+                HStack(spacing: 8) {
+                    chip("Good") { model.checkIn(.fine) }
+                    chip("Some discomfort") { model.checkIn(.discomfort) }
+                    chip("Pain") { model.checkIn(.pain) }
+                }
+            }
+        case .carryOn?:
+            EmptyView()
+        case let .easeOff(message)?, let .stop(message)?:
+            Label(message, systemImage: "heart.text.square")
+                .font(Theme.body)
+                .foregroundStyle(Theme.color(for: .warning))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var buttons: some View {
+        HStack {
+            Button("Finish", action: onDone)
+                .font(Theme.body.weight(.semibold))
+                .frame(maxWidth: .infinity).padding(.vertical, 14)
+                .background(Theme.surfaceRaised, in: Capsule())
+            if model.canContinue {
+                Button(action: onNext) {
+                    Text("Next set").foregroundStyle(Theme.onAccent)
+                        .font(Theme.body.weight(.semibold))
+                        .frame(maxWidth: .infinity).padding(.vertical, 14)
+                        .background(Theme.accent, in: Capsule())
+                }
+            }
+        }
+    }
+
+    private func chip(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(Theme.caption.weight(.semibold))
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(Theme.surfaceRaised, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func stat(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value).font(Theme.display(34)).monospacedDigit()
+            Text(label).font(Theme.caption).foregroundStyle(Theme.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Theme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
+    }
+}
