@@ -62,7 +62,7 @@ struct ExercisePickerView: View {
             }
             .fullScreenCover(item: $selected, onDismiss: loadHistory) { spec in
                 WorkoutView(spec: spec, plan: plans[spec.id]
-                    ?? Progression.plan(for: spec, history: [], library: library, profile: AppData.profile))
+                    ?? AppData.plan(for: spec, library: library))
             }
             .sheet(isPresented: $editingAnswers) {
                 OnboardingView(startAtQuestions: true) { record in
@@ -87,7 +87,7 @@ struct ExercisePickerView: View {
         for spec in library.exercises {
             let records = AppData.history.records(for: spec.id)
             if let record = records.last { out[spec.id] = record }
-            todays[spec.id] = Progression.plan(for: spec, history: records, library: library, profile: AppData.profile)
+            todays[spec.id] = AppData.plan(for: spec, library: library)
         }
         latest = out
         plans = todays

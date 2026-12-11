@@ -15,6 +15,9 @@ struct TodayView: View {
     @State private var reveal: SessionReveal?
     /// The exercise that was last open (the cover's onDismiss runs after `running` is cleared).
     @State private var lastRun: String?
+    /// "Start now" on Up next: opened after Up next has finished dismissing, so the two covers never collide.
+    @State private var pendingStart: ExerciseSpec?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var todays: [SessionPlan] = []
     @State private var doneToday: Set<String> = []
     @State private var streak = 0
@@ -58,11 +61,18 @@ struct TodayView: View {
         .fullScreenCover(item: $running, onDismiss: workoutClosed) { spec in
             WorkoutView(spec: spec, plan: plan(for: spec))
         }
-        .fullScreenCover(item: $upNext) { spec in
+        .fullScreenCover(item: $upNext, onDismiss: {
+            if let spec = pendingStart {
+                pendingStart = nil
+                running = spec
+            }
+        }) { spec in
             UpNextView(spec: spec, plan: plan(for: spec), ghost: GhostReference.bundled(spec.id),
-                       onStart: { upNext = nil; DispatchQueue.main.async { running = spec } },
+                       onStart: { pendingStart = spec; upNext = nil },
                        onStop: { upNext = nil; sessionActive = false })
         }
+        // A new day while the app sat in the background: refresh ticks, streak and the Start button.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { load() } }
         .sheet(item: $reveal) { RevealView(reveal: $0) }
         .onChange(of: running?.id) { _, id in if let id { lastRun = id } }
         .sheet(isPresented: $showingAll, onDismiss: load) { ExercisePickerView(library: library) }
@@ -209,11 +219,7 @@ struct TodayView: View {
 
     /// The first session runs 2 sets each; after that, Progression plans from history.
     private func plan(for spec: ExerciseSpec) -> SessionPlan {
-        let records = AppData.history.records(for: spec.id)
-        if records.isEmpty {
-            return Progression.firstPlan(for: spec, profile: profile, sets: FirstSession.sets)
-        }
-        return Progression.plan(for: spec, history: records, library: library, profile: profile)
+        AppData.plan(for: spec, library: library)
     }
 
     #if DEBUG

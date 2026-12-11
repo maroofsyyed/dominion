@@ -97,6 +97,17 @@ enum AppData {
         }
     }
 
+    /// Today's plan for an exercise, the same everywhere (Today, the list, the workout): the 2-set
+    /// first-session plan until there are sets from an earlier day, then Progression from history.
+    static func plan(for spec: ExerciseSpec, library: ExerciseLibrary, now: Date = Date()) -> SessionPlan {
+        let records = history.records(for: spec.id)
+        let calendar = Calendar.current
+        if records.allSatisfy({ calendar.isDate($0.date, inSameDayAs: now) }) {
+            return Progression.firstPlan(for: spec, profile: profile, sets: FirstSession.sets)
+        }
+        return Progression.plan(for: spec, history: records, library: library, profile: profile, now: now)
+    }
+
     static var screening: ScreeningRecord? {
         get {
             guard let data = UserDefaults.standard.data(forKey: screeningKey) else { return nil }
