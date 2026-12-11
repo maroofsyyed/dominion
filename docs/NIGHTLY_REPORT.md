@@ -3,7 +3,7 @@
 Live log of the overnight run. Newest status first in each section. If this file stops mid-way,
 the last "Now" line says exactly where work stopped.
 
-**Now (01:35, 12 Dec):** PREVIEW installed on the iPhone (31b6e0c + chart-tap change). Back to the release gate.
+**Now (01:50, 12 Dec):** Track 1: full local UI suite running on PR 14's head. Track 2 (built in worktrees while it runs): ghost coach, day one, settings, haptics map committed locally, each waiting for its gate.
 
 ## PREVIEW build — preview, not fully gated
 Requested at 00:30 so you can feel the set flow tonight. **This is a preview, not fully gated.** The final
@@ -11,8 +11,8 @@ gated build replaces it before morning.
 
 - **Installed 01:30 on Maroof's iPhone 12** from 31b6e0c (+ the uncommitted history chart-tap change),
   Release build signed with team PW25TQ7TK4 via `scripts/run-on-device.sh`. Console attached for 25 s from
-  launch: no errors, warnings or crashes printed. (The app doesn't log navigation, so "reached the exercise
-  list" is confirmed by the clean console, not by sight.)
+  launch: no errors, warnings or crashes printed. maroof confirmed on the phone at 01:40: it opens
+  to the exercise list.
 - What it is: `claude/test-coverage` at the time of install = main (PR 11) + set flow (PR 14, not yet
   merged: its macOS CI job twice got no GitHub runner and was cancelled) + coverage work + fixes from
   the code review and CodeAnt (below). You asked for "main, plus the set flow if merged"; main alone has
@@ -78,6 +78,22 @@ critical cue**; >50 target (same as 5).
 GitHub's macOS runners queued PR 14's job for 15 min and cancelled it twice. Each CI attempt costs up to
 40 min, so `claude/set-flow` is fast-forwarded (no force-push) to include the coverage work and the review
 fixes: PR 14 = set flow + every-button tests + matrix + fixes, gated by one CI run.
+
+## Track 2: premium day one (each waits for the gate, in order)
+| Step | Branch | State |
+|---|---|---|
+| 1 Ghost coach | `claude/ghost-coach` (4276599) | built, engine tests pass; gate pending |
+| 2 Icon + launch | in `claude/day-one` | built |
+| 3 Welcome → personalise → safety → camera primer → Today | `claude/day-one` (78e5d15) | built, 157 engine tests; gate pending |
+| 4 Settings | `claude/settings` (f169a96) | built; gate pending |
+| 5 Haptics and sound map | `claude/haptics-map` (1bea55f) | built; gate pending |
+| 6 First session + reveal | — | not started |
+
+### The icon: B, the D monogram
+![Icon options](nightly/icon-options.png)
+**Chosen: B.** It's the only one that says both "Dominion" and "body" at a glance, and it survives 29 pt
+(the Settings size), where A reads as a play button and C's faded ghost poses disappear. Lime on
+near-black matches the app. Veto in the morning if you prefer another; swapping is one file.
 
 ## Open issues
 - The UI test runner sometimes aborts before any test runs (XCTest stall handler under memory pressure,

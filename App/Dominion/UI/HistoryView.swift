@@ -176,6 +176,8 @@ struct HistoryView: View {
                 }
                 .chartXAxis { AxisMarks(values: .stride(by: .day, count: tickStride)) { _ in AxisValueLabel(format: .dateTime.day().month(.abbreviated)) } }
                 .frame(height: 180)
+                // A container: its marks keep their own day-and-value labels.
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(id)
                 // Each mark reads its day and value, and VoiceOver offers the chart as an audio graph.
             if let selection {
