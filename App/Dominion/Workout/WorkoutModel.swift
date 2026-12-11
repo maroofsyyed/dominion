@@ -21,6 +21,8 @@ final class WorkoutModel {
     }
 
     let spec: ExerciseSpec
+    /// Today's target from history (`Progression`), set by the exercise list.
+    let plan: SessionPlan
     let pipeline = CameraPipeline()
 
     private(set) var stage: Stage = .starting
@@ -91,8 +93,9 @@ final class WorkoutModel {
     /// Holds shorter than this don't end the set when the person leaves the pose.
     static let minimumHold: Double = 3
 
-    init(spec: ExerciseSpec) {
+    init(spec: ExerciseSpec, plan: SessionPlan) {
         self.spec = spec
+        self.plan = plan
         self.summary = SetSummary(exercise: spec)
         self.setupMonitor = SetupMonitor(spec: spec)
         self.script = CaptureScript.standard(for: spec)
@@ -170,7 +173,8 @@ final class WorkoutModel {
         reviewTask = Task { [weak self] in
             guard let self else { return }
             let result = await self.reviewer.review(finished, exercise: self.spec, setNumber: number,
-                                                    previous: self.previousSummary, progress: progress)
+                                                    previous: self.previousSummary, progress: progress,
+                                                    plan: self.plan)
             guard !Task.isCancelled, self.stage == .review, self.setNumber == number else { return }
             self.review = result
             // Never talk over a pain answer.
@@ -191,7 +195,30 @@ final class WorkoutModel {
         case let .easeOff(message), let .stop(message): speech.say(message, interrupt: true)
         }
         if case .stop = action { return }
+        if planComplete {
+            // The plan is done: no automatic next set. They can still tap Next set.
+            if case .carryOn = action { speech.say("That's all \(plan.sets) sets. Nice work.") }
+            return
+        }
         startRest(RestTimer.suggested(for: summary, pain: response))
+    }
+
+    // MARK: - Plan
+
+    /// True once the planned number of sets is done.
+    var planComplete: Bool { setNumber >= plan.sets }
+
+    /// "Set 2 of 3 · aim 11"
+    var planLine: String {
+        let aim = plan.targetReps.map { "aim \($0)" } ?? plan.targetSeconds.map { "aim \($0) s" } ?? ""
+        return "Set \(setNumber) of \(plan.sets)" + (aim.isEmpty ? "" : " · \(aim)")
+    }
+
+    /// Spoken as the set starts: "Aim for 11 reps. "
+    private var targetPhrase: String {
+        if let r = plan.targetReps { return "Aim for \(r) reps. " }
+        if let s = plan.targetSeconds { return "Aim for \(s) seconds. " }
+        return ""
     }
 
     // MARK: - Voice commands
@@ -361,7 +388,8 @@ final class WorkoutModel {
         liveSince = now
         lastRepTime = now
         stage = .live
-        var line = spec.mode == .reps ? "Looks good. Start when you're ready." : "Looks good. Get into position."
+        var line = spec.mode == .reps ? "Looks good. \(targetPhrase)Start when you're ready."
+                                      : "Looks good. \(targetPhrase)Get into position."
         if recordingThisSet, let first = script.blocks.first {
             scriptBlock = 0
             scriptInstruction = first.instruction

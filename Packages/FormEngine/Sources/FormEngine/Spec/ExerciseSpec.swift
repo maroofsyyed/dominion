@@ -234,11 +234,13 @@ public struct ExerciseSpec: Codable, Sendable, Equatable, Identifiable {
     public var reps: RepSpec?
     public var hold: HoldSpec?
     public var faults: [FaultSpec]
+    /// The next variation up the ladder (knee push-up → push-up), suggested once this one is easy.
+    public var harder: String?
 
     public init(id: String, name: String, category: ExerciseCategory, mode: ExerciseMode,
                 cameraView: CameraView, setup: String, status: SpecStatus = .draft,
                 minConfidence: Double? = nil, metrics: [String: MetricSpec],
-                reps: RepSpec? = nil, hold: HoldSpec? = nil, faults: [FaultSpec] = []) {
+                reps: RepSpec? = nil, hold: HoldSpec? = nil, faults: [FaultSpec] = [], harder: String? = nil) {
         self.id = id
         self.name = name
         self.category = category
@@ -251,6 +253,7 @@ public struct ExerciseSpec: Codable, Sendable, Equatable, Identifiable {
         self.reps = reps
         self.hold = hold
         self.faults = faults
+        self.harder = harder
     }
 
     /// Metrics that must be measurable for the engine to judge anything.

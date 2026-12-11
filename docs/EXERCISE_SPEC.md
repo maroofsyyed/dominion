@@ -12,6 +12,7 @@ One JSON file per exercise in `Packages/FormEngine/Sources/FormEngine/Resources/
   "cameraView": "side",                // side | front | any
   "setup": "Prop the phone on the floor, screen facing you, about 2 m to your side...",
   "status": "draft",                   // draft | validated
+  "harder": "push-up",                 // optional: next variation up the ladder, same mode
   "minConfidence": 0.3,                // optional, keypoints below this are ignored
   "metrics": {
     "elbow":     { "type": "angle", "points": ["shoulder", "elbow", "wrist"] },

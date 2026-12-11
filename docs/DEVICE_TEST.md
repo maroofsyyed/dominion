@@ -143,6 +143,15 @@ Turn on the mic button (top right). Allow the microphone and speech recognition.
 
 If the button shows a note instead ("needs on-device speech recognition"), write down the iPhone model.
 
+## 12. Today's target
+
+| Do this | Expect |
+|---|---|
+| Open the list after a day with clean squat sets | Squat row: "Today: 3 × N" (one more than your weakest set) |
+| Start the squat | Top bar "Set 1 of 3 · aim N"; voice "Looks good. Aim for N reps. Start when you're ready." |
+| Finish set 3, tap Good | "That's all 3 sets. Nice work." and no automatic next set |
+| A day after answering Pain | The row shows 2 sets with fewer reps |
+
 ## Results
 
 | Check | Pass / fail | Notes |
@@ -167,6 +176,7 @@ If the button shows a note instead ("needs on-device speech recognition"), write
 | Progress screen | | |
 | Voice commands | | |
 | No false triggers with music | | |
+| Today's target and plan end | | |
 
 If something fails, note the exercise, what you did, and what you saw or heard. A screen recording
 helps (Control Centre > Screen Recording; the recording stays on your phone).

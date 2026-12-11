@@ -92,7 +92,7 @@ What we take from each product in the research, and where it lands:
 | Hinge Health TrueMotion | Phone-camera range-of-motion measurement | Every rep logs its extreme angle; each set's best range is saved and compared with the last session ("More range than last time: 92° vs 101°") and charted per session on the history screen | MVP |
 | Sword Health Phoenix | Conversational AI coach | On-device model that explains, adapts across sets, and answers questions | MVP (between sets), voice Q&A Phase 2 |
 | Zenia | Yoga skeleton overlay that shows which body part is off | Overlay colours the faulty segment, not just text | MVP |
-| Tempo | Rep and tempo tracking feeding progressive programs | Tempo per rep; rest adapts to the set (longer when reps slowed); progression engine that adjusts sets and variations | MVP (rest) / Phase 2 |
+| Tempo | Rep and tempo tracking feeding progressive programs | Tempo per rep; rest adapts to the set; per-exercise progression from history (+1 rep, hold, back off, graduate to the harder variation); multi-exercise programs later | MVP / Phase 2 (programs) |
 | QuickPose | "Limb not visible" feedback and modular feature API | Camera setup check before every set; tracking-lost events | MVP |
 | FormCoach (research) | Model critique against a reference | Opt-in post-workout deep review, keypoints only | Phase 2 |
 | Gemini Live builds | Natural real-time voice conversation | Hands-free voice commands ("done", "next set", "more time", "say that again", and answering "How did that feel?" by voice), recognised on the device only; open voice Q&A later | MVP (commands) / Phase 2 (Q&A) |

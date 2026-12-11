@@ -6,8 +6,8 @@ struct WorkoutView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(spec: ExerciseSpec) {
-        _model = State(initialValue: WorkoutModel(spec: spec))
+    init(spec: ExerciseSpec, plan: SessionPlan) {
+        _model = State(initialValue: WorkoutModel(spec: spec, plan: plan))
     }
 
     var body: some View {
@@ -136,7 +136,7 @@ struct WorkoutView: View {
             .accessibilityLabel("Close workout")
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.spec.name).font(Theme.body.weight(.semibold))
-                Text("Set \(model.setNumber)").font(Theme.caption).foregroundStyle(Theme.textSecondary)
+                Text(model.planLine).font(Theme.caption).foregroundStyle(Theme.textSecondary)
                 if let notice = model.voiceNotice {
                     Text(notice).font(Theme.caption).foregroundStyle(Theme.color(for: .warning))
                         .fixedSize(horizontal: false, vertical: true)
@@ -264,6 +264,14 @@ private struct ReviewSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Set \(model.setNumber) done").font(Theme.title)
+                // After a pain answer the stop message below is the only guidance: never invite another set.
+                if model.canContinue {
+                    Text(model.planComplete ? "That's all \(model.plan.sets) planned sets. Finish, or do another."
+                                            : "\(model.planLine). \(model.plan.reason)")
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 HStack(spacing: 12) {
                     if model.spec.mode == .reps {
                         stat("\(model.summary.reps.count)", "reps")
