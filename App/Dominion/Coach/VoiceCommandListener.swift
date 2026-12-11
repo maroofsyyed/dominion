@@ -16,8 +16,8 @@ final class VoiceCommandListener {
     }
 
     var onCommand: ((VoiceCommand) -> Void)?
-    /// True while the coach is talking (and just after); heard words are discarded then.
-    var isCoachSpeaking: () -> Bool = { false }
+    /// True when heard words are the coach's own voice (`EchoGuard`); they're discarded.
+    var isEcho: (String) -> Bool = { _ in false }
     private(set) var isListening = false
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
@@ -156,7 +156,7 @@ final class VoiceCommandListener {
         if let text {
             let start = text.index(text.startIndex, offsetBy: min(consumed, text.count))
             let fresh = String(text[start...])
-            if isCoachSpeaking() {
+            if isEcho(fresh) {
                 consumed = text.count   // our own voice through the speaker
             } else if let command = VoiceCommand.parse(fresh) {
                 consumed = text.count

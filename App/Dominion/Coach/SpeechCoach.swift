@@ -1,4 +1,5 @@
 import AVFoundation
+import FormEngine
 import QuartzCore
 
 /// Speaks cues. Safety cues interrupt whatever is playing; others never stack up.
@@ -47,6 +48,7 @@ final class SpeechCoach: NSObject {
         }
         isPrewarming = false
         activateSession()
+        echo.coachStarted(text, at: CACurrentMediaTime())
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 1.05
@@ -57,16 +59,13 @@ final class SpeechCoach: NSObject {
 
     var isSpeaking: Bool { synthesizer.isSpeaking }
 
-    /// Host time the last line finished (or was cut off).
-    private var lastFinishedAt: TimeInterval = 0
-    /// How long after a line the microphone may still be hearing it: the room's echo plus the
-    /// recognizer delivering the transcript late. Words in this window are the coach's own.
-    static let echoTail: TimeInterval = 1.5
+    /// What the coach said recently, so voice commands can tell its echo from the person.
+    private var echo = EchoGuard()
 
-    /// True while speaking and for `echoTail` after, so a late transcript of the coach's own line
-    /// ("Stop…", "Good…") can never act as the person's command.
-    var mightBeHearingItself: Bool {
-        synthesizer.isSpeaking || CACurrentMediaTime() - lastFinishedAt < Self.echoTail
+    /// True when words heard by the microphone are the coach's own line coming back (`EchoGuard`):
+    /// dropped only if they match what was just said, or arrive within a 0.15 s tail.
+    func isEcho(_ heard: String) -> Bool {
+        echo.shouldIgnore(heard, at: CACurrentMediaTime())
     }
 
     /// While voice commands are on, the session records too and stays active between lines
@@ -99,7 +98,9 @@ final class SpeechCoach: NSObject {
     }
 
     fileprivate func finished() {
-        if !isPrewarming { lastFinishedAt = CACurrentMediaTime() }
+        // An interrupted line's cancel arrives after the next line started: only a quiet
+        // synthesizer means the coach has stopped talking.
+        if !synthesizer.isSpeaking { echo.coachFinished(at: CACurrentMediaTime()) }
         isPrewarming = false
         releaseSession()
     }

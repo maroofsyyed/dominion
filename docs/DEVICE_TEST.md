@@ -142,6 +142,7 @@ Turn on the mic button (top right). Allow the microphone and speech recognition.
 | Play music, train normally | a full set | No command fires from the music or from the coach's own voice |
 | Dip with voice on, go too deep | a set | "Not so deep…" is spoken and the set keeps going (the old cue said "Stop…", which could end the set) |
 | Plug in or unplug headphones mid-set, then say "Done" | a set | The command still works (the listener restarts after a route change) |
+| Say "Good" the instant the coach finishes "How did that feel?" | on the summary | Taken as your answer, same as tapping Good |
 
 If the button shows a note instead ("needs on-device speech recognition"), write down the iPhone model.
 

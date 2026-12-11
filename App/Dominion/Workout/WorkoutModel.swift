@@ -237,7 +237,7 @@ final class WorkoutModel {
             case .ready:
                 do {
                     try speech.setListening(true)
-                    listener.isCoachSpeaking = { [weak self] in self?.speech.mightBeHearingItself ?? false }
+                    listener.isEcho = { [weak self] heard in self?.speech.isEcho(heard) ?? false }
                     listener.onCommand = { [weak self] in self?.handle($0) }
                     try listener.start()
                     isVoiceOn = true
