@@ -1,0 +1,112 @@
+# Form videos: production spec
+
+Each exercise gets a short **form preview** before the person starts it: one clip of correct form, then
+one or two clips of the most common mistakes and how to fix them. The clips are AI-generated, so
+**no clip ships until our own form engine agrees with it** (see "QA gate"). This is the rule that makes
+AI video safe for a coach whose whole promise is being right about form.
+
+Form content comes from `docs/FORM_REFERENCE.md`. Mistakes map to fault ids in the exercise specs.
+
+## What the person sees (≤ 20 s, skippable at any point)
+1. **Good rep** (loops twice, ~4 s): the correct clip, with our own skeleton overlay drawn in the app
+   from the clip's keypoints, and the two watch points as captions. Voice: the two watch points.
+2. **Watch out for** (one card per mistake, ~4 s each): the mistake clip; the faulty body segment coloured
+   amber by the same overlay code as the live workout; ✕ caption with the mistake, then ✓ with the fix
+   cue from the spec. Voice: the fix cue only.
+3. **"Got it"** (or say "got it", or simply start moving): straight into the setup check.
+Re-open any time with "show me" / "show form" or the figure button.
+
+Captions, overlays and voice are added **by the app**, never baked into the video: they stay sharp,
+translatable, accessible (VoiceOver reads the captions), and match the live coaching exactly.
+
+## Clip specification (every clip, every exercise)
+| Property | Value | Why |
+|---|---|---|
+| Camera angle | The spec's `cameraView`: true side profile or straight-on front, lens at hip height | It must match how the person films themselves, so the preview teaches the setup too |
+| Framing | Whole body in frame with ~10 % margin; feet and hands never cropped; static camera, no cuts, no zoom | Pose detection and comparison need the full body |
+| Aspect / size | 9:16 vertical, 1080×1920 source; ship 720×1280 HEVC, ≤ 500 KB per clip | Fits the phone; keeps the app small |
+| Length | 4–5 s, one clean rep (or 4 s of a hold), seamless loop: same first and last pose | Loops without a jump |
+| Speed | Real time, controlled tempo (about 2 s down, 1 s up); no slow motion | Shows a tempo the person can copy |
+| Athlete | One adult, athletic but not extreme, neutral expression; fitted, solid-colour clothing that contrasts with the background (no logos, no loose fabric); barefoot or plain trainers | Clear joints for pose detection; no brand or likeness issues |
+| Consistency | The same athlete, outfit, room and lighting across all clips (use the generator's reference-image / character feature) | Feels like one premium product |
+| Set | Plain light-grey studio or minimal home room, matte floor, soft even light, no mirrors, no other people | Clean pose detection; no distraction |
+| Equipment | Only what the exercise needs: parallel bars, pull-up bar, low bar for rows, yoga mat, wall | Matches the equipment filter |
+| Audio | None (the app speaks) | Voice stays in sync with the coach |
+| Mistake clips | The same athlete, angle and set as the correct clip; exactly **one** fault, clearly visible but realistic, not cartoonish | The overlay can point at it; the person learns one thing at a time |
+
+## Prompt template (fill per clip)
+```
+Static camera, {side profile | front view}, lens at hip height, vertical 9:16 video, 5 seconds, real-time
+speed, seamless loop starting and ending in the same pose. One adult athlete ({reference character}) in a
+fitted {colour} long-sleeve top and fitted dark leggings, barefoot, in a plain light-grey studio with a
+matte floor and soft even lighting, whole body in frame with space around the feet and hands.
+The athlete performs ONE {exercise name} {rep | hold}: {movement description from FORM_REFERENCE "Good
+form"}. {For mistake clips: "Performed with one clear mistake: {mistake}. Everything else stays correct."}
+No text, no logos, no music, no other people, no camera movement, no cuts.
+```
+Negative prompt: extra limbs, deformed hands or feet, morphing body, sliding feet, camera shake, cropped
+feet, text, watermark, mirror, slow motion.
+
+## Shot list (correct + mistakes per exercise)
+Angle follows the spec. Mistake ids are spec fault ids, so the app can colour the right segment.
+
+| Exercise | Angle | Mistake clip 1 | Mistake clip 2 |
+|---|---|---|---|
+| squat | side | `forward-lean` (chest drops forward) | shallow depth (partial rep) |
+| squat-front | front | `knee-valgus` (knees cave in) | `lateral-shift` |
+| push-up | side | `hip-sag` | `hip-pike` |
+| knee-push-up | side | `hip-sag` | `hip-pike` |
+| lunge | side | `forward-lean` | `too-deep` (back knee slams down) |
+| plank | side | `hip-sag` | `hip-pike` |
+| glute-bridge | side | `feet-too-far` | `feet-too-close` |
+| pull-up | front | `chin-below-bar` | (none yet) |
+| dip | side | `forward-lean` | `too-deep` (shown only as "avoid", never as an instruction) |
+| pike-push-up | side | `hips-low` | (none yet) |
+| hollow-hold | side | `shoulders-down` | `legs-high` |
+| inverted-row | side | `hip-sag` | short range (partial rep) |
+| side-plank | front | `hip-drop` | (none yet) |
+| wall-sit | side | `too-high` | `too-low` |
+| good-morning | side | `squatting` (knees bend) | (none yet) |
+| mountain | front | `shoulders-uneven` | `hips-uneven` |
+| tree | front | `torso-lean` | `hip-hike` |
+| warrior-2 | front | `knee-past` | `arms-drop` |
+| warrior-1 | side | `shallow-knee` | `arms-forward` |
+| triangle | front | `front-knee-bent` | `arms-not-stacked` |
+| downward-dog | side | `shoulders-closed` (rounded back) | (none: bent knees aren't a mistake) |
+| cobra | side | `locked-elbows` | `over-arch` |
+| chair | side | `too-high` | `chest-down` |
+| boat | side | `leaning-back` | (none yet) |
+| bridge-pose | side | `hips-low` | (none yet) |
+| forward-fold | side | (none: depth isn't the goal) | (none yet) |
+| high-lunge | side | `back-knee-bent` | `torso-lean` |
+| goddess | front | `knee-valgus` | `too-high` |
+
+About 27 correct clips + 40 mistake clips ≈ 67 clips. When a new measurable fault is added (see the
+summary in FORM_REFERENCE.md), add its mistake clip in the same PR.
+
+## QA gate (no clip ships without passing)
+A macOS command-line tool (`Tools/dominion-videocheck`, a separate Swift target outside FormEngine
+because it uses Vision and AVFoundation) does this for every clip:
+1. Runs Apple Vision body pose on every frame and writes the keypoint trace as JSON next to the clip.
+   The app uses this trace to draw the overlay, so overlay and video can never disagree.
+2. Replays the trace through `FormEngine` with the exercise's spec:
+   - **correct clip:** setup check passes for the spec's camera view; exactly one full rep (or a held
+     pose for ≥ 3 s); **zero** faults.
+   - **mistake clip:** setup check passes; the named fault fires; **no other** fault fires.
+3. Checks the technical spec: duration 4–5 s, 9:16, whole body in frame on every frame (no joint below
+   minimum confidence for more than 3 frames), loop seam (first and last pose within a small distance),
+   file size ≤ 500 KB after encoding.
+4. Writes a report (`clips/REPORT.md`): pass or fail per clip with the reason, plus a contact sheet image
+   of 6 frames per clip for a human glance.
+A clip that fails is regenerated (adjust the prompt) up to 3 times; if it still fails, the exercise
+ships with the ghost coach only and the clip is listed as missing.
+
+A human (maroof) watches the passed clips once before release, because the engine checks joints, not
+everything a person notices (hands, faces, uncanny motion). Outward-facing: maroof approves.
+
+## Licensing and privacy
+- Use a generator whose terms allow commercial use in an app; record the model, date and prompt per clip
+  in `clips/manifest.json`.
+- The athlete must not resemble a real, identifiable person. No celebrity or influencer references in prompts.
+- Clips are bundled assets (or On-Demand Resources if total size grows). Nothing is fetched at runtime,
+  keeping the "works offline, nothing leaves the phone" promise.
