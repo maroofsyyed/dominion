@@ -16,6 +16,10 @@ public struct SessionPoint: Sendable, Equatable, Identifiable {
     public var cleanRate: Double?
     /// Any set that day answered "Some discomfort" or "Pain".
     public var discomfort: Bool
+    /// Longest run of clean reps in one set that day; nil when no set recorded streaks.
+    public var bestCleanStreak: Int? = nil
+    /// Clean reps past the target, summed over the day.
+    public var bonusReps: Int = 0
 
     public var id: Date { day }
 }
@@ -37,7 +41,9 @@ public enum SessionHistory {
                 bestRange: increases ? ranges.max() : ranges.min(),
                 bestHold: sets.map(\.holdSeconds).max() ?? 0,
                 cleanRate: reps > 0 ? Double(clean) / Double(reps) : nil,
-                discomfort: sets.contains { $0.pain == .discomfort || $0.pain == .pain })
+                discomfort: sets.contains { $0.pain == .discomfort || $0.pain == .pain },
+                bestCleanStreak: sets.compactMap(\.bestCleanStreak).max(),
+                bonusReps: sets.reduce(0) { $0 + ($1.bonusReps ?? 0) })
         }
         return Array(points.sorted { $0.day < $1.day }.suffix(limit))
     }

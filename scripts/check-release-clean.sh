@@ -22,7 +22,7 @@ fi
 
 # Every Mach-O in the bundle: the executable, a debug dylib if any, embedded frameworks.
 # Every demo type and every launch argument (demoWorkout, demoStage, demoScript, demoHistory, demoReset…, demoSkip…).
-PATTERN='Demo(Mode|PoseSource|Motion|History|Backdrop|Script)|9Synthetic|demo(Workout|Stage|Script|History|ResetOnboarding|SkipOnboarding)'
+PATTERN='Demo(Mode|PoseSource|Motion|History|Backdrop|Script)|9Synthetic|demo(Workout|Stage|Script|History|Target|ResetOnboarding|SkipOnboarding)'
 HITS=""
 CHECKED=0
 while IFS= read -r -d '' f; do

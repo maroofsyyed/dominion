@@ -39,14 +39,27 @@ public struct SetSummary: Sendable, Equatable {
     public private(set) var holdSeconds = 0.0
     public private(set) var trackingLosses = 0
     public private(set) var faultCounts: [FaultCount] = []
+    /// The rep target chosen for this set, if any.
+    public let target: Int?
+    public private(set) var streak = CleanStreak()
 
-    public init(exercise: ExerciseSpec) {
+    public init(exercise: ExerciseSpec, target: Int? = nil) {
         exerciseID = exercise.id
         exerciseName = exercise.name
         mode = exercise.mode
+        self.target = exercise.mode == .reps ? target : nil
     }
 
     public var cleanReps: Int { reps.filter(\.isClean).count }
+
+    /// The longest run of consecutive clean reps.
+    public var bestCleanStreak: Int { streak.best }
+
+    /// Clean reps past the target (`SetFlow`'s rule: a rep with a fault isn't a bonus).
+    public var bonusReps: Int {
+        guard let target else { return 0 }
+        return reps.filter { $0.index > target && $0.isClean }.count
+    }
 
     public var averageRepDuration: Double? {
         guard !reps.isEmpty else { return nil }
@@ -75,6 +88,7 @@ public struct SetSummary: Sendable, Equatable {
     }
 
     public mutating func record(_ event: FormEvent) {
+        streak.record(event)
         switch event {
         case let .repCompleted(rep):
             reps.append(rep)
@@ -114,6 +128,10 @@ public struct SetSummary: Sendable, Equatable {
         case .reps:
             if reps.isEmpty && partialReps == 0 { return "No reps detected. Check the camera setup and try again." }
             parts.append("\(reps.count) reps, \(cleanReps) clean.")
+            if bonusReps > 0 { parts.append("\(bonusReps) bonus \(bonusReps == 1 ? "rep" : "reps") past your target.") }
+            if bestCleanStreak >= 3 && bestCleanStreak < reps.count {
+                parts.append("Best clean streak: \(bestCleanStreak).")
+            }
             if partialReps > 0 { parts.append("\(partialReps) didn't reach full range.") }
         case .hold:
             parts.append("Held for \(Int(holdSeconds.rounded())) seconds.")

@@ -41,6 +41,9 @@ public enum DemoHistory {
             r.reps = reps
             let faulty = session < 3 ? 2 : (set == Progression.sets ? 1 : 0)
             r.cleanReps = reps - faulty
+            r.bestCleanStreak = reps - faulty   // the faulty reps come first, as form settles in
+            r.targetReps = reps
+            r.bonusReps = 0
             r.partialReps = session < 2 ? 1 : 0
             r.averageRepDuration = 2.4 - min(0.6, progress * 0.04)
             if let reps = spec.reps {

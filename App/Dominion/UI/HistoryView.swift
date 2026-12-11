@@ -202,6 +202,8 @@ struct HistoryView: View {
         var parts = ["\(p.totalReps) reps in \(p.sets) set\(p.sets == 1 ? "" : "s")"]
         if rangeIsAngle, let r = p.bestRange { parts.append("\(Int(r.rounded()))°") }
         if let c = p.cleanRate { parts.append("\(Int((c * 100).rounded()))% clean") }
+        if let streak = p.bestCleanStreak, streak >= 2 { parts.append("best streak \(streak)") }
+        if p.bonusReps > 0 { parts.append("+\(p.bonusReps) bonus") }
         return parts.joined(separator: " · ")
     }
 }

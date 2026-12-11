@@ -6,8 +6,8 @@ Work top to bottom. Tick items as you go.
 - [ ] Xcode 16 or newer installed, opened once, command line tools selected (`xcode-select -p`)
 - [x] XcodeGen installed (done in ~/.local/xcodegen; `brew install xcodegen` also works)
 - [ ] iPhone 13 or newer, Developer Mode on (Settings → Privacy & Security → Developer Mode)
-- [ ] Apple ID added in Xcode → Settings → Accounts (free account is fine for your own phone). As of 11 Dec no account is signed in on the Mac, so
-      nothing can be signed or installed until you add it (it needs your password)
+- [x] Apple ID added in Xcode → Settings → Accounts (free account; signed in 11 Dec, app installed and trusted on the iPhone).
+      Install with `scripts/run-on-device.sh`; sign in again only if it says "No signing team" (free provisioning lasts 7 days)
 - [x] iOS Simulator runtime (downloaded by Claude; demo mode and UI tests run on it)
 
 ## PR 1: Foundation

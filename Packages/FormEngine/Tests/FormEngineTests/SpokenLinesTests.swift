@@ -14,8 +14,15 @@ final class SpokenLinesTests: XCTestCase {
             lines += CaptureScript.standard(for: spec).blocks.map(\.instruction)
         }
         lines.append(CuePolicy.trackingLostLine)
+        let flowLines: [SetFlow.Line] = [.count(4), .left(3), .left(2), .lastOne, .targetHit, .bonus(1),
+                                         .bonusNeedsClean, .breather(toGo: 5)]
+        lines += flowLines.compactMap(\.spoken)
         let offending = lines.filter { VoiceCommand.parse($0) == .endSet }
         XCTAssertEqual(offending, [], "live lines that would end the set")
+        // The target is locked while live, so script lines like "Next 3 reps" can't change it. Setup
+        // lines are spoken while it can.
+        let setupLines = Fixtures.library.exercises.map(\.setup)
+        XCTAssertEqual(setupLines.filter { RepTarget.parse($0) != nil }, [], "setup lines that would change the target")
     }
 
     /// Lines spoken on the review sheet before the pain answer: none may answer it, skip rest or add rest.

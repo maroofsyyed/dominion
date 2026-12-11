@@ -68,7 +68,7 @@ struct WorkoutView: View {
             VStack {
                 Spacer()
                 if model.stage == .setup {
-                    SetupCard(instruction: model.setupInstruction, setup: model.spec.setup)
+                    SetupCard(model: model)
                         .transition(.opacity)
                         .accessibilityIdentifier("setupCard")
                 } else {
@@ -105,15 +105,20 @@ struct WorkoutView: View {
     private var bottomPanel: some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(model.spec.mode == .reps ? "\(model.repCount)" : timeString(displayedHold))
+                if model.spec.mode == .reps, model.cleanStreak >= 2 {
+                    StreakFlame(count: model.cleanStreak)
+                }
+                Text(model.spec.mode == .reps ? model.counterText : timeString(displayedHold))
                     .font(Theme.display(88))
                     .monospacedDigit()
+                    .foregroundStyle(model.isBonus ? Theme.bonus : .white)
                     .contentTransition(.numericText())
-                    .animation(reduceMotion ? nil : .snappy, value: model.repCount)
+                    .animation(reduceMotion ? nil : .snappy, value: model.counterText)
                     .accessibilityIdentifier("liveCounter")
-                Text(model.spec.mode == .reps ? "reps" : holdLabel)
+                    .accessibilityLabel(model.spec.mode == .reps ? counterLabel : "\(displayedHold) seconds")
+                Text(model.spec.mode == .reps ? repsLabel : holdLabel)
                     .font(Theme.title)
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(model.isBonus ? Theme.bonus : Theme.textSecondary)
             }
             Spacer()
             Button(action: model.endSet) {
@@ -126,6 +131,15 @@ struct WorkoutView: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    /// "of 10" before the target, "bonus" after it.
+    private var repsLabel: String {
+        model.isBonus ? "bonus" : "of \(model.targetReps)"
+    }
+
+    private var counterLabel: String {
+        model.isBonus ? "Target hit, \(model.counterText) bonus" : "\(model.counterText) of \(model.targetReps) reps"
     }
 
     /// While not holding, show the last hold rather than a bare 0.
@@ -243,13 +257,12 @@ private struct CueBanner: View {
 }
 
 private struct SetupCard: View {
-    let instruction: String?
-    let setup: String
+    let model: WorkoutModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                if instruction == nil {
+                if model.setupInstruction == nil {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
                     Text("Hold still…").font(Theme.body.weight(.semibold))
                 } else {
@@ -257,16 +270,79 @@ private struct SetupCard: View {
                     Text("Checking your setup").font(Theme.body.weight(.semibold))
                 }
             }
-            Text(instruction ?? setup)
+            Text(model.setupInstruction ?? model.spec.setup)
                 .font(Theme.setupLine)
                 .fixedSize(horizontal: false, vertical: true)
-            if instruction != nil {
-                Text(setup).font(Theme.caption).foregroundStyle(Theme.textSecondary)
+            if model.setupInstruction != nil {
+                Text(model.spec.setup).font(Theme.caption).foregroundStyle(Theme.textSecondary)
+            }
+            if model.spec.mode == .reps {
+                TargetStepper(model: model)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
         .background(Theme.scrim, in: RoundedRectangle(cornerRadius: Theme.corner))
+    }
+}
+
+/// The rep target for the next set: pre-filled from Progression, −/+ here, or "twelve reps" by voice.
+struct TargetStepper: View {
+    let model: WorkoutModel
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Target").font(Theme.caption).foregroundStyle(Theme.textSecondary)
+                Text("\(model.targetReps) reps")
+                    .font(Theme.display(28))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(.snappy, value: model.targetReps)
+            }
+            Spacer()
+            step("minus", label: "One rep fewer", delta: -1)
+                .disabled(model.targetReps <= SetFlow.targetRange.lowerBound)
+            step("plus", label: "One rep more", delta: 1)
+                .disabled(model.targetReps >= SetFlow.targetRange.upperBound)
+        }
+        .padding(.top, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("targetStepper")
+    }
+
+    private func step(_ symbol: String, label: String, delta: Int) -> some View {
+        Button { model.adjustTarget(by: delta) } label: {
+            Image(systemName: symbol)
+                .font(.title3.weight(.bold))
+                .frame(width: 52, height: 52)
+                .background(Theme.surfaceRaised, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityValue("\(model.targetReps) reps")
+    }
+}
+
+/// Consecutive clean reps. Resets on a fault; bonus reps only count when they're clean.
+private struct StreakFlame: View {
+    let count: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "flame.fill").foregroundStyle(Theme.accent)
+                .symbolEffect(.bounce, value: reduceMotion ? 0 : count)
+            Text("\(count) clean in a row")
+                .font(Theme.body.weight(.semibold))
+                .monospacedDigit()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Theme.scrim, in: Capsule())
+        .transition(.opacity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("cleanStreak")
     }
 }
 
@@ -291,7 +367,12 @@ private struct ReviewSheet: View {
                     if model.spec.mode == .reps {
                         stat("\(model.summary.reps.count)", "reps")
                         stat("\(model.summary.cleanReps)", "clean")
-                        stat("\(model.summary.partialReps)", "partial")
+                        stat("\(model.summary.bestCleanStreak)", "best clean streak")
+                        if model.summary.bonusReps > 0 {
+                            stat("+\(model.summary.bonusReps)", "bonus", color: Theme.bonus)
+                        } else if model.summary.partialReps > 0 {
+                            stat("\(model.summary.partialReps)", "partial")
+                        }
                     } else {
                         stat("\(Int(model.summary.holdSeconds.rounded()))", "seconds")
                         stat("\(model.summary.faultCounts.reduce(0) { $0 + $1.count })", "corrections")
@@ -320,6 +401,9 @@ private struct ReviewSheet: View {
                 painCheckIn
                 if let left = model.restRemaining {
                     RestCountdown(seconds: left, onAdd: { model.addRest(15) })
+                }
+                if model.spec.mode == .reps, model.canContinue, !model.planComplete {
+                    TargetStepper(model: model)
                 }
                 buttons
             }
@@ -379,10 +463,11 @@ private struct ReviewSheet: View {
         .buttonStyle(.plain)
     }
 
-    private func stat(_ value: String, _ label: String) -> some View {
+    private func stat(_ value: String, _ label: String, color: Color = .white) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(Theme.display(34)).monospacedDigit()
+            Text(value).font(Theme.display(34)).monospacedDigit().foregroundStyle(color)
             Text(label).font(Theme.caption).foregroundStyle(Theme.textSecondary)
+                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)

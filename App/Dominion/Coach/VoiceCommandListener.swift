@@ -16,6 +16,8 @@ final class VoiceCommandListener {
     }
 
     var onCommand: ((VoiceCommand) -> Void)?
+    /// A rep target said out loud ("twelve reps"), from `RepTarget`.
+    var onTarget: ((Int) -> Void)?
     /// Listening stopped on its own (the audio engine couldn't restart); the reason, for the person.
     var onStopped: ((String) -> Void)?
     /// True when heard words are the coach's own voice (`EchoGuard`); they're discarded.
@@ -166,9 +168,12 @@ final class VoiceCommandListener {
             let fresh = String(text[start...])
             if isEcho(fresh) {
                 consumed = text.count   // our own voice through the speaker
-            } else if let command = VoiceCommand.parse(fresh) {
-                consumed = text.count
-                onCommand?(command)
+            } else {
+                let target = RepTarget.parse(fresh)
+                let command = VoiceCommand.parse(fresh)
+                if target != nil || command != nil { consumed = text.count }
+                if let target { onTarget?(target) }
+                if let command { onCommand?(command) }
             }
         }
         // Recognition tasks end after a pause or about a minute: start a fresh one.

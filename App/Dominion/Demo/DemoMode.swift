@@ -17,6 +17,7 @@ import SwiftUI
 /// | `-demoWorkout squat` | Open that exercise, with synthetic poses instead of the camera |
 /// | `-demoScript clean\|faults\|lost\|hold` | Which motion plays |
 /// | `-demoStage setup\|live\|review\|rest\|history` | Go to and hold a state for a screenshot |
+/// | `-demoTarget 3` | Override the rep target, to reach the countdown and bonus reps quickly |
 enum DemoMode {
     enum Stage: String {
         case setup, live, review, rest, history
@@ -28,6 +29,7 @@ enum DemoMode {
     static var script: DemoScript { defaults.string(forKey: "demoScript").flatMap(DemoScript.init) ?? .clean }
     static var stage: Stage? { defaults.string(forKey: "demoStage").flatMap(Stage.init) }
     static var historyDays: Int { defaults.integer(forKey: "demoHistory") }
+    static var target: Int? { defaults.object(forKey: "demoTarget") == nil ? nil : defaults.integer(forKey: "demoTarget") }
     private static var resetOnboarding: Bool { defaults.bool(forKey: "demoResetOnboarding") }
     private static var skipOnboarding: Bool { defaults.bool(forKey: "demoSkipOnboarding") }
 
