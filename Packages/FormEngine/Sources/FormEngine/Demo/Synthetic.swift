@@ -1,16 +1,17 @@
+// Debug only: shared by the tests and the app's demo mode, never shipped in a Release build.
+#if DEBUG
 import Foundation
-@testable import FormEngine
 
 /// Builds synthetic side-view skeletons so engine behaviour can be tested without recordings.
 /// Coordinates are normalized, y down, person facing +x.
-enum Synthetic {
+public enum Synthetic {
     /// Unit vector for an angle in degrees measured clockwise from straight up.
-    static func dir(_ degrees: Double) -> Vec2 {
+    public static func dir(_ degrees: Double) -> Vec2 {
         let r = degrees * .pi / 180
         return Vec2(sin(r), -cos(r))
     }
 
-    static func frame(_ t: Double, _ points: [Landmark: Vec2], confidence: Double = 0.9,
+    public static func frame(_ t: Double, _ points: [Landmark: Vec2], confidence: Double = 0.9,
                       extra: [Joint: Keypoint] = [:]) -> PoseFrame {
         var keypoints: [Joint: Keypoint] = [:]
         for (landmark, p) in points {
@@ -27,7 +28,7 @@ enum Synthetic {
 
     /// Standing or squatting, side view. `knee` is the interior knee angle; `lean` is the torso's
     /// forward tilt from vertical; `elbow` is the interior elbow angle of hanging arms.
-    static func squat(t: Double, knee: Double, lean: Double, elbow: Double = 170,
+    public static func squat(t: Double, knee: Double, lean: Double, elbow: Double = 170,
                       confidence: Double = 0.9) -> PoseFrame {
         let a = (180 - knee) / 2
         let ankle = Vec2(0.5, 0.9)
@@ -42,7 +43,7 @@ enum Synthetic {
     }
 
     /// High plank / push-up, side view. `sag` moves the hip down (positive) or up (negative).
-    static func pushUp(t: Double, elbow: Double, sag: Double = 0) -> PoseFrame {
+    public static func pushUp(t: Double, elbow: Double, sag: Double = 0) -> PoseFrame {
         let b = (180 - elbow) / 2
         let wrist = Vec2(0.75, 0.85)
         let elbowP = wrist + dir(-b) * 0.12
@@ -56,7 +57,7 @@ enum Synthetic {
     }
 
     /// Forearm plank, side view.
-    static func plank(t: Double, sag: Double = 0) -> PoseFrame {
+    public static func plank(t: Double, sag: Double = 0) -> PoseFrame {
         let shoulder = Vec2(0.7, 0.7)
         let ankle = Vec2(0.15, 0.82)
         let hip = Vec2.midpoint(shoulder, ankle) + Vec2(0, sag)
@@ -65,18 +66,18 @@ enum Synthetic {
     }
 
     /// Smooth 0 -> 1 -> 0 profile over one rep.
-    static func repProfile(_ phase: Double) -> Double {
+    public static func repProfile(_ phase: Double) -> Double {
         (1 - cos(phase * 2 * .pi)) / 2
     }
 
     /// Frames for `reps` repetitions at 30 fps, with a pause at the start position between reps.
-    static func repFrames(reps: Int, repSeconds: Double = 2, pause: Double = 0.5, fps: Double = 30,
+    public static func repFrames(reps: Int, repSeconds: Double = 2, pause: Double = 0.5, fps: Double = 30,
                           make: (_ t: Double, _ progress: Double) -> PoseFrame) -> [PoseFrame] {
         repFrames(reps: reps, repSeconds: repSeconds, pause: pause, fps: fps) { t, p, _ in make(t, p) }
     }
 
     /// Same, with the 1-based rep index (0 during the opening pause) passed to `make`.
-    static func repFrames(reps: Int, repSeconds: Double = 2, pause: Double = 0.5, fps: Double = 30,
+    public static func repFrames(reps: Int, repSeconds: Double = 2, pause: Double = 0.5, fps: Double = 30,
                           make: (_ t: Double, _ progress: Double, _ rep: Int) -> PoseFrame) -> [PoseFrame] {
         var frames: [PoseFrame] = []
         var t = 0.0
@@ -95,7 +96,7 @@ enum Synthetic {
     }
 
     /// Start and end time of each rep produced by `repFrames` with the default timing.
-    static func repWindows(reps: Int, repSeconds: Double = 2, pause: Double = 0.5, fps: Double = 30) -> [(Double, Double)] {
+    public static func repWindows(reps: Int, repSeconds: Double = 2, pause: Double = 0.5, fps: Double = 30) -> [(Double, Double)] {
         let pauseFrames = Double(Int(pause * fps)), repFrames = Double(Int(repSeconds * fps) + 1)
         return (0..<reps).map { k in
             let start = (pauseFrames + Double(k) * (repFrames + pauseFrames)) / fps
@@ -103,8 +104,40 @@ enum Synthetic {
         }
     }
 
+    /// Glute bridge, side view, lying on the back. `lift` raises the hips (0 on the floor, about
+    /// 0.13 at the top); `feetOut` moves the feet away from the hips.
+    public static func gluteBridge(t: Double, lift: Double, feetOut: Double = 0) -> PoseFrame {
+        let shoulder = Vec2(0.25, 0.82)
+        let hip = Vec2(0.48, 0.82 - lift)
+        let knee = Vec2(0.7, 0.62)
+        let ankle = Vec2(0.75 + feetOut, 0.85 - feetOut * 0.4)
+        return frame(t, [.ankle: ankle, .knee: knee, .hip: hip, .shoulder: shoulder,
+                         .elbow: Vec2(0.36, 0.86), .wrist: Vec2(0.47, 0.87), .nose: Vec2(0.17, 0.8)])
+    }
+
+    public static func events(_ engine: FormEngine, _ frames: [PoseFrame]) -> [FormEvent] {
+        frames.flatMap { engine.process($0).events }
+    }
+
+    /// Front-facing squat: `depth` 0 standing, 1 at the bottom (hips drop, knees track out).
+    public static func frontSquat(t: Double, depth: Double) -> PoseFrame {
+        var keypoints: [Joint: Keypoint] = [:]
+        func put(_ l: Landmark, _ y: Double, halfWidth: Double) {
+            keypoints[Joint.resolve(l, .left)] = Keypoint(x: 0.5 + halfWidth, y: y, confidence: 0.9)
+            keypoints[Joint.resolve(l, .right)] = Keypoint(x: 0.5 - halfWidth, y: y, confidence: 0.9)
+        }
+        put(.shoulder, 0.3 + 0.18 * depth, halfWidth: 0.1)
+        put(.elbow, 0.45 + 0.12 * depth, halfWidth: 0.12)
+        put(.wrist, 0.58 + 0.05 * depth, halfWidth: 0.12)
+        put(.hip, 0.58 + 0.17 * depth, halfWidth: 0.07)
+        put(.knee, 0.75 + 0.02 * depth, halfWidth: 0.07 + 0.07 * depth)
+        put(.ankle, 0.9, halfWidth: 0.07)
+        keypoints[.nose] = Keypoint(x: 0.5, y: 0.2 + 0.18 * depth, confidence: 0.9)
+        return PoseFrame(timestamp: t, keypoints: keypoints)
+    }
+
     /// Front-facing standing pose: shoulders and hips wide apart.
-    static func frontStanding(t: Double) -> PoseFrame {
+    public static func frontStanding(t: Double) -> PoseFrame {
         var keypoints: [Joint: Keypoint] = [:]
         func put(_ l: Landmark, _ y: Double, halfWidth: Double) {
             keypoints[Joint.resolve(l, .left)] = Keypoint(x: 0.5 + halfWidth, y: y, confidence: 0.9)
@@ -120,36 +153,5 @@ enum Synthetic {
         return PoseFrame(timestamp: t, keypoints: keypoints)
     }
 
-    static func events(_ engine: FormEngine, _ frames: [PoseFrame]) -> [FormEvent] {
-        frames.flatMap { engine.process($0).events }
-    }
 }
-
-extension Array where Element == FormEvent {
-    var completedReps: [RepSummary] {
-        compactMap { if case let .repCompleted(r) = $0 { return r } else { return nil } }
-    }
-    var partialReps: [PartialRep] {
-        compactMap { if case let .partialRep(p) = $0 { return p } else { return nil } }
-    }
-    var faults: [FaultEvent] {
-        compactMap { if case let .fault(f) = $0 { return f } else { return nil } }
-    }
-}
-
-enum Fixtures {
-    static let library: ExerciseLibrary = {
-        do { return try ExerciseLibrary.bundled() } catch { fatalError("Bundled library failed to load: \(error)") }
-    }()
-
-    static func spec(_ id: String) -> ExerciseSpec {
-        guard let spec = library[id] else { fatalError("Missing spec \(id)") }
-        return spec
-    }
-
-    static var noSmoothing: FormEngine.Configuration {
-        var c = FormEngine.Configuration()
-        c.smoothing = false
-        return c
-    }
-}
+#endif

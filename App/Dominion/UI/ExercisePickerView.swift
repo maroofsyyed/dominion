@@ -47,6 +47,7 @@ struct ExercisePickerView: View {
                 }
                 .padding(Theme.padding)
             }
+            .accessibilityIdentifier("exerciseList")
             .background(Theme.background)
             .fullScreenCover(item: $selected, onDismiss: loadHistory) { spec in
                 WorkoutView(spec: spec, plan: plans[spec.id]
@@ -61,9 +62,27 @@ struct ExercisePickerView: View {
             .sheet(item: $historySpec) { spec in
                 HistoryView(spec: spec)
             }
-            .task { loadHistory() }
+            .task {
+                loadHistory()
+                #if DEBUG
+                openDemoTarget()
+                #endif
+            }
         }
     }
+
+    #if DEBUG
+    /// Demo mode: open the requested workout, or its progress screen for `-demoStage history`.
+    private func openDemoTarget() {
+        guard DemoMode.isActive else { return }
+        if DemoMode.stage == .history {
+            historySpec = library[DemoMode.workoutID ?? "squat"]
+        } else if let id = DemoMode.workoutID, let spec = library[id] {
+            category = spec.category
+            selected = spec
+        }
+    }
+    #endif
 
     /// One small file read per exercise, off the per-frame path, when the list appears.
     private func loadHistory() {

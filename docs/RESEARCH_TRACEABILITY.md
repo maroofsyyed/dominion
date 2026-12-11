@@ -40,6 +40,7 @@ Status: ✅ in code and tested · 🟡 partly in code · ⏳ planned (PR from [R
 | Coverage of non-standing positions | ✅ | Lying/supine/prone specs: plank, glute bridge, hollow hold, cobra, bridge pose, boat |
 | No video leaves the phone; only angles and events saved | ✅ | No networking in the package; `PoseTrace` stores keypoints only; CLAUDE.md rule |
 | Not in MVP: physio claims, "any exercise", barbells, multi-person, wearables | ✅ | Consumer copy only; `CoachPrompt` forbids diagnosis |
+| Coaching quality you can feel in the first session (design never traded away): every screen checked | ✅ | Debug-only demo mode drives the real `WorkoutModel` and `FormEngine` from synthetic poses (`PoseSource` seam; `App/Dominion/Demo/DemoMode.swift`; `FormEngine/Demo/` shared with tests, `DemoTests`); `App/DominionUITests` launches every state, keeps a screenshot and runs `performAccessibilityAudit()`; `scripts/check-release-clean.sh` proves Release ships no demo code (CI) |
 
 ## Risks and mitigations
 

@@ -26,6 +26,7 @@ struct HistoryView: View {
                 }
                 .padding(Theme.padding)
             }
+            .accessibilityIdentifier("historyView")
             .background(Theme.background)
             .navigationTitle(spec.name)
             .navigationBarTitleDisplayMode(.inline)
@@ -90,6 +91,8 @@ struct HistoryView: View {
                     PointMark(x: .value("Day", p.day, unit: .day), y: .value("Angle", p.bestRange ?? 0))
                         .symbolSize(64)
                         .foregroundStyle(Theme.accent)
+                        .accessibilityLabel(p.day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        .accessibilityValue("\(Int((p.bestRange ?? 0).rounded())) degrees")
                 }
                 selectionRule(value: { p in p.bestRange.map { "\(Int($0.rounded()))°" } })
             }
@@ -115,6 +118,8 @@ struct HistoryView: View {
                             width: .ratio(0.5))
                         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4))
                         .foregroundStyle(Theme.accent.opacity(selectedDay == nil || selectedDay == p.day ? 1 : 0.4))
+                        .accessibilityLabel(p.day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        .accessibilityValue(isHold ? "\(Int(p.bestHold.rounded())) seconds" : "\(p.bestReps) reps")
                 }
                 selectionRule(value: { p in isHold ? "\(Int(p.bestHold.rounded())) s" : "\(p.bestReps) reps" })
             }
@@ -157,7 +162,7 @@ struct HistoryView: View {
                     }))
                 .chartXAxis { AxisMarks(values: .stride(by: .day, count: tickStride)) { _ in AxisValueLabel(format: .dateTime.day().month(.abbreviated)) } }
                 .frame(height: 180)
-                .accessibilityHidden(true)   // the table below carries the same numbers for VoiceOver
+                // Each mark reads its day and value, and VoiceOver offers the chart as an audio graph.
         }
         .padding(14)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.corner))

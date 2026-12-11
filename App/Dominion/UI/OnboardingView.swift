@@ -29,6 +29,7 @@ struct OnboardingView: View {
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: page)
+        .accessibilityIdentifier("onboarding")
     }
 
     // MARK: - Pages

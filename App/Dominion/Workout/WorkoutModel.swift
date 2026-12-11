@@ -23,7 +23,8 @@ final class WorkoutModel {
     let spec: ExerciseSpec
     /// Today's target from history (`Progression`), set by the exercise list.
     let plan: SessionPlan
-    let pipeline = CameraPipeline()
+    /// The camera, or synthetic poses in a debug demo.
+    let pipeline: PoseSource
 
     private(set) var stage: Stage = .starting
     /// Latest pose, for the skeleton only.
@@ -46,7 +47,8 @@ final class WorkoutModel {
     private(set) var progress: SessionProgress = .empty
     /// Whole seconds of rest left, while the rest timer runs.
     private(set) var restRemaining: Int?
-    var showsHUD = true
+    /// The latency HUD: on by default in debug builds on the phone, off in Release and in screenshots.
+    var showsHUD = false
     /// Record mode: the set follows a script ("next 3 reps: lean forward") and is saved as a labelled
     /// keypoint trace for the eval harness. Only switchable before a set starts.
     var isRecording = false
@@ -99,6 +101,13 @@ final class WorkoutModel {
         self.summary = SetSummary(exercise: spec)
         self.setupMonitor = SetupMonitor(spec: spec)
         self.script = CaptureScript.standard(for: spec)
+        #if DEBUG
+        // Screenshots show the product; the latency HUD is one tap away on the phone.
+        self.showsHUD = !DemoMode.isActive
+        self.pipeline = DemoMode.poseSource(for: spec) ?? CameraPipeline()
+        #else
+        self.pipeline = CameraPipeline()
+        #endif
     }
 
     func start() async {
@@ -115,7 +124,7 @@ final class WorkoutModel {
             }
         }
         do {
-            try await pipeline.configure(position: .front)
+            try await pipeline.prepare()
             guard !Task.isCancelled else {
                 pipeline.stop()
                 return
@@ -428,6 +437,9 @@ final class WorkoutModel {
             frame = output.frame
             guard let result = output.result, result.timestamp >= liveSince else { return }
             apply(result, now: now)
+            #if DEBUG
+            advanceDemoStage()
+            #endif
         default:
             break
         }
@@ -610,6 +622,18 @@ final class WorkoutModel {
             self?.cue = nil
         }
     }
+
+    #if DEBUG
+    /// Demo `review` and `rest` stages: end the set after two reps (or 4 s of hold), and for `rest`
+    /// answer the check-in with "Good" so the rest timer runs.
+    private func advanceDemoStage() {
+        guard stage == .live, let target = DemoMode.stage, target == .review || target == .rest else { return }
+        let enough = spec.mode == .reps ? repCount >= 2 : holdSeconds >= 4
+        guard enough else { return }
+        endSet()
+        if target == .rest { checkIn(.fine) }
+    }
+    #endif
 
     /// Write only on change: @Observable notifies on every assignment, equal or not.
     private func set<T: Equatable>(_ keyPath: ReferenceWritableKeyPath<WorkoutModel, T>, _ value: T) {
