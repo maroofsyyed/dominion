@@ -35,6 +35,13 @@ final class Feedback {
         tick?.prepareToPlay()
     }
 
+    /// Call when a workout opens: builds the sounds (first use of `shared`) and wakes the haptic engine,
+    /// so the first rep's frame doesn't pay for it.
+    func prepare() {
+        light.prepare()
+        notify.prepare()
+    }
+
     /// `soundOn` follows the coach's mute: a muted coach makes no sound at all.
     func play(_ moment: Moment, soundOn: Bool = true) {
         if hapticsOn {

@@ -71,6 +71,8 @@ final class WorkoutModel {
     private(set) var counterText = "0"
     /// True once a bonus rep is on the counter.
     private(set) var isBonus = false
+    /// False for holds and record-mode sets: the counter shows plain reps, no "of N".
+    private(set) var hasTarget = false
     /// Consecutive clean reps, for the flame. Resets on a fault.
     private(set) var cleanStreak = 0
 
@@ -106,12 +108,17 @@ final class WorkoutModel {
     init(spec: ExerciseSpec, plan: SessionPlan) {
         self.spec = spec
         self.plan = plan
-        self.targetReps = plan.targetReps ?? Progression.startReps
-        self.summary = SetSummary(exercise: spec, target: spec.mode == .reps ? plan.targetReps ?? Progression.startReps : nil)
+        // One target everywhere: the counter, the flow, the summary and history share the clamped value.
+        let target = Self.clampTarget(plan.targetReps ?? Progression.startReps)
+        self.targetReps = target
+        self.summary = SetSummary(exercise: spec, target: spec.mode == .reps ? target : nil)
+        // Synthesise the sounds and wake the haptic engine now, not on the first rep's frame.
+        Feedback.shared.prepare()
         self.setupMonitor = SetupMonitor(spec: spec)
         self.script = CaptureScript.standard(for: spec)
         #if DEBUG
-        if let target = DemoMode.target {
+        if let demoTarget = DemoMode.target {
+            let target = Self.clampTarget(demoTarget)
             self.targetReps = target
             self.summary = SetSummary(exercise: spec, target: spec.mode == .reps ? target : nil)
         }
@@ -258,9 +265,13 @@ final class WorkoutModel {
     /// the countdown is already counting toward the old target.
     var canChangeTarget: Bool { spec.mode == .reps && (stage == .setup || stage == .review) }
 
+    static func clampTarget(_ reps: Int) -> Int {
+        min(max(reps, SetFlow.targetRange.lowerBound), SetFlow.targetRange.upperBound)
+    }
+
     func setTarget(_ reps: Int, spoken: Bool = false) {
         guard canChangeTarget else { return }
-        let clamped = min(max(reps, SetFlow.targetRange.lowerBound), SetFlow.targetRange.upperBound)
+        let clamped = Self.clampTarget(reps)
         guard clamped != targetReps else { return }
         targetReps = clamped
         Feedback.shared.play(.selection, soundOn: false)
@@ -454,7 +465,9 @@ final class WorkoutModel {
         liveSince = now
         // The target is fixed once the set starts.
         summary = SetSummary(exercise: spec, target: spec.mode == .reps ? targetReps : nil)
-        flow = spec.mode == .reps ? SetFlow(target: targetReps, startedAt: now) : nil
+        // Record mode follows its capture script, which ends the set itself: no target, countdown or bonus.
+        flow = spec.mode == .reps && !recordingThisSet ? SetFlow(target: targetReps, startedAt: now) : nil
+        hasTarget = flow != nil
         cleanStreak = 0
         stage = .live
         var line = spec.mode == .reps ? "Looks good. \(targetPhrase)Start when you're ready."
@@ -501,6 +514,7 @@ final class WorkoutModel {
 
     private func apply(_ result: FrameResult, now: TimeInterval) {
         set(\.repCount, result.repCount)
+        if flow == nil { set(\.counterText, "\(result.repCount)") }
         exactHoldSeconds = result.holdSeconds
         set(\.holdSeconds, Int(result.holdSeconds))
         let lost: Bool
@@ -567,9 +581,10 @@ final class WorkoutModel {
                 if !spoke, !recordingThisSet, let text = line.spoken { speech.say(text) }
             case .targetHit:
                 Feedback.shared.play(.targetHit, soundOn: !isMuted)
+                // Never cut off a correction that was just spoken (a critical cue above all).
                 if !recordingThisSet, let text = line.spoken {
                     lastImportantLine = text
-                    speech.say(text, interrupt: true)
+                    speech.say(text, interrupt: !spoke)
                 }
             case .bonus:
                 Feedback.shared.play(.bonusRep, soundOn: !isMuted)

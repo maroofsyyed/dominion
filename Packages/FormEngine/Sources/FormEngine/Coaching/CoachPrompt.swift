@@ -59,7 +59,8 @@ public enum CoachPrompt {
                          + (previous.topFaults.isEmpty ? "none" : previous.topFaults.map(\.title).joined(separator: ", ")))
         }
         if let plan {
-            if let reps = plan.targetReps {
+            // The set's own target wins: the person may have changed it with −/+ or by voice.
+            if let reps = summary.target ?? plan.targetReps {
                 lines.append("TARGET: \(plan.sets) sets of \(reps) reps; this set: \(summary.reps.count) reps, \(summary.cleanReps) clean")
             } else if let seconds = plan.targetSeconds {
                 lines.append(String(format: "TARGET: \(plan.sets) holds of \(seconds) s; this set: %.0f s", summary.holdSeconds))

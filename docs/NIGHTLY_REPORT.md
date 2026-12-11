@@ -3,7 +3,31 @@
 Live log of the overnight run. Newest status first in each section. If this file stops mid-way,
 the last "Now" line says exactly where work stopped.
 
-**Now (00:50):** PR 14 (set flow) open, macOS CI queued. Phases 2–3 on `claude/test-coverage`: identifiers, guard, matrix done; 12 interaction UI tests running locally.
+**Now (00:35, 12 Dec):** PREVIEW build of the set flow requested. Phone shows *unavailable* (not plugged in or locked): preview build prepared, installs as soon as it connects. Then the release gate continues.
+
+## PREVIEW build — preview, not fully gated
+Requested at 00:30 so you can feel the set flow tonight. **This is a preview, not fully gated.** The final
+gated build replaces it before morning.
+
+- What it is: `claude/test-coverage` at the time of install = main (PR 11) + set flow (PR 14, not yet
+  merged: its macOS CI job twice got no GitHub runner and was cancelled) + coverage work + fixes from
+  the code review and CodeAnt (below). You asked for "main, plus the set flow if merged"; main alone has
+  no set flow to feel, so the preview carries it, clearly labelled.
+- Passing before install: `swift test` (149), the set-flow and review UI tests with audits, the review fixes.
+- Not yet done for it: the full UI suite after the last fixes, strict-concurrency build, design sweep.
+
+**5-step test (about 5 minutes, phone propped side-on, 2.5 m away):**
+1. **Target picker.** Open Bodyweight squat. On the setup card tap − until it says **5 reps** (or say
+   "five reps" with the mic on). Good: the number changes instantly, the top line says "aim 5".
+2. **Countdown.** Squat. Good: it counts "1", then **"3 left", "2 left", "Last one"**, then a chime and
+   **"Target hit. Bonus reps?"** with a success buzz if the phone is in reach.
+3. **Bonus reps.** Do 2 more clean squats. Good: the counter turns violet and shows **+1, +2**, label "bonus".
+   Then stand still: the set ends about **5 s** after your last rep.
+4. **Pause mid-set.** Next set, target 8. Do 3 reps and stand still. Good: after ~8 s **"Take a breath.
+   5 to go."**; the set does **not** end. Do one more rep; the counting picks up. (Leaving it 30 s ends the set.)
+5. **Clean-streak flame.** Do clean reps, then one with your chest dropping forward. Good: a lime flame
+   "N clean in a row" grows with clean reps and **disappears the moment** the forward-lean cue fires; the
+   review shows **best clean streak** and any **bonus**.
 
 ## Setup
 - `caffeinate -dimsu` running (pid 14880). `pmset`: **low power mode is ON** (`lowpowermode 1`),

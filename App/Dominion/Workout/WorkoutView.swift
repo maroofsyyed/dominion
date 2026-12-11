@@ -140,11 +140,13 @@ struct WorkoutView: View {
 
     /// "of 10" before the target, "bonus" after it.
     private var repsLabel: String {
-        model.isBonus ? "bonus" : "of \(model.targetReps)"
+        guard model.hasTarget else { return "reps" }
+        return model.isBonus ? "bonus" : "of \(model.targetReps)"
     }
 
     private var counterLabel: String {
-        model.isBonus ? "Target hit, \(model.counterText) bonus" : "\(model.counterText) of \(model.targetReps) reps"
+        guard model.hasTarget else { return "\(model.counterText) reps" }
+        return model.isBonus ? "Target hit, \(model.counterText) bonus" : "\(model.counterText) of \(model.targetReps) reps"
     }
 
     /// While not holding, show the last hold rather than a bare 0.

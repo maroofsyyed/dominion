@@ -38,7 +38,8 @@ enum DemoMode {
     /// Any demo argument at all: use synthetic poses and the demo history store.
     static var isActive: Bool {
         workoutID != nil || stage != nil || defaults.string(forKey: "demoScript") != nil
-            || defaults.object(forKey: "demoHistory") != nil || resetOnboarding || skipOnboarding
+            || defaults.object(forKey: "demoHistory") != nil || defaults.object(forKey: "demoTarget") != nil
+            || resetOnboarding || skipOnboarding
     }
 
     /// The demo's own history folder, under Caches so it never mixes with real sets in Documents.

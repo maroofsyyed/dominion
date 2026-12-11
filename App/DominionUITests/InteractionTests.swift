@@ -58,11 +58,11 @@ final class InteractionTests: XCTestCase {
         let history = app.descendants(matching: .any)["historyView"]
         XCTAssertTrue(history.waitForExistence(timeout: 5))
         let chart = app.descendants(matching: .any)["rangeChart"].firstMatch
-        if chart.waitForExistence(timeout: 3) {
-            let before = app.staticTexts.count
-            chart.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
-            XCTAssertGreaterThan(app.staticTexts.count, before, "selection shows the session's value")
-        }
+        XCTAssertTrue(chart.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["chartSelection"].exists)
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["chartSelection"].waitForExistence(timeout: 3),
+                      "selecting a session shows its day and value in words")
         tap(app.buttons["historyDone"])
         XCTAssertTrue(waitForGone(history))
 
@@ -153,7 +153,9 @@ final class InteractionTests: XCTestCase {
         XCTAssertGreaterThan(after, before + 10, "+15 s adds about 15 seconds")
         XCTAssertTrue(app.descendants(matching: .any)["targetStepper"].exists, "the next set's target can change while resting")
         tap(app.buttons["nextSet"])
-        XCTAssertTrue(app.descendants(matching: .any)["setupCard"].waitForExistence(timeout: 10))
+        // Demo poses pass setup within a second, so check the set number rather than the setup card.
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Set 2 of 3'")).firstMatch
+            .waitForExistence(timeout: 10))
     }
 
     /// Some discomfort → the ease-off message, and Next set stays available.

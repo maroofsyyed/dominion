@@ -14,7 +14,13 @@ enum AppData {
         return HistoryStore(directory: documents.appendingPathComponent("History", isDirectory: true))
     }()
 
-    private static let screeningKey = "screening.v1"
+    /// Demo mode keeps its own answers, so a demo or UI-test launch never changes the person's real ones.
+    private static var screeningKey: String {
+        #if DEBUG
+        if DemoMode.isActive { return "demo.screening.v1" }
+        #endif
+        return "screening.v1"
+    }
 
     static var screening: ScreeningRecord? {
         get {

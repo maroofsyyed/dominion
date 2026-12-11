@@ -94,7 +94,9 @@ public struct SetFlow: Sendable, Equatable {
 
     /// The big counter: reps up to the target, then "+1", "+2" for bonus reps.
     public var counterText: String {
-        reachedTarget && bonusReps > 0 ? "+\(bonusReps)" : "\(reps)"
+        guard reachedTarget else { return "\(reps)" }
+        // Past the target only clean reps count: a faulty one leaves the counter where it was.
+        return bonusReps > 0 ? "+\(bonusReps)" : "\(target)"
     }
 
     /// Feed every engine event. Returns what to say, in order.
@@ -175,7 +177,9 @@ public enum RepTarget {
     ]
     static let tens: [String: Int] = ["twenty": 20, "thirty": 30, "forty": 40, "fifty": 50]
 
-    public static func parse(_ text: String) -> Int? {
+    /// `isFinal` false for a partial transcript: a number anchored only by "aim"/"target" in front
+    /// counts only once another word follows it, so "aim for twenty…" doesn't fire 20 before "five".
+    public static func parse(_ text: String, isFinal: Bool = true) -> Int? {
         let words = text.lowercased()
             .replacingOccurrences(of: "-", with: " ")
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
@@ -190,9 +194,10 @@ public enum RepTarget {
             let after = i + length < words.count ? words[i + length] : ""
             let before = i > 0 ? words[i - 1] : ""
             let beforeTwo = i > 1 ? words[i - 2] : ""
-            let anchored = after == "reps" || after == "rep" || after == "repetitions"
-                || ["aim", "target"].contains(before) || (before == "for" && beforeTwo == "aim")
-            if anchored, SetFlow.targetRange.contains(value) { found = value }   // the last one said wins
+            let suffixed = after == "reps" || after == "rep" || after == "repetitions"
+            let prefixed = ["aim", "target"].contains(before) || (before == "for" && beforeTwo == "aim")
+            let ended = isFinal || i + length < words.count
+            if suffixed || (prefixed && ended), SetFlow.targetRange.contains(value) { found = value }   // the last one wins
             i += length
         }
         return found
@@ -201,6 +206,8 @@ public enum RepTarget {
     /// A number written as digits, one word, or "twenty five".
     private static func number(at i: Int, in words: [String]) -> (Int, Int)? {
         let w = words[i]
+        // "one hundred", "two thousand": out of range, never the first word alone.
+        if i + 1 < words.count, ["hundred", "thousand"].contains(words[i + 1]) { return (1000, 2) }
         if let n = Int(w) { return (n, 1) }
         if let n = units[w] { return (n, 1) }
         if let t = tens[w] {

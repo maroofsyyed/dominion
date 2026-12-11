@@ -148,3 +148,40 @@ final class SetFlowTests: XCTestCase {
         XCTAssertNil(RepTarget.parse("90 reps"), "out of range")
     }
 }
+
+final class RepTargetPartialTests: XCTestCase {
+    /// Partial transcripts arrive word by word: "aim for twenty" must not fire 20 before "five".
+    func testPrefixAnchoredNumbersWaitForTheNumberToEnd() {
+        XCTAssertNil(RepTarget.parse("aim for twenty", isFinal: false))
+        XCTAssertNil(RepTarget.parse("aim for twenty five", isFinal: false))
+        XCTAssertEqual(RepTarget.parse("aim for twenty five", isFinal: true), 25)
+        XCTAssertEqual(RepTarget.parse("aim for twenty five reps", isFinal: false), 25)
+        XCTAssertEqual(RepTarget.parse("aim for twelve please", isFinal: false), 12)
+        XCTAssertEqual(RepTarget.parse("twelve reps", isFinal: false), 12, "\"reps\" ends the number")
+    }
+
+    /// The coach model hears the set's own target, not Progression's, once the person changes it.
+    func testPromptUsesTheSetsTarget() {
+        let spec = Fixtures.spec("squat")
+        let summary = SetSummary(exercise: spec, target: 12)
+        let plan = SessionPlan(exerciseID: "squat", sets: 3, targetReps: 8, reason: "")
+        XCTAssertTrue(CoachPrompt.setReview(summary, exercise: spec, plan: plan).contains("TARGET: 3 sets of 12 reps"))
+    }
+}
+
+final class SetFlowReviewFixTests: XCTestCase {
+    func testFaultyRepPastTheTargetKeepsTheCounterAtTheTarget() {
+        var flow = SetFlow(target: 2, startedAt: 0)
+        let clean = FormEvent.repCompleted(RepSummary(index: 1, duration: 2, timeToPeak: 1, extremeValue: 90, faults: [], timestamp: 0))
+        let faulty = FormEvent.repCompleted(RepSummary(index: 3, duration: 2, timeToPeak: 1, extremeValue: 90,
+            faults: [FaultOccurrence(id: "f", title: "F", severity: .warning, worstValue: 1)], timestamp: 0))
+        _ = flow.process([clean, clean], at: 2)
+        _ = flow.process([faulty], at: 4)
+        XCTAssertEqual(flow.counterText, "2", "not \"3\" (of 2)")
+    }
+
+    func testHundredsAreRejectedNotReadAsOne() {
+        XCTAssertNil(RepTarget.parse("aim for one hundred reps"))
+        XCTAssertNil(RepTarget.parse("two hundred reps"))
+    }
+}
