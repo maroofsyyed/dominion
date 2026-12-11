@@ -16,6 +16,8 @@ final class VoiceCommandListener {
     }
 
     var onCommand: ((VoiceCommand) -> Void)?
+    /// Listening stopped on its own (the audio engine couldn't restart); the reason, for the person.
+    var onStopped: ((String) -> Void)?
     /// True when heard words are the coach's own voice (`EchoGuard`); they're discarded.
     var isEcho: (String) -> Bool = { _ in false }
     private(set) var isListening = false
@@ -86,9 +88,15 @@ final class VoiceCommandListener {
         input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0),
                          block: Self.tapBlock(for: self))
         engine.prepare()
-        // After an interruption the session is inactive; the category already allows recording.
-        try? AVAudioSession.sharedInstance().setActive(true)
-        try? engine.start()
+        do {
+            // After an interruption the session is inactive; the category already allows recording.
+            try AVAudioSession.sharedInstance().setActive(true)
+            try engine.start()
+        } catch {
+            // Never look on while deaf: stop cleanly so the mic button shows off and can be retried.
+            stop()
+            onStopped?("Voice commands stopped. Tap the mic to turn them back on.")
+        }
     }
 
     func stop() {
