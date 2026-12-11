@@ -264,11 +264,14 @@ private struct ReviewSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Set \(model.setNumber) done").font(Theme.title)
-                Text(model.planComplete ? "That's all \(model.plan.sets) planned sets. Finish, or do another."
-                                        : "\(model.planLine). \(model.plan.reason)")
-                    .font(Theme.caption)
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                // After a pain answer the stop message below is the only guidance: never invite another set.
+                if model.canContinue {
+                    Text(model.planComplete ? "That's all \(model.plan.sets) planned sets. Finish, or do another."
+                                            : "\(model.planLine). \(model.plan.reason)")
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 HStack(spacing: 12) {
                     if model.spec.mode == .reps {
                         stat("\(model.summary.reps.count)", "reps")
