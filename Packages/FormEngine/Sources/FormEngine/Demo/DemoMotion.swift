@@ -109,7 +109,7 @@ public struct DemoMotion: Sendable {
         case "glute-bridge":
             return Synthetic.gluteBridge(t: t, lift: 0.13 * p, feetOut: fault ? 0.2 : 0)
         case "lunge":
-            return Synthetic.squat(t: t, knee: 170 - 75 * p, lean: 5 + (fault ? 35 : 10) * p)
+            return Synthetic.lunge(t: t, depth: p, lean: 5 + (fault ? 35 : 5) * p)
         default:
             return Synthetic.squat(t: t, knee: 175 - 85 * p, lean: 5 + (fault ? 60 : 25) * p)
         }
