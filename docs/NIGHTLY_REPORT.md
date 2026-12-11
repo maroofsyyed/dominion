@@ -3,7 +3,7 @@
 Live log of the overnight run. Newest status first in each section. If this file stops mid-way,
 the last "Now" line says exactly where work stopped.
 
-**Now (01:35, 12 Dec):** PREVIEW installed on the iPhone (31b6e0c + chart-tap change). Back to the release gate.
+**Now (02:30, 12 Dec):** PR 14 merged (0c29bb2). **Gated main installed on the iPhone at 02:28**, replacing the preview. Next: ghost coach through the gate.
 
 ## PREVIEW build — preview, not fully gated
 Requested at 00:30 so you can feel the set flow tonight. **This is a preview, not fully gated.** The final
@@ -11,8 +11,8 @@ gated build replaces it before morning.
 
 - **Installed 01:30 on Maroof's iPhone 12** from 31b6e0c (+ the uncommitted history chart-tap change),
   Release build signed with team PW25TQ7TK4 via `scripts/run-on-device.sh`. Console attached for 25 s from
-  launch: no errors, warnings or crashes printed. (The app doesn't log navigation, so "reached the exercise
-  list" is confirmed by the clean console, not by sight.)
+  launch: no errors, warnings or crashes printed. maroof confirmed on the phone at 01:40: it opens
+  to the exercise list.
 - What it is: `claude/test-coverage` at the time of install = main (PR 11) + set flow (PR 14, not yet
   merged: its macOS CI job twice got no GitHub runner and was cancelled) + coverage work + fixes from
   the code review and CodeAnt (below). You asked for "main, plus the set flow if merged"; main alone has
@@ -32,6 +32,25 @@ gated build replaces it before morning.
 5. **Clean-streak flame.** Do clean reps, then one with your chest dropping forward. Good: a lime flame
    "N clean in a row" grows with clean reps and **disappears the moment** the forward-lean cue fires; the
    review shows **best clean streak** and any **bonus**.
+
+## Installs
+| Time | Build | Gated? | What's new | Console |
+|---|---|---|---|---|
+| 01:30 | 69e216e (preview) | **No: preview, not fully gated** | set flow | clean for 25 s; opens to the exercise list (maroof confirmed) |
+| 02:28 | main 0c29bb2 | **Yes** | set flow + every-button tests + 12 review fixes; HUD off in Release | clean for 20 s from launch |
+
+## Release gate (main 0c29bb2)
+| # | Item | Result |
+|---|---|---|
+| 1 | `swift test`; Linux CI green; macOS gate local (GitHub has no macOS runners) | ✅ 149 pass; Linux green; local macOS gate posted on PR 14 |
+| 2 | Full UI suite + audit locally; TEST_MATRIX 100% | ✅ 27/27 UI tests, audit 0 unaccepted findings; 207/207 rows |
+| 3 | Code review (high) of everything since the last install | ✅ 6 findings + 6 CodeAnt, all fixed |
+| 4 | Live loop: nothing new per frame beyond SetFlow.tick; engine 2 ms test | ✅ `testEngineIsFastEnoughForTheFrameBudget` passes; SetFlow kept out of observation |
+| 5 | Strict concurrency: no new warnings in camera, audio, speech, Vision | ✅ 0 there. 6 capture-style warnings elsewhere (1 new in WorkoutModel voice setup): cleanup queued |
+| 6 | Privacy: no network, no video written, keypoints and numbers only | ✅ grep clean |
+| 7 | Copy: no medical words | ✅ `CopyTests` + matrix check on app strings; screening questions are SafetyGuard's own |
+| 8 | Design: every state screenshotted and critiqued | ✅ set-flow states fixed (title, stats, chips, HUD); Dynamic Type / contrast / clipping still reported not failing (roadmap 8) |
+| 9 | Smoke run: onboarding → list → set with countdown and bonus → review → rest → next set → finish → history | ✅ covered by the UI suite in pieces; device console clean |
 
 ## Setup
 - `caffeinate -dimsu` running (pid 14880). `pmset`: **low power mode is ON** (`lowpowermode 1`),
@@ -78,6 +97,22 @@ critical cue**; >50 target (same as 5).
 GitHub's macOS runners queued PR 14's job for 15 min and cancelled it twice. Each CI attempt costs up to
 40 min, so `claude/set-flow` is fast-forwarded (no force-push) to include the coverage work and the review
 fixes: PR 14 = set flow + every-button tests + matrix + fixes, gated by one CI run.
+
+## Track 2: premium day one (each waits for the gate, in order)
+| Step | Branch | State |
+|---|---|---|
+| 1 Ghost coach | `claude/ghost-coach` (4276599) | built, engine tests pass; gate pending |
+| 2 Icon + launch | in `claude/day-one` | built |
+| 3 Welcome → personalise → safety → camera primer → Today | `claude/day-one` (78e5d15) | built, 157 engine tests; gate pending |
+| 4 Settings | `claude/settings` (f169a96) | built; gate pending |
+| 5 Haptics and sound map | `claude/haptics-map` (1bea55f) | built; gate pending |
+| 6 First session + reveal | — | not started |
+
+### The icon: B, the D monogram
+![Icon options](nightly/icon-options.png)
+**Chosen: B.** It's the only one that says both "Dominion" and "body" at a glance, and it survives 29 pt
+(the Settings size), where A reads as a play button and C's faded ghost poses disappear. Lime on
+near-black matches the app. Veto in the morning if you prefer another; swapping is one file.
 
 ## Open issues
 - The UI test runner sometimes aborts before any test runs (XCTest stall handler under memory pressure,

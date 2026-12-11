@@ -53,11 +53,9 @@ public struct GhostReference: Sendable {
         }
         let evaluator = MetricEvaluator(minConfidence: 0)
         let increases = spec.rangeIncreasesTowardPeak
-        let peak = frames.max { a, b in
-            let va = evaluator.evaluate(definition, in: a) ?? 0
-            let vb = evaluator.evaluate(definition, in: b) ?? 0
-            return increases ? va < vb : va > vb
-        } ?? first
+        // Frames where a joint is missing can't be the bottom: skip them rather than read them as 0.
+        let measured = frames.compactMap { f in evaluator.evaluate(definition, in: f).map { (f, $0) } }
+        let peak = measured.max { a, b in increases ? a.1 < b.1 : a.1 > b.1 }?.0 ?? frames[frames.count / 2]
         return [first, peak, last]
     }
 
