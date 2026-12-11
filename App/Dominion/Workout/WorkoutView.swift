@@ -98,6 +98,25 @@ struct WorkoutView: View {
 
     // MARK: - Ghost coach
 
+    /// A small lime dot before each thing to watch.
+    private struct WatchPointStyle: LabelStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                configuration.icon.font(.system(size: 8)).foregroundStyle(Theme.accent)
+                configuration.title
+            }
+        }
+    }
+
+    /// The intro closes after one rep; demo's `-demoGhost hold` keeps it up, as stills, for a screenshot
+    /// (an endless animation never lets the UI test's accessibility audit settle).
+    private var introFinish: (() -> Void)? {
+        #if DEBUG
+        if DemoMode.ghostHold { return nil }
+        #endif
+        return model.hideGhost
+    }
+
     @ViewBuilder private var ghostLayer: some View {
         if let ghost = model.ghost, let mode = model.ghostShowing {
             switch mode {
@@ -106,18 +125,35 @@ struct WorkoutView: View {
                     Theme.ghostBackdrop.ignoresSafeArea()
                     VStack(spacing: 16) {
                         Spacer(minLength: 120)   // clear of the controls row
-                        Text("Watch one clean rep").font(Theme.title)
-                        GhostCoachView(reference: ghost, spec: model.spec, onFinish: model.hideGhost)
+                        Text("Watch one clean rep").font(Theme.caption.weight(.semibold))
+                            .foregroundStyle(Theme.accent).textCase(.uppercase)
+                        GhostCoachView(reference: ghost, spec: model.spec, onFinish: introFinish, stillsOnly: introFinish == nil)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        Text("Tap to skip").font(Theme.caption).foregroundStyle(Theme.textSecondary)
-                            .padding(.bottom, 24)
+                        if let watch = model.spec.watch, !watch.isEmpty {
+                            VStack(alignment: .leading, spacing: 10) {
+                                ForEach(watch, id: \.self) { point in
+                                    Label(point, systemImage: "circle.fill")
+                                        .labelStyle(WatchPointStyle())
+                                        .font(Theme.body.weight(.semibold))
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 8)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityLabel("Watch for: " + watch.joined(separator: ", "))
+                            .accessibilityIdentifier("ghostWatch")
+                        }
+                        Button(action: model.hideGhost) {
+                            Text("Got it").font(Theme.body.weight(.semibold)).foregroundStyle(Theme.onAccent)
+                                .frame(maxWidth: .infinity, minHeight: 52)
+                                .background(Theme.accent, in: Capsule())
+                        }
+                        .accessibilityIdentifier("ghostGotIt")
+                        .padding(.bottom, 16)
                     }
                     .padding(.horizontal, Theme.padding)
                 }
-                .contentShape(Rectangle())
-                .onTapGesture(perform: model.hideGhost)
                 .accessibilityElement(children: .contain)
-                .accessibilityAction(named: "Skip demonstration", model.hideGhost)
                 .accessibilityIdentifier("ghostIntro")
                 .transition(.opacity)
             case .inset:

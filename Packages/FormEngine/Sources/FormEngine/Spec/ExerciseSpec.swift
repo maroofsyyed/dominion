@@ -236,6 +236,8 @@ public struct ExerciseSpec: Codable, Sendable, Equatable, Identifiable {
     public var faults: [FaultSpec]
     /// The next variation up the ladder (knee push-up → push-up), suggested once this one is easy.
     public var harder: String?
+    /// Two short things to watch, shown with the ghost coach's form preview ("Chest up").
+    public var watch: [String]?
 
     public init(id: String, name: String, category: ExerciseCategory, mode: ExerciseMode,
                 cameraView: CameraView, setup: String, status: SpecStatus = .draft,

@@ -72,7 +72,7 @@ final class DemoStateTests: XCTestCase {
 
     /// The first set opens with one clean rep from the ghost coach, full screen.
     func testGhostIntro() throws {
-        try check("ghost-intro", workout("squat", "clean", "setup") + ["-demoGhost", "intro"], waitFor: "ghostIntro",
+        try check("ghost-intro", workout("squat", "clean", "setup") + ["-demoGhost", "hold"], waitFor: "ghostIntro",
                   timeout: 20)
     }
 

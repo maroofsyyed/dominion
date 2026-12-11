@@ -13,7 +13,7 @@ final class CopyTests: XCTestCase {
     static var engineLines: [String] {
         var lines: [String] = []
         for spec in Fixtures.library.exercises {
-            lines += [spec.name, spec.setup] + spec.faults.flatMap { [$0.title, $0.cue] }
+            lines += [spec.name, spec.setup] + spec.faults.flatMap { [$0.title, $0.cue] } + (spec.watch ?? [])
             if let partial = spec.reps?.partialCue { lines.append(partial) }
             lines += CaptureScript.standard(for: spec).blocks.map(\.instruction)
             lines.append(SetSummary(exercise: spec).templateFeedback())
