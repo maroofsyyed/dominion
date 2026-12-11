@@ -24,10 +24,10 @@ final class DemoStateTests: XCTestCase {
     func testProgressWithHistory() throws {
         try check("progress", ["-demoSkipOnboarding", "YES", "-demoHistory", "14", "-demoWorkout", "squat",
                                "-demoStage", "history"], waitFor: "historyView",
-                  // Charts are hidden from VoiceOver on purpose: the session table below carries the
-                  // same numbers (design-review), so their axis labels read as "inaccessible text".
-                  // Only findings inside a chart card are accepted.
-                  accept: inside(["rangeChart", "volumeChart"], .elementDetection))
+                  // Swift Charts draws axis labels outside the accessibility tree (no element). Each
+                  // point and bar reads its day and value, VoiceOver offers the audio graph, and the
+                  // session table repeats the numbers. Findings with an element still fail.
+                  accept: withoutElement(.elementDetection))
     }
 
     func testProgressEmpty() throws {
@@ -58,35 +58,24 @@ final class DemoStateTests: XCTestCase {
     func testReview() throws {
         try check("review", workout("squat", "faults", "review"), waitFor: "reviewSheet", timeout: 25,
                   // The workout's title stays visible, dimmed, behind the sheet; iOS keeps a modal's
-                  // background out of VoiceOver, so it reads as "inaccessible text". Only findings
-                  // outside the sheet are accepted; anything in the sheet still fails.
-                  accept: outside("reviewSheet", .elementDetection))
+                  // background out of VoiceOver, so it reads as "inaccessible text" with no element. Only
+                  // element-less findings are accepted; anything in the sheet still fails.
+                  accept: withoutElement(.elementDetection))
     }
 
     func testRest() throws {
         try check("rest", workout("squat", "clean", "rest"), waitFor: "restCountdown", timeout: 25,
-                  accept: outside("reviewSheet", .elementDetection))   // same as testReview
+                  accept: withoutElement(.elementDetection))   // same as testReview
     }
 
     // MARK: - Helpers
 
-    /// Accepts `type` findings whose element lies outside the element with `identifier`.
-    private func outside(_ identifier: String, _ type: XCUIAccessibilityAuditType)
+    /// Accepts `type` findings that have no accessibility element at all: text drawn behind a modal
+    /// sheet (iOS removes it from the accessibility tree) or chart axis labels. Anything with an
+    /// element still fails.
+    private func withoutElement(_ type: XCUIAccessibilityAuditType)
         -> (XCUIApplication, XCUIAccessibilityAuditIssue) -> Bool {
-        { app, issue in
-            guard issue.auditType == type, let element = issue.element else { return false }
-            let container = app.descendants(matching: .any)[identifier].firstMatch.frame
-            return !container.intersects(element.frame)
-        }
-    }
-
-    /// Accepts `type` findings whose element lies inside one of the elements with `identifiers`.
-    private func inside(_ identifiers: [String], _ type: XCUIAccessibilityAuditType)
-        -> (XCUIApplication, XCUIAccessibilityAuditIssue) -> Bool {
-        { app, issue in
-            guard issue.auditType == type, let element = issue.element else { return false }
-            return identifiers.contains { app.descendants(matching: .any)[$0].firstMatch.frame.contains(element.frame) }
-        }
+        { _, issue in issue.auditType == type && issue.element == nil }
     }
 
     private func workout(_ id: String, _ script: String, _ stage: String) -> [String] {
@@ -109,14 +98,20 @@ final class DemoStateTests: XCTestCase {
         add(shot)
 
         var pending: [String] = []
+        var failures: [String] = []
         try app.performAccessibilityAudit { issue in
             if Self.allowed(issue) || accept?(app, issue) == true { return true }
+            let line = "\(issue.compactDescription) — " + (issue.element.map {
+                "id '\($0.identifier)' label '\($0.label)' \($0.elementType.rawValue) at \($0.frame)"
+            } ?? "no element")
             if Self.designPassPending.contains(issue.auditType) {
-                pending.append("\(issue.compactDescription) — \(issue.element?.identifier ?? "") \(issue.element?.label ?? "")")
-                return true
+                pending.append(line)
+            } else {
+                failures.append(line)
             }
-            return false
+            return true
         }
+        for failure in failures { XCTFail("\(name): \(failure)") }
         if !pending.isEmpty {
             let report = XCTAttachment(string: pending.joined(separator: "\n"))
             report.name = "\(name) — audit issues for the design pass"

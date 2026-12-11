@@ -279,6 +279,10 @@ private struct ReviewSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Set \(model.setNumber) done").font(Theme.title)
+                // Resting is what matters now: the countdown sits on top, never below the fold.
+                if let left = model.restRemaining {
+                    RestCountdown(seconds: left, onAdd: { model.addRest(15) })
+                }
                 // After a pain answer the stop message below is the only guidance: never invite another set.
                 if model.canContinue {
                     Text(model.planComplete ? "That's all \(model.plan.sets) planned sets. Finish, or do another."
@@ -317,31 +321,45 @@ private struct ReviewSheet: View {
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                painCheckIn
-                if let left = model.restRemaining {
-                    RestCountdown(seconds: left, onAdd: { model.addRest(15) })
-                }
-                buttons
+                painAdvice
             }
             .padding(24)
+        }
+        // One action at a time, always in reach: first "How did that feel?", then Finish / Next set.
+        .safeAreaInset(edge: .bottom) {
+            Group {
+                if model.painAction == nil { painCheckIn } else { buttons }
+            }
+                .padding(.horizontal, 24)
+                .padding(.top, 12)
+                .padding(.bottom, 8)
+                .background(Theme.surface)
         }
         .accessibilityIdentifier("reviewSheet")
         .presentationBackground(Theme.surface)
     }
 
-    @ViewBuilder private var painCheckIn: some View {
-        switch model.painAction {
-        case nil:
-            VStack(alignment: .leading, spacing: 8) {
-                Label("How did that feel?", systemImage: "hand.raised.fill")
-                    .font(Theme.body.weight(.semibold))
-                HStack(spacing: 8) {
-                    chip("Good") { model.checkIn(.fine) }
-                    chip("Some discomfort") { model.checkIn(.discomfort) }
-                    chip("Pain") { model.checkIn(.pain) }
-                }
+    private var painCheckIn: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("How did that feel?", systemImage: "hand.raised.fill")
+                .font(Theme.body.weight(.semibold))
+            // A safety answer must always read in full: one row when it fits, stacked when it doesn't.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { chips }
+                VStack(spacing: 8) { chips }
             }
-        case .carryOn?:
+        }
+    }
+
+    @ViewBuilder private var chips: some View {
+        chip("Good") { model.checkIn(.fine) }
+        chip("Some discomfort") { model.checkIn(.discomfort) }
+        chip("Pain") { model.checkIn(.pain) }
+    }
+
+    @ViewBuilder private var painAdvice: some View {
+        switch model.painAction {
+        case nil, .carryOn?:
             EmptyView()
         case let .easeOff(message)?, let .stop(message)?:
             Label(message, systemImage: "heart.text.square")
@@ -371,9 +389,9 @@ private struct ReviewSheet: View {
     private func chip(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font(Theme.body.weight(.semibold))
-                .lineLimit(1).minimumScaleFactor(0.8)
+                .fixedSize()
+                .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .padding(.horizontal, 8)
                 .background(Theme.surfaceRaised, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -402,6 +420,7 @@ private struct RestCountdown: View {
                 Text("Rest").font(Theme.caption).foregroundStyle(Theme.textSecondary)
                 Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
                     .font(Theme.display(56))
+                    .accessibilityLabel("\(seconds) seconds of rest left")
                     .monospacedDigit()
                     .contentTransition(.numericText(countsDown: true))
                     .animation(reduceMotion ? nil : .snappy, value: seconds)
@@ -420,7 +439,6 @@ private struct RestCountdown: View {
         .padding(14)
         .background(Theme.surfaceRaised.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Rest, \(seconds) seconds left")
         .accessibilityIdentifier("restCountdown")
     }
 }

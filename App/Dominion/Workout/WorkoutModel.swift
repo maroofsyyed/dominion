@@ -47,7 +47,8 @@ final class WorkoutModel {
     private(set) var progress: SessionProgress = .empty
     /// Whole seconds of rest left, while the rest timer runs.
     private(set) var restRemaining: Int?
-    var showsHUD = true
+    /// The latency HUD: on by default in debug builds on the phone, off in Release and in screenshots.
+    var showsHUD = false
     /// Record mode: the set follows a script ("next 3 reps: lean forward") and is saved as a labelled
     /// keypoint trace for the eval harness. Only switchable before a set starts.
     var isRecording = false
@@ -101,6 +102,8 @@ final class WorkoutModel {
         self.setupMonitor = SetupMonitor(spec: spec)
         self.script = CaptureScript.standard(for: spec)
         #if DEBUG
+        // Screenshots show the product; the latency HUD is one tap away on the phone.
+        self.showsHUD = !DemoMode.isActive
         self.pipeline = DemoMode.poseSource(for: spec) ?? CameraPipeline()
         #else
         self.pipeline = CameraPipeline()
