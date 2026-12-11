@@ -216,6 +216,8 @@ final class WorkoutModel {
         currentRecord = record
         let progress = SessionProgress.compare(record, history: AppData.history.records(for: spec.id), exercise: spec)
         self.progress = progress
+        // A personal best (more range, reps or hold than last session): success and the chime, twice.
+        if progress.headline != nil { Feedback.shared.play(.personalBest, soundOn: !isMuted) }
         saveRecord()
         // Show the deterministic summary instantly; replace it if the coach model answers in budget.
         review = SetReviewer.Review(text: finished.templateFeedback(), source: .template)
@@ -405,6 +407,12 @@ final class WorkoutModel {
             // The ease-off message and the review matter more than "Rest. 60 seconds."; the end of
             // rest matters most, because the person may be away from the screen.
             speech.say(line, interrupt: timer.isDone(at: elapsed))
+            // Haptics and sound map: 10 s left is a firm tap; the end of rest is a success and the chime.
+            if timer.isDone(at: elapsed) {
+                Feedback.shared.play(.restOver, soundOn: !isMuted)
+            } else if line == RestTimer.tenSecondLine {
+                Feedback.shared.play(.restTenLeft, soundOn: !isMuted)
+            }
         }
         rest = timer
         set(\.restRemaining, timer.remaining(at: elapsed))

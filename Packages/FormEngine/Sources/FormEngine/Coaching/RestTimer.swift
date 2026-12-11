@@ -3,6 +3,8 @@ import Foundation
 /// Rest between sets, spoken so the person never has to walk to the phone. Pure logic: the app
 /// calls `announcement(at:)` a few times a second and speaks whatever it returns.
 public struct RestTimer: Sendable, Equatable {
+    /// Said with 10 s of rest left; the app pairs it with a firm haptic tap.
+    public static let tenSecondLine = "10 seconds. Get set up."
     public var duration: Double
     private var said: Set<Int> = []
 
@@ -53,7 +55,7 @@ public struct RestTimer: Sendable, Equatable {
         }
         if left <= 10 {
             said.insert(30)   // never say "30 seconds" after "10 seconds"
-            return once(10, "10 seconds. Get set up.")
+            return once(10, Self.tenSecondLine)
         }
         if left <= 30, duration >= 45 { return once(30, "30 seconds.") }
         return nil
