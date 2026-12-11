@@ -19,6 +19,7 @@ final class SpokenLinesTests: XCTestCase {
         lines += flowLines.compactMap(\.spoken)
         let offending = lines.filter { VoiceCommand.parse($0) == .endSet }
         XCTAssertEqual(offending, [], "live lines that would end the set")
+        XCTAssertEqual(lines.filter { VoiceCommand.parse($0) == .showForm }, [], "lines that would open the ghost coach")
         // The target is locked while live, so script lines like "Next 3 reps" can't change it. Setup
         // lines are spoken while it can.
         let setupLines = Fixtures.library.exercises.map(\.setup)

@@ -17,6 +17,7 @@ import SwiftUI
 /// | `-demoWorkout squat` | Open that exercise, with synthetic poses instead of the camera |
 /// | `-demoScript clean\|faults\|lost\|hold` | Which motion plays |
 /// | `-demoStage setup\|live\|review\|rest\|history\|denied\|failed` | Go to and hold a state for a screenshot |
+/// | `-demoGhost intro` | Play the ghost coach's intro loop (demo mode skips it so other tests aren't covered) |
 /// | `-demoTarget 3` | Override the rep target, to reach the countdown and bonus reps quickly |
 enum DemoMode {
     enum Stage: String {
@@ -31,6 +32,8 @@ enum DemoMode {
     static var script: DemoScript { defaults.string(forKey: "demoScript").flatMap(DemoScript.init) ?? .clean }
     static var stage: Stage? { defaults.string(forKey: "demoStage").flatMap(Stage.init) }
     static var historyDays: Int { defaults.integer(forKey: "demoHistory") }
+    /// Demo mode skips the ghost intro unless asked, so UI tests can tap the setup card straight away.
+    static var ghostIntro: Bool { defaults.string(forKey: "demoGhost") == "intro" }
     static var target: Int? { defaults.object(forKey: "demoTarget") == nil ? nil : defaults.integer(forKey: "demoTarget") }
     private static var resetOnboarding: Bool { defaults.bool(forKey: "demoResetOnboarding") }
     private static var skipOnboarding: Bool { defaults.bool(forKey: "demoSkipOnboarding") }

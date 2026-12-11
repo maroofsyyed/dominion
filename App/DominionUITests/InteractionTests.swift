@@ -139,6 +139,39 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["reviewSheet"].waitForExistence(timeout: 5))
     }
 
+    // MARK: - Ghost coach
+
+    /// Before a set: the figure button plays the demo full screen; a tap skips it.
+    func testShowFormInSetupAndSkip() {
+        let app = launch(workout("squat", "clean", "setup"))
+        tap(app.buttons["showForm"], timeout: 20)
+        let intro = app.descendants(matching: .any)["ghostIntro"]
+        XCTAssertTrue(intro.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["ghostCoach"].exists, "the figure is drawn")
+        intro.tap()
+        XCTAssertTrue(waitForGone(intro))
+    }
+
+    /// During a set: the demo shows as an inset and closes by itself on the next rep; the set keeps going.
+    func testShowFormDuringSetClosesOnNextRep() {
+        let app = launch(workout("squat", "clean", "live"))
+        tap(app.buttons["showForm"], timeout: 20)
+        let inset = app.descendants(matching: .any)["ghostInset"]
+        XCTAssertTrue(inset.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["endSet"].exists, "the set is still running")
+        XCTAssertTrue(waitForGone(inset, timeout: 10), "closes on the next rep (one every 2.8 s in demo)")
+    }
+
+    /// The intro plays once per exercise: Next set doesn't replay it. (In the live demo the intro gives way
+    /// as soon as setup passes, so this checks the second set only.)
+    func testGhostIntroPlaysOnce() {
+        let app = launch(workout("squat", "clean", "live") + ["-demoGhost", "intro"])
+        tap(app.buttons["endSet"], timeout: 20)
+        tap(app.buttons["painGood"], timeout: 10)
+        tap(app.buttons["nextSet"])
+        XCTAssertFalse(app.descendants(matching: .any)["ghostIntro"].waitForExistence(timeout: 4), "no second intro")
+    }
+
     // MARK: - Review
 
     /// Good → rest runs, +15 s adds time, Next set goes back to setup.

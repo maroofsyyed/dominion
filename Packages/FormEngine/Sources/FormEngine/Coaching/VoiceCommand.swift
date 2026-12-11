@@ -5,6 +5,8 @@ import Foundation
 /// workout stage, so the app ignores commands that don't fit the moment.
 public enum VoiceCommand: String, Sendable, CaseIterable, Equatable {
     case endSet, nextSet, moreRest, repeatLast, mute, unmute
+    /// "Show me": the ghost coach demonstrates one clean rep.
+    case showForm
     /// Answers to "How did that feel?"
     case feltFine, feltDiscomfort, feltPain
 
@@ -21,6 +23,8 @@ public enum VoiceCommand: String, Sendable, CaseIterable, Equatable {
         ("what was that", .repeatLast), ("pardon", .repeatLast),
         ("quiet", .mute), ("be quiet", .mute), ("mute", .mute), ("stop talking", .mute),
         ("unmute", .unmute), ("talk to me", .unmute), ("speak up", .unmute),
+        ("show me", .showForm), ("show form", .showForm), ("show me the form", .showForm),
+        ("how do i do this", .showForm), ("how do i do it", .showForm), ("demonstrate", .showForm),
         ("good", .feltFine), ("felt good", .feltFine), ("fine", .feltFine), ("all good", .feltFine),
         ("great", .feltFine), ("no pain", .feltFine),
         ("not good", .feltDiscomfort), ("not great", .feltDiscomfort), ("not fine", .feltDiscomfort),
@@ -54,7 +58,7 @@ public enum VoiceCommand: String, Sendable, CaseIterable, Equatable {
 /// What a voice command does, decided from the workout's moment. Pure, so every command is tested in
 /// every stage (`VoiceCommandStageTests`); the app only carries out the answer.
 public enum VoiceAction: Sendable, Equatable {
-    case endSet, nextSet, addRest, repeatLast, mute, unmute
+    case endSet, nextSet, addRest, repeatLast, mute, unmute, showForm
     case checkIn(SafetyGuard.PainResponse)
 
     /// Where the workout is when a command arrives.
@@ -80,6 +84,8 @@ public enum VoiceAction: Sendable, Equatable {
         case (.repeatLast, _): return .repeatLast
         case (.mute, _): return .mute
         case (.unmute, _): return .unmute
+        // The ghost plays over the camera: in setup and during a set, not behind the review sheet.
+        case (.showForm, .setup), (.showForm, .live): return .showForm
         case (.feltFine, .reviewAwaitingCheckIn): return .checkIn(.fine)
         case (.feltDiscomfort, .reviewAwaitingCheckIn): return .checkIn(.discomfort)
         case (.feltPain, .reviewAwaitingCheckIn): return .checkIn(.pain)

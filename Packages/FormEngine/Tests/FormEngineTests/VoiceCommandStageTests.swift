@@ -17,6 +17,7 @@ final class VoiceCommandStageTests: XCTestCase {
         .feltFine: [.reviewAwaitingCheckIn: .checkIn(.fine)],
         .feltDiscomfort: [.reviewAwaitingCheckIn: .checkIn(.discomfort)],
         .feltPain: [.reviewAwaitingCheckIn: .checkIn(.pain)],
+        .showForm: [.setup: .showForm, .live: .showForm],
     ]
 
     func testEveryCommandInEveryMoment() {
