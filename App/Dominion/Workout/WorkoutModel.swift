@@ -152,7 +152,7 @@ final class WorkoutModel {
         pipeline.onOutput = { [weak self] output in
             // Coalesce: if the main thread is busy, keep only the newest frame but never drop events.
             guard inbox.put(output) else { return }
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated {
                     guard let output = inbox.take() else { return }
                     self?.handle(output)
@@ -298,7 +298,8 @@ final class WorkoutModel {
             isVoiceOn = false
             return
         }
-        Task {
+        Task { [weak self] in
+            guard let self else { return }
             switch await listener.prepare() {
             case let .unavailable(reason):
                 showVoiceNotice(reason)
