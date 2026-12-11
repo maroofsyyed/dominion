@@ -16,7 +16,7 @@ final class VoiceCommandListener {
     }
 
     var onCommand: ((VoiceCommand) -> Void)?
-    /// True while the coach is talking; heard words are discarded then.
+    /// True while the coach is talking (and just after); heard words are discarded then.
     var isCoachSpeaking: () -> Bool = { false }
     private(set) var isListening = false
 
@@ -54,7 +54,41 @@ final class VoiceCommandListener {
         engine.prepare()
         try engine.start()
         isListening = true
+        observeAudioChanges()
         beginTask()
+    }
+
+    /// A route change (headphones, AirPods) or an interruption (a call, Siri) stops the audio engine
+    /// without telling the recognizer. Restart it, so voice commands don't silently die mid-workout.
+    private var observers: [NSObjectProtocol] = []
+
+    private func observeAudioChanges() {
+        guard observers.isEmpty else { return }
+        let center = NotificationCenter.default
+        let restart: @Sendable (Notification) -> Void = { [weak self] note in
+            let ended = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
+                .flatMap(AVAudioSession.InterruptionType.init) != .began
+            Task { @MainActor in
+                guard ended else { return }
+                self?.restartEngine()
+            }
+        }
+        observers = [
+            center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil, using: restart),
+            center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil, using: restart),
+        ]
+    }
+
+    private func restartEngine() {
+        guard isListening, !engine.isRunning else { return }
+        let input = engine.inputNode
+        input.removeTap(onBus: 0)
+        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0),
+                         block: Self.tapBlock(for: self))
+        engine.prepare()
+        // After an interruption the session is inactive; the category already allows recording.
+        try? AVAudioSession.sharedInstance().setActive(true)
+        try? engine.start()
     }
 
     func stop() {
@@ -66,6 +100,8 @@ final class VoiceCommandListener {
         request = nil
         engine.stop()
         engine.inputNode.removeTap(onBus: 0)
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
     }
 
     // MARK: - Private

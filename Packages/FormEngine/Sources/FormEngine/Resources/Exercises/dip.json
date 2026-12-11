@@ -51,7 +51,7 @@
     {
       "id": "too-deep",
       "title": "Sinking too deep",
-      "cue": "Stop higher, at about ninety degrees at the elbow.",
+      "cue": "Not so deep. Elbows at about ninety degrees.",
       "severity": "critical",
       "metric": "elbow",
       "below": 65,

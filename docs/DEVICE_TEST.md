@@ -140,6 +140,8 @@ Turn on the mic button (top right). Allow the microphone and speech recognition.
 | "Say that again" | any time | The last cue or review is repeated |
 | "Be quiet" then "Talk to me" | any time | Voice off, then "I'm back." |
 | Play music, train normally | a full set | No command fires from the music or from the coach's own voice |
+| Dip with voice on, go too deep | a set | "Not so deep…" is spoken and the set keeps going (the old cue said "Stop…", which could end the set) |
+| Plug in or unplug headphones mid-set, then say "Done" | a set | The command still works (the listener restarts after a route change) |
 
 If the button shows a note instead ("needs on-device speech recognition"), write down the iPhone model.
 
