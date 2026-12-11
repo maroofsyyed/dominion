@@ -34,7 +34,7 @@ Status: ✅ in code and tested · 🟡 partly in code · ⏳ planned (PR from [R
 | One cue per rep at most | ✅ | `CuePolicy` per-rep rule, test `testAtMostOneCorrectionPerRep` |
 | Short spoken summary after each set | ✅ | `SetReviewer` + `SpeechCoach`; sets end by themselves ("Set done.") after a finished hold or 8 s without a rep, so nobody walks to the phone |
 | Whole body always visible to the person and the coach | ✅ | Aspect-fit preview and overlay (`CameraPreview`, `OverlayGeometry`) |
-| Progression advice across sessions | ⏳ | PR 7 (history) and Phase 2 programs |
+| Progression advice across sessions | 🟡 | `History/SetRecord`, `HistoryStore` (Documents/History, numbers only), `SessionProgress` compares each set with the last session (range, reps, clean rate, hold); shown on the review sheet and passed to the coach as PROGRESS facts it may phrase but not invent (test `testPromptCarriesProgressFacts`). Trend charts and programs: PR 7 / Phase 2 |
 | Camera setup check before every set ("I can't see your feet") | ✅ | `Setup/SetupCheck.swift`, `SetupMonitor`; app `setup` stage with spoken fixes before every set |
 | Prescribed camera angle per exercise, checked | ✅ | `cameraView` in every spec, `SetupCheck.detectView`, test `testWrongCameraAngle` |
 | Coverage of non-standing positions | ✅ | Lying/supine/prone specs: plank, glute bridge, hollow hold, cobra, bridge pose, boat |
@@ -49,9 +49,10 @@ Status: ✅ in code and tested · 🟡 partly in code · ⏳ planned (PR from [R
 | Test every exercise spec against labelled reps | ✅ | `Eval/FormEval.swift`, `Eval/EvalSuite.swift` (per-exercise precision/recall and rep-count accuracy across recordings), `swift run dominion-eval <folder> --precision P --recall R --require squat,push-up` exits non-zero below target, when nothing was scored, or when a required exercise has no recordings. Exercises without recordings are not yet tested: that is the PR 5/6 data work |
 | First step: record 200 reps of squats and push-ups, label, measure | 🟡 | Record mode in the app (`CaptureScript`, `TraceRecorder`, `CameraPipeline.resetEngine(recording:)`): the app speaks a script, so recordings arrive labelled when the engine's rep count matches the script (and holds run the full script); otherwise they're saved unlabelled and scored as rep-count misses; traces land in Files → Dominion → Traces. Recording the 200 reps is on maroof (CHECKLIST.md) |
 | 2D camera limits: prescribe angle, setup check, "can't judge from here" | ✅ | `SetupCheck`, tracking gate; 3D pose evaluation noted in ARCHITECTURE |
-| Pre-workout screening questions | ✅ / ⏳ | `SafetyGuard.screeningQuestions`, `screen(_:)`; onboarding UI in PR 4 |
+| Pre-workout screening questions | ✅ | `SafetyGuard.screeningQuestions`, `ScreeningRecord`; `App/Dominion/UI/OnboardingView.swift` asks on first launch, the app is gated until answered, and a yes needs the advice acknowledged; answers editable from the exercise list, stored on the phone only |
 | Pain check-ins that stop the session | ✅ | `SafetyGuard.checkIn`; review sheet asks (and says) "How did that feel?" after every set and blocks "Next set" on pain; the review voice never talks over the answer |
 | No injury or disease language; physio only via B2B with clinicians | ✅ | CLAUDE.md rule, `CoachPrompt.instructions`, README scope |
+| Rest between sets, spoken and hands-free, adapted to the set | ✅ | `Coaching/RestTimer.swift` (60 s reps / 45 s holds, +30 s when reps slowed or discomfort reported); app starts the next set by itself |
 | Heat and battery: LLM only between sets, capped tokens, 30 fps | ✅ | 30 fps capture; Vision paused on the review sheet (`CameraPipeline.setDetecting`); one short LLM call per set |
 | Older phones: cloud model for text only (angles up, never video) | ⏳ | Phase 2 fallback |
 | Liability: clear terms, insurance | ⏳ | Before TestFlight beta (business task, CHECKLIST.md) |

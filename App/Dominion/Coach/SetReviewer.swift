@@ -34,13 +34,15 @@ final class SetReviewer {
         return false
     }
 
-    func review(_ summary: SetSummary, exercise: ExerciseSpec, setNumber: Int, previous: SetSummary?) async -> Review {
+    func review(_ summary: SetSummary, exercise: ExerciseSpec, setNumber: Int, previous: SetSummary?,
+                progress: SessionProgress = .empty) async -> Review {
         let template = Review(text: summary.templateFeedback(), source: .template)
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *), let session = prepared as? LanguageModelSession {
             prepared = nil
             defer { prepareSession() }
-            let prompt = CoachPrompt.setReview(summary, exercise: exercise, setNumber: setNumber, previous: previous)
+            let prompt = CoachPrompt.setReview(summary, exercise: exercise, setNumber: setNumber, previous: previous,
+                                               progress: progress)
             let budget = self.budget
             let text: String? = await withTaskGroup(of: String?.self) { group in
                 // Two short sentences fit well under 80 tokens; the cap bounds latency and heat.

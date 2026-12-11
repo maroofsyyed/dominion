@@ -5,6 +5,8 @@ struct ExercisePickerView: View {
     let library: ExerciseLibrary
     @State private var category: ExerciseCategory = .calisthenics
     @State private var selected: ExerciseSpec?
+    @State private var latest: [String: SetRecord] = [:]
+    @State private var editingAnswers = false
 
     var body: some View {
         NavigationStack {
@@ -19,7 +21,7 @@ struct ExercisePickerView: View {
 
                     LazyVStack(spacing: 12) {
                         ForEach(library.exercises(in: category)) { spec in
-                            Button { selected = spec } label: { ExerciseRow(spec: spec) }
+                            Button { selected = spec } label: { ExerciseRow(spec: spec, last: latest[spec.id]) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -27,16 +29,41 @@ struct ExercisePickerView: View {
                 .padding(Theme.padding)
             }
             .background(Theme.background)
-            .fullScreenCover(item: $selected) { spec in
+            .fullScreenCover(item: $selected, onDismiss: loadHistory) { spec in
                 WorkoutView(spec: spec)
             }
+            .sheet(isPresented: $editingAnswers) {
+                OnboardingView(startAtQuestions: true) { record in
+                    AppData.screening = record
+                    editingAnswers = false
+                }
+            }
+            .task { loadHistory() }
         }
+    }
+
+    /// One small file read per exercise, off the per-frame path, when the list appears.
+    private func loadHistory() {
+        var out: [String: SetRecord] = [:]
+        for spec in library.exercises {
+            if let record = AppData.history.latest(for: spec.id) { out[spec.id] = record }
+        }
+        latest = out
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Dominion")
-                .font(Theme.display(40))
+            HStack {
+                Text("Dominion")
+                    .font(Theme.display(40))
+                Spacer()
+                Button { editingAnswers = true } label: {
+                    Image(systemName: "heart.text.square")
+                        .font(.title3)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Update your health answers")
+            }
             Text("Pick a move. Prop your phone up, step back, and I'll coach your form.")
                 .font(Theme.body)
                 .foregroundStyle(Theme.textSecondary)
@@ -47,6 +74,7 @@ struct ExercisePickerView: View {
 
 private struct ExerciseRow: View {
     let spec: ExerciseSpec
+    let last: SetRecord?
 
     var body: some View {
         HStack(spacing: 14) {
@@ -58,6 +86,9 @@ private struct ExerciseRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(spec.name).font(Theme.body.weight(.semibold))
                 Text(detail).font(Theme.caption).foregroundStyle(Theme.textSecondary)
+                if let last {
+                    Text(lastLine(last)).font(Theme.caption).foregroundStyle(Theme.accent)
+                }
             }
             Spacer()
             Image(systemName: "chevron.right").foregroundStyle(Theme.textSecondary)
@@ -65,6 +96,12 @@ private struct ExerciseRow: View {
         .padding(12)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.corner))
         .contentShape(Rectangle())
+    }
+
+    private func lastLine(_ record: SetRecord) -> String {
+        let when = RelativeDateTimeFormatter().localizedString(for: record.date, relativeTo: Date())
+        let what = spec.mode == .reps ? "\(record.reps) reps" : "\(Int(record.holdSeconds.rounded())) s hold"
+        return "Last: \(what), \(when)"
     }
 
     private var detail: String {

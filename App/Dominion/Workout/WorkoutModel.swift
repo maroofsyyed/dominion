@@ -40,6 +40,10 @@ final class WorkoutModel {
     private(set) var setNumber = 1
     private(set) var review: SetReviewer.Review?
     private(set) var painAction: SafetyGuard.PainAction?
+    /// Change since the last session, for the review sheet ("More range than last time").
+    private(set) var progress: SessionProgress = .empty
+    /// Whole seconds of rest left, while the rest timer runs.
+    private(set) var restRemaining: Int?
     var showsHUD = true
     /// Record mode: the set follows a script ("next 3 reps: lean forward") and is saved as a labelled
     /// keypoint trace for the eval harness. Only switchable before a set starts.
@@ -69,6 +73,11 @@ final class WorkoutModel {
     @ObservationIgnored private var scriptBlock: Int?
     @ObservationIgnored private var holdStartedAt: TimeInterval?
     @ObservationIgnored private var recordingThisSet = false
+    /// This set's history entry; saved at the end of the set and again with the pain answer.
+    @ObservationIgnored private var currentRecord: SetRecord?
+    @ObservationIgnored private var rest: RestTimer?
+    @ObservationIgnored private var restStartedAt: TimeInterval = 0
+    @ObservationIgnored private var restTask: Task<Void, Never>?
 
     /// Reps exercises end automatically after this long without a new rep.
     static let autoEndAfter: TimeInterval = 8
@@ -117,6 +126,7 @@ final class WorkoutModel {
 
     func stop() {
         reviewTask?.cancel()
+        restTask?.cancel()
         cueHideTask?.cancel()
         pipeline.stop()
         speech.stop()
@@ -139,13 +149,19 @@ final class WorkoutModel {
             }
         }
         pipeline.setDetecting(false)
+        // History: compare with the last session, then save. A few small file operations, at set end only.
+        let record = SetRecord(summary: finished, exercise: spec, setNumber: number)
+        currentRecord = record
+        let progress = SessionProgress.compare(record, history: AppData.history.records(for: spec.id), exercise: spec)
+        self.progress = progress
+        saveRecord()
         // Show the deterministic summary instantly; replace it if the coach model answers in budget.
         review = SetReviewer.Review(text: finished.templateFeedback(), source: .template)
         reviewTask?.cancel()
         reviewTask = Task { [weak self] in
             guard let self else { return }
             let result = await self.reviewer.review(finished, exercise: self.spec, setNumber: number,
-                                                    previous: self.previousSummary)
+                                                    previous: self.previousSummary, progress: progress)
             guard !Task.isCancelled, self.stage == .review, self.setNumber == number else { return }
             self.review = result
             // Never talk over a pain answer.
@@ -158,9 +174,62 @@ final class WorkoutModel {
     func checkIn(_ response: SafetyGuard.PainResponse) {
         let action = SafetyGuard.checkIn(response, exercise: spec)
         painAction = action
+        currentRecord?.pain = response
+        saveRecord()
         switch action {
         case .carryOn: break
         case let .easeOff(message), let .stop(message): speech.say(message, interrupt: true)
+        }
+        if case .stop = action { return }
+        startRest(RestTimer.suggested(for: summary, pain: response))
+    }
+
+    /// Adds (or removes) rest time from the review sheet.
+    func addRest(_ seconds: Double) {
+        guard rest != nil else { return }
+        rest?.add(seconds, at: CACurrentMediaTime() - restStartedAt)
+        tickRest()
+    }
+
+    private func startRest(_ seconds: Double) {
+        restTask?.cancel()
+        rest = RestTimer(duration: seconds)
+        restStartedAt = CACurrentMediaTime()
+        tickRest()
+        restTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled, let self else { return }
+                if self.tickRest() { return }
+            }
+        }
+    }
+
+    /// Speaks due lines and updates the countdown. Returns true when rest is over and the next set began.
+    @discardableResult
+    private func tickRest() -> Bool {
+        guard var timer = rest, stage == .review else { return true }
+        let elapsed = CACurrentMediaTime() - restStartedAt
+        if let line = timer.announcement(at: elapsed) {
+            // The ease-off message and the review matter more than "Rest. 60 seconds."; the end of
+            // rest matters most, because the person may be away from the screen.
+            speech.say(line, interrupt: timer.isDone(at: elapsed))
+        }
+        rest = timer
+        set(\.restRemaining, timer.remaining(at: elapsed))
+        if timer.isDone(at: elapsed) {
+            nextSet()
+            return true
+        }
+        return false
+    }
+
+    private func saveRecord() {
+        guard let record = currentRecord else { return }
+        do {
+            try AppData.history.save(record)
+        } catch {
+            // History is a convenience; a failed write must never interrupt a workout.
         }
     }
 
@@ -172,6 +241,11 @@ final class WorkoutModel {
     func nextSet() {
         guard canContinue else { return }
         reviewTask?.cancel()
+        restTask?.cancel()
+        rest = nil
+        restRemaining = nil
+        currentRecord = nil
+        progress = .empty
         previousSummary = summary
         setNumber += 1
         summary = SetSummary(exercise: spec)

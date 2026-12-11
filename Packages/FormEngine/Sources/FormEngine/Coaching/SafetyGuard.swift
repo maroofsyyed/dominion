@@ -62,3 +62,27 @@ public enum SafetyGuard {
         }
     }
 }
+
+/// The person's screening answers, stored on the device. Kept so the app asks only once and can
+/// show what was answered; never sent anywhere.
+public struct ScreeningRecord: Codable, Sendable, Equatable {
+    public var answers: [String: Bool]
+    public var date: Date
+    /// True when the person saw the "check with a professional" advice and chose to continue.
+    public var acknowledgedAdvice: Bool
+
+    public init(answers: [String: Bool], date: Date = Date(), acknowledgedAdvice: Bool = false) {
+        self.answers = answers
+        self.date = date
+        self.acknowledgedAdvice = acknowledgedAdvice
+    }
+
+    public var outcome: SafetyGuard.ScreeningOutcome { SafetyGuard.screen(answers) }
+
+    /// Every question answered, and advice acknowledged if any answer was yes.
+    public var isComplete: Bool {
+        guard SafetyGuard.screeningQuestions.allSatisfy({ answers[$0.id] != nil }) else { return false }
+        if case .checkWithProfessional = outcome { return acknowledgedAdvice }
+        return true
+    }
+}

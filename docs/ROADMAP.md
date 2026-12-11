@@ -9,10 +9,10 @@ Each item is one reviewable PR. Owners: Claude Code builds, maroof reviews and t
 | 1 | Foundation: repo reset, docs, FormEngine package, 28 draft specs, tests | `swift test` passes on Mac |
 | 2 | Research audit: setup and camera-angle check, one cue per rep, screening and pain check-in, eval harness, fatigue facts, traceability doc, Claude Code skills | `swift test` passes |
 | 3 | iPhone app: XcodeGen project, camera pipeline, Vision adapter, skeleton overlay with faulty-segment colour, latency HUD, setup check UI, speech cues, pain check-in, on-device coach review | Squat and plank sets coached end to end; HUD p95 inside budget |
-| 4 | Onboarding with screening, rest timer, workout plans, history hooks | Screening stored; rest timer spoken |
+| 4 | Onboarding with screening, rest timer, history and progress vs last session (workout plans move to Phase 2 programs) | Screening stored; rest timer spoken; "vs last time" shown after a set |
 | 5 | Recording + eval harness: scripted record mode (labels come from the script), PoseTrace capture to Files, `dominion-eval` CLI with per-exercise precision/recall and rep-count accuracy | First 200 labelled reps scored |
 | 6 | Spec tuning round 1: squat, push-up, lunge, plank, glute bridge to `validated` | Targets met on labelled data |
-| 7 | History: sessions, ROM and tempo trends (SwiftData) | Progress visible across a week |
+| 7 | History screen: ROM and tempo trend charts over the stored sets (JSON store from PR 4, not SwiftData: same code on Linux CI and Android) | Progress visible across a week |
 | 8 | Design pass: onboarding, workout flow, typography, motion, accessibility | Design review sign-off |
 
 ## Phase 2

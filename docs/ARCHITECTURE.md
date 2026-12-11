@@ -89,10 +89,10 @@ What we take from each product in the research, and where it lands:
 | --- | --- | --- | --- |
 | Kemtai | On-device tracking, no video upload; huge library from per-exercise rules | Same privacy model; JSON specs plus an offline VLM pipeline that drafts new specs | MVP / Phase 2 |
 | Kaia Motion Coach | Real-time audio-visual correction validated against physiotherapists | Pre-written live cues; eval harness that scores every spec against labelled reps before it ships | MVP |
-| Hinge Health TrueMotion | Phone-camera range-of-motion measurement | Every rep logs its extreme angle (depth, ROM), charted across sessions | MVP |
+| Hinge Health TrueMotion | Phone-camera range-of-motion measurement | Every rep logs its extreme angle; each set's best range is saved and compared with the last session ("More range than last time: 92° vs 101°"); charts in PR 7 | MVP |
 | Sword Health Phoenix | Conversational AI coach | On-device model that explains, adapts across sets, and answers questions | MVP (between sets), voice Q&A Phase 2 |
 | Zenia | Yoga skeleton overlay that shows which body part is off | Overlay colours the faulty segment, not just text | MVP |
-| Tempo | Rep and tempo tracking feeding progressive programs | Tempo per rep; progression engine that adjusts sets and variations | Phase 2 |
+| Tempo | Rep and tempo tracking feeding progressive programs | Tempo per rep; rest adapts to the set (longer when reps slowed); progression engine that adjusts sets and variations | MVP (rest) / Phase 2 |
 | QuickPose | "Limb not visible" feedback and modular feature API | Camera setup check before every set; tracking-lost events | MVP |
 | FormCoach (research) | Model critique against a reference | Opt-in post-workout deep review, keypoints only | Phase 2 |
 | Gemini Live builds | Natural real-time voice conversation | Hands-free voice commands ("next set", "how many left") | Phase 2 |
