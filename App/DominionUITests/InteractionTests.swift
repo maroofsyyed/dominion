@@ -162,6 +162,15 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(waitForGone(inset, timeout: 10), "closes on the next rep (one every 2.8 s in demo)")
     }
 
+    /// Holds have no reps: the inset closes by itself after one pass of the clean rep.
+    func testShowFormDuringHoldClosesAfterOnePass() {
+        let app = launch(workout("plank", "clean", "live"))
+        tap(app.buttons["showForm"], timeout: 20)
+        let inset = app.descendants(matching: .any)["ghostInset"]
+        XCTAssertTrue(inset.waitForExistence(timeout: 3))
+        XCTAssertTrue(waitForGone(inset, timeout: 12), "closes after one pass (about 5 s)")
+    }
+
     /// The intro plays once per exercise: Next set doesn't replay it. (In the live demo the intro gives way
     /// as soon as setup passes, so this checks the second set only.)
     func testGhostIntroPlaysOnce() {

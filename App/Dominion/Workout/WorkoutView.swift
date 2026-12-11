@@ -123,7 +123,8 @@ struct WorkoutView: View {
             case .inset:
                 // 60 % of the width, top centre: the camera and the counter stay visible; closes on the next rep.
                 GeometryReader { geo in
-                    GhostCoachView(reference: ghost, spec: model.spec)
+                    // One pass of the clean rep, or until the next rep (holds have none), then it closes.
+                    GhostCoachView(reference: ghost, spec: model.spec, onFinish: model.hideGhost)
                         .frame(width: geo.size.width * 0.6, height: geo.size.width * 0.6 * 1.2)
                         .background(Theme.ghostBackdrop, in: RoundedRectangle(cornerRadius: Theme.corner))
                         .overlay(RoundedRectangle(cornerRadius: Theme.corner).stroke(Theme.accent.opacity(0.5), lineWidth: 1))

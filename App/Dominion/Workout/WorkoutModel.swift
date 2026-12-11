@@ -191,6 +191,7 @@ final class WorkoutModel {
 
     func endSet() {
         guard stage == .live else { return }
+        ghostShowing = nil   // the demo never follows a set into the review
         _ = flow?.finish()
         if spec.mode == .hold { summary.recordHoldInProgress(seconds: exactHoldSeconds) }
         let finished = summary
@@ -465,6 +466,7 @@ final class WorkoutModel {
         pipeline.setDetecting(true)
         let now = CACurrentMediaTime()
         if announce, speech.say(spec.setup) { lastSetupSpeech = (spec.setup, now) }
+        ghostShowing = nil
         // The first set of an exercise opens with one clean rep from the ghost coach.
         if !ghostIntroPlayed, ghost != nil, ghostIntroAllowed {
             ghostIntroPlayed = true
@@ -723,10 +725,12 @@ final class WorkoutModel {
 
     private func runSetupCheck(_ now: TimeInterval) {
         let (check, stable) = setupMonitor.update(frame, at: now)
-        if stable {
+        // The intro plays to the end (or a tap) before the set starts, even if they're already in place.
+        if stable, ghostShowing != .fullScreen {
             enterLive(now)
             return
         }
+        if stable { return }
         guard let text = check.instruction else {
             set(\.setupInstruction, nil)
             pendingInstruction = nil
