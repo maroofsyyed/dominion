@@ -11,6 +11,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="${1:-}"
 if [[ -z "$APP" ]]; then
   BUILD="$ROOT/build/release-check"
+  mkdir -p "$ROOT/build"
   XCODEGEN="$(command -v xcodegen || echo "$HOME/.local/xcodegen/bin/xcodegen")"
   (cd "$ROOT/App" && "$XCODEGEN" generate --quiet)
   xcodebuild -project "$ROOT/App/Dominion.xcodeproj" -scheme Dominion -configuration Release \
