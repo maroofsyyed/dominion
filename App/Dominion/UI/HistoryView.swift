@@ -170,6 +170,10 @@ struct HistoryView: View {
                     set: { newValue in
                         selectedDay = newValue.flatMap { d in points.min { abs($0.day.timeIntervalSince(d)) < abs($1.day.timeIntervalSince(d)) }?.day }
                     }))
+                // A tap selects a session as well as a drag (the default needs a drag).
+                .chartGesture { proxy in
+                    DragGesture(minimumDistance: 0).onChanged { proxy.selectXValue(at: $0.location.x) }
+                }
                 .chartXAxis { AxisMarks(values: .stride(by: .day, count: tickStride)) { _ in AxisValueLabel(format: .dateTime.day().month(.abbreviated)) } }
                 .frame(height: 180)
                 .accessibilityIdentifier(id)

@@ -3,12 +3,16 @@
 Live log of the overnight run. Newest status first in each section. If this file stops mid-way,
 the last "Now" line says exactly where work stopped.
 
-**Now (00:35, 12 Dec):** PREVIEW build of the set flow requested. Phone shows *unavailable* (not plugged in or locked): preview build prepared, installs as soon as it connects. Then the release gate continues.
+**Now (01:35, 12 Dec):** PREVIEW installed on the iPhone (31b6e0c + chart-tap change). Back to the release gate.
 
 ## PREVIEW build — preview, not fully gated
 Requested at 00:30 so you can feel the set flow tonight. **This is a preview, not fully gated.** The final
 gated build replaces it before morning.
 
+- **Installed 01:30 on Maroof's iPhone 12** from 31b6e0c (+ the uncommitted history chart-tap change),
+  Release build signed with team PW25TQ7TK4 via `scripts/run-on-device.sh`. Console attached for 25 s from
+  launch: no errors, warnings or crashes printed. (The app doesn't log navigation, so "reached the exercise
+  list" is confirmed by the clean console, not by sight.)
 - What it is: `claude/test-coverage` at the time of install = main (PR 11) + set flow (PR 14, not yet
   merged: its macOS CI job twice got no GitHub runner and was cancelled) + coverage work + fixes from
   the code review and CodeAnt (below). You asked for "main, plus the set flow if merged"; main alone has
@@ -56,6 +60,24 @@ gated build replaces it before morning.
 - Behaviour fix found while testing: saying "next set" on the review skipped the pain check-in. The
   voice rules now live in FormEngine (`VoiceAction.resolve`) and "next set" waits for the answer.
 - Design fixes: latency HUD on the scrim, Theme colours, no clipping.
+
+## Release gate item 3: code review (high), b7ed7bc..HEAD
+Six findings, all real, all fixed in 31b6e0c with tests where the engine owns the logic:
+1. "aim for twenty five reps" set 20 then 5 (partial transcripts) → prefix-anchored numbers wait for the number to end.
+2. Coach prompt TARGET used Progression's target after −/+ → uses the set's target.
+3. First rep's frame paid for synthesising sounds → prepared when the workout opens.
+4. Record mode could end early on the bonus window → recording sets run without SetFlow.
+5. Targets over 50 diverged between counter, flow and history → one clamped target.
+6. **Demo/UI-test launches overwrote the real screening answers** (a debug build on the phone could skip the
+   safety advice) → demo mode has its own key.
+CodeAnt on PR 14 (6 threads) also fixed: faulty rep past target showed "3 of 2"; "one hundred" read as 1;
+late speech results after a restart; `-demoTarget` alone not activating demo; **"Target hit" could cut off a
+critical cue**; >50 target (same as 5).
+
+## Decision: one PR for step 1 and its tests
+GitHub's macOS runners queued PR 14's job for 15 min and cancelled it twice. Each CI attempt costs up to
+40 min, so `claude/set-flow` is fast-forwarded (no force-push) to include the coverage work and the review
+fixes: PR 14 = set flow + every-button tests + matrix + fixes, gated by one CI run.
 
 ## Open issues
 - The UI test runner sometimes aborts before any test runs (XCTest stall handler under memory pressure,
