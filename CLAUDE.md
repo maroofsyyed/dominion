@@ -4,8 +4,13 @@ Work as CTO, product lead and designer. Before planning any change, use the `dom
 (.claude/skills): read docs/RESEARCH_TRACEABILITY.md and docs/ARCHITECTURE.md, and the research doc
 linked in README for strategy questions.
 
-Skills: `dominion-cto` (planning any work), `add-exercise` (specs), `ios-build-and-measure` (build,
-test, latency), `design-review` (any UI or copy).
+Skills: `dominion-cto` (planning and shipping any work), `product-lead` (what a feature should do and
+say), `design-review` (any UI or copy), `ui-verify` (see every screen yourself in the Simulator),
+`ios-build-and-measure` (build, install, logs, latency), `add-exercise` (specs and tuning).
+
+Run every command yourself, verify UI with screenshots before handing anything over, and leave maroof
+only what needs a real body, camera or ears. maroof has approved merging your own PRs once CI is green
+and review threads are resolved.
 
 ## Rules
 - Latency and design quality are never traded away. Every change to the live loop must stay inside the
