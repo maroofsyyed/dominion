@@ -1,4 +1,6 @@
 import AVFoundation
+import FormEngine
+import QuartzCore
 
 /// Speaks cues. Safety cues interrupt whatever is playing; others never stack up.
 /// Music is ducked only while Dominion is speaking: the audio session is activated per utterance
@@ -46,6 +48,7 @@ final class SpeechCoach: NSObject {
         }
         isPrewarming = false
         activateSession()
+        echo.coachStarted(text, at: CACurrentMediaTime())
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 1.05
@@ -55,6 +58,15 @@ final class SpeechCoach: NSObject {
     }
 
     var isSpeaking: Bool { synthesizer.isSpeaking }
+
+    /// What the coach said recently, so voice commands can tell its echo from the person.
+    private var echo = EchoGuard()
+
+    /// True when words heard by the microphone are the coach's own line coming back (`EchoGuard`):
+    /// dropped only if they match what was just said, or arrive within a 0.15 s tail.
+    func isEcho(_ heard: String) -> Bool {
+        echo.shouldIgnore(heard, at: CACurrentMediaTime())
+    }
 
     /// While voice commands are on, the session records too and stays active between lines
     /// (deactivating it would stop the microphone). Music mixes in without ducking meanwhile.
@@ -86,6 +98,9 @@ final class SpeechCoach: NSObject {
     }
 
     fileprivate func finished() {
+        // An interrupted line's cancel arrives after the next line started: only a quiet
+        // synthesizer means the coach has stopped talking.
+        if !synthesizer.isSpeaking { echo.coachFinished(at: CACurrentMediaTime()) }
         isPrewarming = false
         releaseSession()
     }

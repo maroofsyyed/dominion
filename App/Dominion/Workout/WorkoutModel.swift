@@ -243,8 +243,14 @@ final class WorkoutModel {
             case .ready:
                 do {
                     try speech.setListening(true)
-                    listener.isCoachSpeaking = { [weak self] in self?.speech.isSpeaking ?? false }
+                    listener.isEcho = { [weak self] heard in self?.speech.isEcho(heard) ?? false }
                     listener.onCommand = { [weak self] in self?.handle($0) }
+                    listener.onStopped = { [weak self] reason in
+                        guard let self else { return }
+                        try? self.speech.setListening(false)
+                        self.isVoiceOn = false
+                        self.showVoiceNotice(reason)
+                    }
                     try listener.start()
                     isVoiceOn = true
                     speech.say("Listening. Say done, next set, or more time.")
