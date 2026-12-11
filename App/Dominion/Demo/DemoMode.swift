@@ -25,6 +25,8 @@ enum DemoMode {
         case setup, live, review, rest, history
         /// The camera states a Simulator can't produce: permission denied, camera failed to start.
         case denied, failed
+        /// The guided session's "Up next" screen, and the first-session reveal (use with -demoTrainedToday).
+        case upnext, reveal
     }
 
     private static var defaults: UserDefaults { .standard }

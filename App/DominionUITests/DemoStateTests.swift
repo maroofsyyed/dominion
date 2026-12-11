@@ -49,6 +49,21 @@ final class DemoStateTests: XCTestCase {
         try audit("today-history", app)
     }
 
+    func testUpNext() throws {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "0", "-demoStage", "upnext"])
+        XCTAssertTrue(app.descendants(matching: .any)["upNext"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["upNextRest"].exists, "rest counts down before the next exercise")
+        try audit("up-next", app)
+    }
+
+    func testReveal() throws {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "14", "-demoTrainedToday", "YES",
+                          "-demoStage", "reveal"])
+        XCTAssertTrue(app.staticTexts["Your baseline is set."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["revealFocus"].exists)
+        try audit("reveal", app)
+    }
+
     func testTodayDone() throws {
         try check("today-done", ["-demoSkipOnboarding", "YES", "-demoHistory", "14", "-demoTrainedToday", "YES"],
                   waitFor: "doneToday", timeout: 10)

@@ -8,6 +8,13 @@ struct TodayView: View {
     /// After "Delete all my data" in Settings: back to day one.
     var onReset: () -> Void = {}
     @State private var showingSettings = false
+    /// The guided session: Start runs today's exercises in order with rest between them.
+    @State private var sessionActive = false
+    @State private var startedWithHistory = true
+    @State private var upNext: ExerciseSpec?
+    @State private var reveal: SessionReveal?
+    /// The exercise that was last open (the cover's onDismiss runs after `running` is cleared).
+    @State private var lastRun: String?
     @State private var todays: [SessionPlan] = []
     @State private var doneToday: Set<String> = []
     @State private var streak = 0
@@ -48,9 +55,16 @@ struct TodayView: View {
         // A container: its own element, so the controls inside keep their own identifiers.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("todayView")
-        .fullScreenCover(item: $running, onDismiss: load) { spec in
+        .fullScreenCover(item: $running, onDismiss: workoutClosed) { spec in
             WorkoutView(spec: spec, plan: plan(for: spec))
         }
+        .fullScreenCover(item: $upNext) { spec in
+            UpNextView(spec: spec, plan: plan(for: spec), ghost: GhostReference.bundled(spec.id),
+                       onStart: { upNext = nil; DispatchQueue.main.async { running = spec } },
+                       onStop: { upNext = nil; sessionActive = false })
+        }
+        .sheet(item: $reveal) { RevealView(reveal: $0) }
+        .onChange(of: running?.id) { _, id in if let id { lastRun = id } }
         .sheet(isPresented: $showingAll, onDismiss: load) { ExercisePickerView(library: library) }
         .sheet(item: $historySpec) { HistoryView(spec: $0) }
         .sheet(isPresented: $showingSettings, onDismiss: load) { SettingsView(onDeletedAll: onReset) }
@@ -117,7 +131,11 @@ struct TodayView: View {
                 }
             }
             if let next, let spec = library[next.exerciseID] {
-                Button { running = spec } label: {
+                Button {
+                    sessionActive = true
+                    startedWithHistory = hasHistory && !isFirstSessionDay
+                    running = spec
+                } label: {
                     Text("Start \(spec.name.lowercased())")
                         .font(Theme.title)
                         .foregroundStyle(Theme.onAccent)
@@ -134,6 +152,38 @@ struct TodayView: View {
         }
         .padding(20)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.corner))
+    }
+
+    // MARK: - Guided session
+
+    /// True when every set so far is from today: today is the first session.
+    private var isFirstSessionDay: Bool {
+        let all = library.exercises.flatMap { AppData.history.records(for: $0.id) }
+        return !all.isEmpty && all.allSatisfy { Calendar.current.isDateInToday($0.date) }
+    }
+
+    /// After a workout closes: on to the next exercise (with rest), or the reveal after the first session.
+    private func workoutClosed() {
+        let finished = lastRun
+        load()
+        guard sessionActive else { return }
+        // Closed before doing a set: the session stops here.
+        guard let finished, doneToday.contains(finished) else {
+            sessionActive = false
+            return
+        }
+        if let next, let spec = library[next.exerciseID] {
+            upNext = spec
+        } else {
+            sessionActive = false
+            if !startedWithHistory { showReveal() }
+        }
+    }
+
+    private func showReveal() {
+        let today = library.exercises.flatMap { AppData.history.records(for: $0.id) }
+            .filter { Calendar.current.isDateInToday($0.date) }
+        reveal = SessionReveal.make(from: today, library: library)
     }
 
     // MARK: - Data (small file reads when Today appears, never per frame)
@@ -172,6 +222,11 @@ struct TodayView: View {
         guard DemoMode.isActive else { return }
         if DemoMode.stage == .history {
             historySpec = library[DemoMode.workoutID ?? "squat"]
+        } else if DemoMode.stage == .upnext {
+            sessionActive = true
+            upNext = library[todays.dropFirst().first?.exerciseID ?? "push-up"]
+        } else if DemoMode.stage == .reveal {
+            showReveal()
         } else if let id = DemoMode.workoutID, let spec = library[id] {
             running = spec
         }

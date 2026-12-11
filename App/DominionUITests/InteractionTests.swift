@@ -253,6 +253,27 @@ final class InteractionTests: XCTestCase {
         XCTAssertFalse(app.buttons["deleteErrorOK"].exists, "deleting succeeded")
     }
 
+    // MARK: - Guided session
+
+    /// Up next: "Stop for today" returns to Today; "Start now" opens the next exercise.
+    func testUpNextStopAndStart() {
+        var app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "0", "-demoStage", "upnext"])
+        tap(app.buttons["upNextStop"], timeout: 10)
+        XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
+        app.terminate()
+        app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "0", "-demoStage", "upnext"])
+        tap(app.buttons["upNextStart"], timeout: 10)
+        XCTAssertTrue(app.buttons["closeWorkout"].waitForExistence(timeout: 15), "the next exercise opens")
+    }
+
+    func testRevealDone() {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "14", "-demoTrainedToday", "YES",
+                          "-demoStage", "reveal"])
+        tap(app.buttons["revealDone"], timeout: 10)
+        XCTAssertTrue(waitForGone(app.descendants(matching: .any)["reveal"]))
+        XCTAssertTrue(app.descendants(matching: .any)["todayView"].exists)
+    }
+
     // MARK: - Review
 
     /// Good → rest runs, +15 s adds time, Next set goes back to setup.

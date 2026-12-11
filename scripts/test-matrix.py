@@ -50,6 +50,8 @@ STATES = [
     ("Today: first run (first session, Start, streak to begin)", ["testTodayFirstRun", "testTodayStartOpensWorkout"]),
     ("Today: with history (streak, last highlight)", ["testTodayWithHistory", "testStreakFollowsTheirRhythm"]),
     ("Today: done for today", ["testTodayDone"]),
+    ("Guided first session: Up next with rest, Start now, Stop for today", ["testUpNext", "testUpNextStopAndStart"]),
+    ("First-session reveal: baseline, best clean streak, fault to work on", ["testReveal", "testRevealDone", "testRevealIsBuiltFromMeasuredFactsOnly", "testNoFaultsMeansNoFocusAndNoSetsMeansNoReveal"]),
     ("Settings: voice coaching, voice commands, haptics persist and reach the workout", ["testSettingsTogglesPersistAndReachTheWorkout"]),
     ("Settings: health answers, What we store", ["testSettingsHealthAnswersAndWhatWeStore"]),
     ("Settings: delete all (confirm, cancel) → day one", ["testDeleteAllReturnsToDayOne", "testAllRecordsAndDeleteAll"]),
@@ -126,6 +128,7 @@ FILE_TESTS = {
     "WorkoutModel.swift": ["testLiveLinesNeverEndTheSet", "testReviewLinesNeverAnswerForThePerson", "testNoMedicalWordsInCoachLines"],
     "LatencyHUD.swift": ["testWorkoutToggles"],
     "SettingsView.swift": ["testSettingsTogglesPersistAndReachTheWorkout", "testSettingsHealthAnswersAndWhatWeStore", "testDeleteAllReturnsToDayOne"],
+    "SessionViews.swift": ["testUpNext", "testReveal"],
     "TodayView.swift": ["testTodayFirstRun", "testTodayWithHistory", "testTodayDone"],
     "GhostCoachView.swift": ["testGhostIntro", "testShowFormDuringSetClosesOnNextRep"],
     # Shown only if the bundled library fails to load; this test proves it loads and validates.
