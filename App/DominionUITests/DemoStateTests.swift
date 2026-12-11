@@ -68,6 +68,42 @@ final class DemoStateTests: XCTestCase {
                   accept: withoutElement(.elementDetection))   // same as testReview
     }
 
+    // MARK: - Set flow
+
+    /// −/+ changes the target before the set; the counter's label follows it.
+    func testTargetStepper() throws {
+        let app = launch(workout("squat", "clean", "setup"))
+        let plus = app.buttons["targetPlus"], minus = app.buttons["targetMinus"]
+        XCTAssertTrue(plus.waitForExistence(timeout: 20))
+        let start = try XCTUnwrap(Int(plus.value as? String ?? "", prefix: true))
+        plus.tap()
+        XCTAssertEqual(Int(plus.value as? String ?? "", prefix: true), start + 1)
+        minus.tap()
+        minus.tap()
+        XCTAssertEqual(Int(minus.value as? String ?? "", prefix: true), start - 1)
+        try audit("set-target", app)
+    }
+
+    /// Target 2: the counter passes the target into bonus reps (+1, +2) with the clean-streak flame.
+    func testBonusReps() throws {
+        let app = launch(workout("squat", "clean", "live") + ["-demoTarget", "2"])
+        let counter = app.descendants(matching: .any)["liveCounter"]
+        let bonus = NSPredicate(format: "label BEGINSWITH 'Target hit'")
+        expectation(for: bonus, evaluatedWith: counter)
+        waitForExpectations(timeout: 40)
+        XCTAssertTrue(app.descendants(matching: .any)["cleanStreak"].exists, "flame shows after clean reps")
+        try audit("set-bonus", app)
+    }
+
+    /// A finished set with bonus reps shows the best clean streak and the bonus on the review.
+    func testReviewWithBonus() throws {
+        let app = launch(workout("squat", "clean", "review") + ["-demoTarget", "1"])
+        XCTAssertTrue(app.descendants(matching: .any)["reviewSheet"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["best clean streak"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["bonus"].exists)
+        try audit("review-bonus", app, accept: withoutElement(.elementDetection))
+    }
+
     // MARK: - Helpers
 
     /// Accepts `type` findings that have no accessibility element at all: text drawn behind a modal
@@ -83,15 +119,25 @@ final class DemoStateTests: XCTestCase {
          "-demoStage", stage]
     }
 
-    private func check(_ name: String, _ arguments: [String], waitFor identifier: String,
-                       timeout: TimeInterval = 10,
-                       accept: ((XCUIApplication, XCUIAccessibilityAuditIssue) -> Bool)? = nil) throws {
+    private func launch(_ arguments: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = arguments
         app.launch()
+        return app
+    }
+
+    private func check(_ name: String, _ arguments: [String], waitFor identifier: String,
+                       timeout: TimeInterval = 10,
+                       accept: ((XCUIApplication, XCUIAccessibilityAuditIssue) -> Bool)? = nil) throws {
+        let app = launch(arguments)
         let element = app.descendants(matching: .any)[identifier].firstMatch
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "\(name): \(identifier) never appeared")
+        try audit(name, app, accept: accept)
+    }
 
+    /// Keeps a screenshot of the current state and runs the accessibility audit on it.
+    private func audit(_ name: String, _ app: XCUIApplication,
+                       accept: ((XCUIApplication, XCUIAccessibilityAuditIssue) -> Bool)? = nil) throws {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
@@ -138,5 +184,12 @@ final class DemoStateTests: XCTestCase {
         default:
             return false
         }
+    }
+}
+
+private extension Int {
+    /// The leading number of "12 reps".
+    init?(_ text: String, prefix: Bool) {
+        self.init(text.prefix { $0.isNumber })
     }
 }

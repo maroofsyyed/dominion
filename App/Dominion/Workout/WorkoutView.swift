@@ -153,31 +153,18 @@ struct WorkoutView: View {
         return "seconds"
     }
 
+    /// Controls on one row, so the exercise name below gets the full width and never hyphenates.
     private var topBar: some View {
-        HStack(alignment: .top) {
-            Button(action: close) {
-                Image(systemName: "xmark")
-                    .font(.headline)
-                    .frame(width: 44, height: 44)
-                    .background(Theme.scrim, in: Circle())
-            }
-            .accessibilityLabel("Close workout")
-            VStack(alignment: .leading, spacing: 2) {
-                Text(model.spec.name).font(Theme.body.weight(.semibold))
-                Text(model.planLine).font(Theme.caption).foregroundStyle(Theme.textSecondary)
-                if let notice = model.voiceNotice {
-                    Text(notice).font(Theme.caption).foregroundStyle(Theme.color(for: .warning))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: 220, alignment: .leading)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                Button(action: close) {
+                    Image(systemName: "xmark")
+                        .font(.headline)
+                        .frame(width: 44, height: 44)
+                        .background(Theme.scrim, in: Circle())
                 }
-            }
-            // Same solid scrim as the buttons and cues: readable over any camera background.
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Theme.scrim, in: RoundedRectangle(cornerRadius: 14))
-            .padding(.leading, 4)
-            Spacer()
-            VStack(alignment: .trailing, spacing: 8) {
+                .accessibilityLabel("Close workout")
+                Spacer()
                 HStack(spacing: 8) {
                     if model.stage == .setup || model.isRecording {
                         toggle("record.circle", label: "Record this set for testing", isOn: model.isRecording,
@@ -194,6 +181,22 @@ struct WorkoutView: View {
                            label: "Voice coaching", isOn: !model.isMuted) { model.isMuted.toggle() }
                     toggle("gauge.with.needle", label: "Latency display", isOn: model.showsHUD) { model.showsHUD.toggle() }
                 }
+            }
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.spec.name).font(Theme.body.weight(.semibold))
+                    Text(model.planLine).font(Theme.caption).foregroundStyle(Theme.textSecondary)
+                    if let notice = model.voiceNotice {
+                        Text(notice).font(Theme.caption).foregroundStyle(Theme.color(for: .warning))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: 220, alignment: .leading)
+                    }
+                }
+                // Same solid scrim as the buttons and cues: readable over any camera background.
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Theme.scrim, in: RoundedRectangle(cornerRadius: 14))
+                Spacer(minLength: 12)
                 if model.showsHUD { LatencyHUD(snapshot: model.latency) }
             }
         }
@@ -312,6 +315,11 @@ struct TargetStepper: View {
     }
 
     private func step(_ symbol: String, label: String, delta: Int) -> some View {
+        stepButton(symbol, label: label, delta: delta)
+            .accessibilityIdentifier(delta < 0 ? "targetMinus" : "targetPlus")
+    }
+
+    private func stepButton(_ symbol: String, label: String, delta: Int) -> some View {
         Button { model.adjustTarget(by: delta) } label: {
             Image(systemName: symbol)
                 .font(.title3.weight(.bold))
@@ -371,19 +379,16 @@ private struct ReviewSheet: View {
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: 12) {
-                    if model.spec.mode == .reps {
-                        stat("\(model.summary.reps.count)", "reps")
-                        stat("\(model.summary.cleanReps)", "clean")
-                        stat("\(model.summary.bestCleanStreak)", "best clean streak")
-                        if model.summary.bonusReps > 0 {
-                            stat("+\(model.summary.bonusReps)", "bonus", color: Theme.bonus)
-                        } else if model.summary.partialReps > 0 {
-                            stat("\(model.summary.partialReps)", "partial")
+                // One row when the labels fit, two columns when they don't: labels are never cut.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { ForEach(stats, id: \.label) { stat($0) } }
+                    Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+                        ForEach(Array(stride(from: 0, to: stats.count, by: 2)), id: \.self) { i in
+                            GridRow {
+                                stat(stats[i])
+                                if i + 1 < stats.count { stat(stats[i + 1]) } else { Color.clear }
+                            }
                         }
-                    } else {
-                        stat("\(Int(model.summary.holdSeconds.rounded()))", "seconds")
-                        stat("\(model.summary.faultCounts.reduce(0) { $0 + $1.count })", "corrections")
                     }
                 }
                 if let headline = model.progress.headline {
@@ -482,11 +487,34 @@ private struct ReviewSheet: View {
         .buttonStyle(.plain)
     }
 
-    private func stat(_ value: String, _ label: String, color: Color = .white) -> some View {
+    private struct Stat {
+        let value: String
+        let label: String
+        var color: Color = .white
+    }
+
+    private var stats: [Stat] {
+        let s = model.summary
+        guard model.spec.mode == .reps else {
+            return [Stat(value: "\(Int(s.holdSeconds.rounded()))", label: "seconds"),
+                    Stat(value: "\(s.faultCounts.reduce(0) { $0 + $1.count })", label: "corrections")]
+        }
+        var out = [Stat(value: "\(s.reps.count)", label: "reps"), Stat(value: "\(s.cleanReps)", label: "clean"),
+                   Stat(value: "\(s.bestCleanStreak)", label: "best clean streak")]
+        if s.bonusReps > 0 {
+            out.append(Stat(value: "+\(s.bonusReps)", label: "bonus", color: Theme.bonus))
+        } else if s.partialReps > 0 {
+            out.append(Stat(value: "\(s.partialReps)", label: "partial"))
+        }
+        return out
+    }
+
+    private func stat(_ stat: Stat) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(Theme.display(34)).monospacedDigit().foregroundStyle(color)
-            Text(label).font(Theme.caption).foregroundStyle(Theme.textSecondary)
-                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Text(stat.value).font(Theme.display(34)).monospacedDigit().foregroundStyle(stat.color)
+                .fixedSize()
+            Text(stat.label).font(Theme.caption).foregroundStyle(Theme.textSecondary)
+                .fixedSize()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
