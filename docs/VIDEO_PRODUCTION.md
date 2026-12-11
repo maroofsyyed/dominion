@@ -27,19 +27,54 @@ translatable, accessible (VoiceOver reads the captions), and match the live coac
 | Aspect / size | 9:16 vertical, 1080×1920 source; ship 720×1280 HEVC, ≤ 500 KB per clip | Fits the phone; keeps the app small |
 | Length | 4–5 s, one clean rep (or 4 s of a hold), seamless loop: same first and last pose | Loops without a jump |
 | Speed | Real time, controlled tempo (about 2 s down, 1 s up); no slow motion | Shows a tempo the person can copy |
-| Athlete | One adult, athletic but not extreme, neutral expression; fitted, solid-colour clothing that contrasts with the background (no logos, no loose fabric); barefoot or plain trainers | Clear joints for pose detection; no brand or likeness issues |
+| Athlete | One adult, athletic but not extreme, calm focused expression; fitted light heather-grey long-sleeve top and black leggings with one thin lime (#C7FF3D) accent line; barefoot (yoga) or plain black trainers (calisthenics); no logos, no loose fabric | Light top on a dark set gives pose detection clear joints; the lime accent ties the clips to the app |
 | Consistency | The same athlete, outfit, room and lighting across all clips (use the generator's reference-image / character feature) | Feels like one premium product |
-| Set | Plain light-grey studio or minimal home room, matte floor, soft even light, no mirrors, no other people | Clean pose detection; no distraction |
+| Set | Deep graphite studio (walls and matte floor about #1C1C1C–#2A2A2A, matching the app's surfaces), soft overhead key light plus a subtle cool rim light so the body separates from the background; no mirrors, no props beyond the equipment, no other people | Sits inside the dark app without a bright flash; premium and calm |
 | Equipment | Only what the exercise needs: parallel bars, pull-up bar, low bar for rows, yoga mat, wall | Matches the equipment filter |
 | Audio | None (the app speaks) | Voice stays in sync with the coach |
 | Mistake clips | The same athlete, angle and set as the correct clip; exactly **one** fault, clearly visible but realistic, not cartoonish | The overlay can point at it; the person learns one thing at a time |
+
+## Model and workflow (OpenRouter, December 2026)
+There's no public benchmark for exercise-form accuracy, so the model is chosen on the capabilities this
+job needs, then confirmed by a bake-off through the QA gate:
+- **Same athlete in every clip:** multi-reference generation from one hero image.
+- **Perfect loops:** first-and-last-frame control (same start pose for both).
+- **Mistake clips identical to the correct clip except for one fault:** video editing of the correct clip.
+- 9:16, 720p or more, 4–5 s.
+
+| Candidate (OpenRouter slug) | Why it's on the shortlist | Price (Dec 2026) |
+|---|---|---|
+| **Seedance 2.5** `bytedance/seedance-2.5` (lead pick) | First+last frame, up to 50 references, editing and extension; the Seedance line is known for character consistency | from $0.10/s |
+| **Gemini Omni 1.2 Flash** `google/gemini-omni-1.2-flash` | First+last frame, subject references, editing an uploaded video, 9:16 up to 4K; the most-used video model there | token-priced (measure in the bake-off) |
+| **Veo 3.1 Fast** `google/veo-3.1-fast` | Strong realism, first+last frame, 9:16 | from $0.10/s |
+| Fallbacks: Runway Gen-4.5 `runway/gen-4.5`, FLUX 3.1 Video `black-forest-labs/flux-3.1-video` | Good motion; fewer of the controls above | $0.05–0.08/s |
+
+**Bake-off (about $5–15):** for the squat, generate the correct clip and the `forward-lean` mistake (by
+editing the correct clip) with each of the three candidates, run the QA gate, and look at them. Pick the
+model with the most first-try passes and the best look. Record the result in `clips/manifest.json`.
+
+**Workflow per exercise:**
+1. **Hero athlete, once:** generate one reference still with an image model (front, side and three-quarter
+   views of the same athlete, in the outfit and set above), approved by maroof. All clips reference it.
+2. **Start pose still** per exercise (image), used as **both the first and last frame** → seamless loop.
+3. **Correct clip:** image-to-video from the start pose, using the prompt template below.
+4. **Mistake clips:** **edit the correct clip** ("same video, but the chest drops forward on the way down;
+   everything else unchanged") so only the fault differs. If editing isn't good enough on the chosen
+   model, generate from the same start pose.
+5. Strip any generated audio, then encode HEVC 720p ≤ 500 KB.
+6. QA gate, then a human look.
+
+The API key lives on the Mac only, as `OPENROUTER_API_KEY` in the shell environment. It's never printed,
+committed, pasted in chat or bundled in the app. The app never calls a video API: clips are made offline
+and shipped as assets.
 
 ## Prompt template (fill per clip)
 ```
 Static camera, {side profile | front view}, lens at hip height, vertical 9:16 video, 5 seconds, real-time
 speed, seamless loop starting and ending in the same pose. One adult athlete ({reference character}) in a
-fitted {colour} long-sleeve top and fitted dark leggings, barefoot, in a plain light-grey studio with a
-matte floor and soft even lighting, whole body in frame with space around the feet and hands.
+fitted light heather-grey long-sleeve top and black leggings with a thin lime accent line, {barefoot | plain
+black trainers}, in a deep graphite studio with a matte floor, soft overhead light and a subtle cool rim
+light, whole body in frame with space around the feet and hands.
 The athlete performs ONE {exercise name} {rep | hold}: {movement description from FORM_REFERENCE "Good
 form"}. {For mistake clips: "Performed with one clear mistake: {mistake}. Everything else stays correct."}
 No text, no logos, no music, no other people, no camera movement, no cuts.
