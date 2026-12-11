@@ -55,11 +55,15 @@ the QA gate**, not price per second.
 
 | Budget candidate | Price | Notes |
 |---|---|---|
-| **Seedance 2.0 Mini** `bytedance/seedance-2.0-mini` (lead) | ~$0.034/s | First+last frame, references, 720p, 4–15 s |
-| **Wan 3.0** `alibaba/wan-3.0` | ~$0.03/s | Reference-guided, up to 1080p |
-| **Veo 3.1 Lite** `google/veo-3.1-lite` | ~$0.05/s | Strong prompt-following, 9:16, 4–8 s |
+| **Gemini Omni 1.2 Flash** `google/gemini-omni-1.2-flash` (lead, maroof's pick) | $0.023/s at 360p, rising to $0.21/s at 4K | First+last frame, subject references, **edits an uploaded video** (mistake clips from the correct clip), 360p drafts, 9:16 |
+| **Seedance 2.0 Mini** `bytedance/seedance-2.0-mini` (comparison) | ~$0.034/s at 720p | First+last frame, references, 720p, 4–15 s; no editing |
 
-The budget models don't edit video, so mistake clips are generated from the same start-pose image.
+Gemini workflow: iterate each prompt at **360p draft** until it passes the QA gate, then render the final
+at **720p** and run the gate again. Make mistake clips by **editing the passed correct clip**
+(`previous_job_id` or by uploading it) with a one-sentence change, so everything except the fault stays
+identical. Use Google's Nano Banana 2 Lite (`google/gemini-3.1-flash-lite-image`) for the hero and
+start-pose stills. Strip the generated audio. Seedance 2.0 Mini, which can't edit, generates mistake
+clips from the same start-pose image.
 Escalate to a premium model only for clips that fail the gate 3 times on the budget model.
 Budget bake-off ≈ $2–4; full set ≈ $20–35 with retries.
 
