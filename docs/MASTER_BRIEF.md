@@ -86,10 +86,11 @@ swiftui-review and design-critique skills, with screenshots in the PR.
 ### Phase D: form videos (VIDEO_PRODUCTION.md + VIDEO_PROMPTS.md)
 1. Build `Tools/dominion-videocheck` (the QA gate) first; test it on a synthetic clip.
 2. **Approval point 1 (≤ $2):** generate the hero athlete sheets (trainers and barefoot) with a cheap
-   OpenRouter image model. Show maroof 3 options and wait for his pick.
+   OpenRouter image model (`google/gemini-3.1-flash-lite-image`). Show maroof 3 options and wait for his pick.
 3. **Approval point 2 (≤ $5):** budget bake-off on the squat (correct + `forward-lean`) with
-   `bytedance/seedance-2.0-mini`, `alibaba/wan-3.0` and `google/veo-3.1-lite`. Show the clips side by side
-   with QA results and cost per passing clip, and wait for his pick.
+   `google/gemini-omni-1.2-flash` (lead: 360p drafts, then 720p final, mistake by editing the correct clip)
+   and `bytedance/seedance-2.0-mini`. Show the clips side by side with QA results and cost per passing clip,
+   and wait for his pick.
 4. **Approval point 3 (≤ $10):** pilot of squat, push-up, lunge, plank and glute bridge (all clips in their
    shot lists), then build the form-preview screen. Install and wait for maroof to watch them.
 5. **Approval point 4 (≤ $25):** the remaining exercises. Clips that fail 3 times stay missing (that
