@@ -9,23 +9,40 @@ final class InteractionTests: XCTestCase {
 
     // MARK: - Onboarding
 
-    /// Get started → every answer "No" → Continue (enabled only when all are answered) → the list.
+    /// Get started → four one-tap choices → every answer "No" → Continue (enabled only when all are
+    /// answered) → camera primer → Today, planned from the answers.
     func testOnboardingAllNo() {
         let app = launch(["-demoResetOnboarding", "YES"])
         tap(app.buttons["getStarted"])
+        personalise(app, level: "choice-new")
         let continueButton = app.buttons["continueButton"]
         XCTAssertTrue(continueButton.waitForExistence(timeout: 5))
         XCTAssertFalse(continueButton.isEnabled, "Continue waits for every answer")
         answerAll(app, "no")
         XCTAssertTrue(continueButton.isEnabled)
         tap(continueButton)
-        XCTAssertTrue(app.descendants(matching: .any)["exerciseList"].waitForExistence(timeout: 5))
+        tap(app.buttons["allowCamera"])
+        XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Build strength · 3 days a week"].exists, "Today uses the answers")
+        XCTAssertTrue(app.staticTexts["2 × 6"].firstMatch.exists, "'New to this' starts at 6 reps, 2 sets")
+    }
+
+    /// Back goes to the previous question; the welcome page has none.
+    func testOnboardingBack() {
+        let app = launch(["-demoResetOnboarding", "YES"])
+        tap(app.buttons["getStarted"])
+        tap(app.buttons["choice-strength"])
+        tap(app.buttons["onboardingBack"])
+        XCTAssertTrue(app.buttons["choice-strength"].waitForExistence(timeout: 3), "back on the goal page")
+        tap(app.buttons["onboardingBack"])
+        XCTAssertTrue(app.buttons["getStarted"].waitForExistence(timeout: 3))
     }
 
     /// A "Yes" leads to the advice page; "Change my answers" goes back; acknowledging continues.
     func testOnboardingAdviceChangeAndAcknowledge() {
         let app = launch(["-demoResetOnboarding", "YES"])
         tap(app.buttons["getStarted"])
+        personalise(app, level: "choice-regular")
         answerAll(app, "no")
         tap(app.buttons["answer-joint-yes"])
         XCTAssertTrue(app.buttons["answer-joint-yes"].isSelected)
@@ -36,13 +53,15 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.buttons["answer-joint-yes"].isSelected, "answers are kept")
         tap(app.buttons["continueButton"])
         tap(app.buttons["acknowledgeAdvice"])
-        XCTAssertTrue(app.descendants(matching: .any)["exerciseList"].waitForExistence(timeout: 5))
+        tap(app.buttons["allowCamera"])
+        XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
     }
 
     // MARK: - Exercise list and progress
 
     func testListCategoryProgressAndHealthAnswers() {
         let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "14"])
+        tap(app.buttons["allExercises"], timeout: 10)
         XCTAssertTrue(app.descendants(matching: .any)["exerciseList"].waitForExistence(timeout: 10))
 
         // Category: Yoga shows yoga poses, Calisthenics brings the squat back.
@@ -74,13 +93,25 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(waitForGone(app.buttons["continueButton"]))
     }
 
-    /// A row opens the workout; Close returns to the list.
+    /// A row opens the workout; Close returns to the list; Done returns to Today.
     func testRowOpensWorkoutAndCloseReturns() {
         let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "14"])
+        tap(app.buttons["allExercises"], timeout: 10)
         tap(app.buttons["exerciseRow-squat"])
         // Demo poses pass setup within a second, so wait for the workout itself, not the setup card.
         tap(app.buttons["closeWorkout"], timeout: 15)
         XCTAssertTrue(app.descendants(matching: .any)["exerciseList"].waitForExistence(timeout: 5))
+        tap(app.buttons["listDone"])
+        XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
+    }
+
+    /// Today's one Start button opens the first exercise of the session; closing comes back to Today.
+    func testTodayStartOpensWorkout() {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "0"])
+        XCTAssertTrue(app.staticTexts["Start your streak today"].waitForExistence(timeout: 10))
+        tap(app.buttons["startToday"])
+        tap(app.buttons["closeWorkout"], timeout: 15)
+        XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
     }
 
     // MARK: - Workout
@@ -208,7 +239,7 @@ final class InteractionTests: XCTestCase {
             .waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["nextSet"].exists, "pain never invites another set")
         tap(app.buttons["finishWorkout"])
-        XCTAssertTrue(app.descendants(matching: .any)["exerciseList"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
     }
 
     // MARK: - Camera states
@@ -244,6 +275,11 @@ final class InteractionTests: XCTestCase {
     private func tap(_ element: XCUIElement, timeout: TimeInterval = 5, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "\(element) never appeared", file: file, line: line)
         element.tap()
+    }
+
+    /// The four one-tap pages: goal, level, days, focus.
+    private func personalise(_ app: XCUIApplication, level: String) {
+        for choice in ["choice-strength", level, "choice-3", "choice-fullBody"] { tap(app.buttons[choice]) }
     }
 
     private func answerAll(_ app: XCUIApplication, _ answer: String) {

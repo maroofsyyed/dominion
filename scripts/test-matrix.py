@@ -43,7 +43,13 @@ ALL = {**UNIT, **UI}
 
 # The design-review inventory plus the set-flow states. Each maps to tests that reach and check it.
 STATES = [
-    ("Onboarding: welcome", ["testOnboarding", "testOnboardingAllNo"]),
+    ("Onboarding: welcome with the ghost coach squatting", ["testOnboarding", "testOnboardingAllNo"]),
+    ("Onboarding: personalise in 4 taps (goal, level, days, focus), Back", ["testPersonalise", "testOnboardingAllNo", "testOnboardingBack"]),
+    ("Onboarding: answers feed Progression and Today", ["testOnboardingAllNo", "testLevelShapesTheFirstTargets", "testFirstSessionIsThreeValidationPathExercisesTwoSetsEach"]),
+    ("Onboarding: camera primer before the system prompt", ["testCameraPrimer", "testOnboardingAllNo"]),
+    ("Today: first run (first session, Start, streak to begin)", ["testTodayFirstRun", "testTodayStartOpensWorkout"]),
+    ("Today: with history (streak, last highlight)", ["testTodayWithHistory", "testStreakFollowsTheirRhythm"]),
+    ("Today: done for today", ["testTodayDone"]),
     ("Onboarding: questions, Continue disabled until all answered", ["testOnboardingAllNo"]),
     ("Onboarding: advice after a yes", ["testOnboardingAdviceChangeAndAcknowledge", "testCompletenessNeedsEveryAnswerAndAcknowledgement"]),
     ("List: no history", ["testExerciseListFirstRun"]),
@@ -116,6 +122,7 @@ FILE_TESTS = {
     "WorkoutView.swift": ["testWorkoutSetup", "testWorkoutLiveClean", "testReview", "testRest", "testCameraDeniedOpensSettings", "testCameraFailedRetries"],
     "WorkoutModel.swift": ["testLiveLinesNeverEndTheSet", "testReviewLinesNeverAnswerForThePerson", "testNoMedicalWordsInCoachLines"],
     "LatencyHUD.swift": ["testWorkoutToggles"],
+    "TodayView.swift": ["testTodayFirstRun", "testTodayWithHistory", "testTodayDone"],
     "GhostCoachView.swift": ["testGhostIntro", "testShowFormDuringSetClosesOnNextRep"],
     # Shown only if the bundled library fails to load; this test proves it loads and validates.
     "DominionApp.swift": ["testBundledLibraryLoadsAndValidates"],

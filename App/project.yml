@@ -30,7 +30,9 @@ targets:
         NSCameraUsageDescription: "Dominion watches your form through the camera. Video never leaves your iPhone."
         NSMicrophoneUsageDescription: "Only if you turn on voice commands: Dominion listens for words like \"done\" and \"next set\". Nothing is recorded."
         NSSpeechRecognitionUsageDescription: "Voice commands are recognised on your iPhone. Audio never leaves the device."
-        UILaunchScreen: {}
+        # Launch screen = the app's first frame: Theme.background black, so there is no flash.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:
@@ -46,7 +48,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
         ENABLE_PREVIEWS: YES
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   # Launches every demo-mode state, attaches a screenshot and runs the accessibility audit (ui-verify).
   DominionUITests:
     type: bundle.ui-testing

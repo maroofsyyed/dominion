@@ -18,6 +18,7 @@ import SwiftUI
 /// | `-demoScript clean\|faults\|lost\|hold` | Which motion plays |
 /// | `-demoStage setup\|live\|review\|rest\|history\|denied\|failed` | Go to and hold a state for a screenshot |
 /// | `-demoGhost intro` | Play the ghost coach's intro loop (demo mode skips it so other tests aren't covered) |
+/// | `-demoTrainedToday YES` | Seeded history includes today's sets: Today shows "Done for today" |
 /// | `-demoTarget 3` | Override the rep target, to reach the countdown and bonus reps quickly |
 enum DemoMode {
     enum Stage: String {
@@ -56,16 +57,21 @@ enum DemoMode {
     /// Applies the launch arguments once, before the first screen is built.
     static func applyLaunchArguments(library: ExerciseLibrary?) {
         guard isActive else { return }
-        if resetOnboarding { AppData.screening = nil }
+        if resetOnboarding {
+            AppData.screening = nil
+            AppData.profile = nil
+        }
         if skipOnboarding {
             let answers = Dictionary(uniqueKeysWithValues: SafetyGuard.screeningQuestions.map { ($0.id, false) })
             AppData.screening = ScreeningRecord(answers: answers)
+            AppData.profile = TrainingProfile(goal: .strength, level: .regular, daysPerWeek: 3, focus: .fullBody)
         }
         // Start every demo launch from a known history: wipe, then seed.
         try? FileManager.default.removeItem(at: historyDirectory)
         if let library, historyDays > 0 {
             let store = HistoryStore(directory: historyDirectory)
-            for record in DemoHistory.records(days: historyDays, library: library) {
+            for record in DemoHistory.records(days: historyDays, library: library,
+                                              trainedToday: defaults.bool(forKey: "demoTrainedToday")) {
                 try? store.save(record)
             }
         }

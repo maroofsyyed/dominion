@@ -10,7 +10,8 @@ public enum DemoHistory {
 
     /// `days` days of sessions ending yesterday (today is left empty so today's plan is computed from
     /// the last session, as it would be for a real person). Every third day is a rest day.
-    public static func records(days: Int, library: ExerciseLibrary, now: Date = Date(),
+    /// `trainedToday` also adds today's sets for every exercise (the "Done for today" state).
+    public static func records(days: Int, library: ExerciseLibrary, trainedToday: Bool = false, now: Date = Date(),
                                calendar: Calendar = .current) -> [SetRecord] {
         guard days > 0 else { return [] }
         var out: [SetRecord] = []
@@ -18,7 +19,7 @@ public enum DemoHistory {
         for id in exerciseIDs {
             guard let spec = library[id] else { continue }
             var session = 0
-            for dayIndex in stride(from: days, through: 1, by: -1) where dayIndex % 3 != 0 {
+            for dayIndex in stride(from: days, through: trainedToday ? 0 : 1, by: -1) where dayIndex % 3 != 0 || dayIndex == 0 {
                 guard let day = calendar.date(byAdding: .day, value: -dayIndex, to: start),
                       let date = calendar.date(byAdding: .hour, value: 18, to: day) else { continue }
                 for set in 1...Progression.sets {

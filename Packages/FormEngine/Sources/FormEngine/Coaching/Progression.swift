@@ -33,12 +33,14 @@ public enum Progression {
 
     /// Plans today's sets from history. Sets from today are ignored, so coming back later the same
     /// day doesn't move the target.
+    /// `profile` (the day-one answers) shapes the first target when there's no history yet.
     public static func plan(for exercise: ExerciseSpec, history: [SetRecord], library: ExerciseLibrary? = nil,
+                            profile: TrainingProfile? = nil,
                             now: Date = Date(), calendar: Calendar = .current) -> SessionPlan {
         let earlier = history.filter {
             $0.exerciseID == exercise.id && !calendar.isDate($0.date, inSameDayAs: now) && $0.date < now
         }
-        guard let lastDay = earlier.map(\.date).max() else { return firstPlan(for: exercise) }
+        guard let lastDay = earlier.map(\.date).max() else { return firstPlan(for: exercise, profile: profile) }
         let last = earlier.filter { calendar.isDate($0.date, inSameDayAs: lastDay) }
 
         let pain = last.contains { $0.pain == .pain }
@@ -47,7 +49,7 @@ public enum Progression {
         switch exercise.mode {
         case .hold:
             let base = Int((last.map(\.holdSeconds).min() ?? 0).rounded())
-            guard base > 0 else { return firstPlan(for: exercise) }
+            guard base > 0 else { return firstPlan(for: exercise, profile: profile) }
             if pain {
                 return SessionPlan(exerciseID: exercise.id, sets: 2, targetSeconds: max(10, base / 2),
                                    reason: "Last time hurt, so go easy today. Stop if it hurts again.")
@@ -61,7 +63,7 @@ public enum Progression {
 
         case .reps:
             let base = last.map(\.reps).min() ?? 0
-            guard base > 0 else { return firstPlan(for: exercise) }
+            guard base > 0 else { return firstPlan(for: exercise, profile: profile) }
             let reps = last.reduce(0) { $0 + $1.reps }
             let clean = last.reduce(0) { $0 + $1.cleanReps }
             let cleanRate = reps > 0 ? Double(clean) / Double(reps) : 0
@@ -95,7 +97,7 @@ public enum Progression {
         }
     }
 
-    static func firstPlan(for exercise: ExerciseSpec) -> SessionPlan {
+    public static func firstPlan(for exercise: ExerciseSpec) -> SessionPlan {
         switch exercise.mode {
         case .reps:
             return SessionPlan(exerciseID: exercise.id, sets: sets, targetReps: startReps,

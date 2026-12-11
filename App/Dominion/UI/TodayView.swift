@@ -1,0 +1,168 @@
+import FormEngine
+import SwiftUI
+
+/// Home. One idea: what to do today, and one Start button. The streak of training days sits above it;
+/// every exercise and its progress is one tap away, not the first thing you see.
+struct TodayView: View {
+    let library: ExerciseLibrary
+    @State private var todays: [SessionPlan] = []
+    @State private var doneToday: Set<String> = []
+    @State private var streak = 0
+    @State private var hasHistory = false
+    @State private var lastHighlight: String?
+    @State private var running: ExerciseSpec?
+    @State private var showingAll = false
+    @State private var historySpec: ExerciseSpec?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var profile: TrainingProfile? { AppData.profile }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                header
+                streakChip
+                planCard
+                Button { showingAll = true } label: {
+                    Label("All exercises", systemImage: "list.bullet")
+                        .font(Theme.body.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.corner))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("allExercises")
+                if let lastHighlight {
+                    Label(lastHighlight, systemImage: "chart.line.uptrend.xyaxis")
+                        .font(Theme.body)
+                        .foregroundStyle(Theme.accent)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("lastHighlight")
+                }
+            }
+            .padding(Theme.padding)
+        }
+        .background(Theme.background)
+        // A container: its own element, so the controls inside keep their own identifiers.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("todayView")
+        .fullScreenCover(item: $running, onDismiss: load) { spec in
+            WorkoutView(spec: spec, plan: plan(for: spec))
+        }
+        .sheet(isPresented: $showingAll, onDismiss: load) { ExercisePickerView(library: library) }
+        .sheet(item: $historySpec) { HistoryView(spec: $0) }
+        .task {
+            load()
+            #if DEBUG
+            openDemoTarget()
+            #endif
+        }
+    }
+
+    // MARK: - Pieces
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Today").font(Theme.display(40))
+            if let profile {
+                Text(profile.summary).font(Theme.body).foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .padding(.top, 12)
+    }
+
+    private var streakChip: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "flame.fill").foregroundStyle(streak > 0 ? Theme.accent : Theme.textSecondary)
+            Text(streak > 0 ? "\(streak) training \(streak == 1 ? "day" : "days") in a row"
+                            : "Start your streak today")
+                .font(Theme.body.weight(.semibold))
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Theme.surface, in: Capsule())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("trainingStreak")
+    }
+
+    private var next: SessionPlan? { todays.first { !doneToday.contains($0.exerciseID) } }
+
+    private var planCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(hasHistory ? "Today's session" : "Your first session")
+                .font(Theme.caption.weight(.semibold))
+                .foregroundStyle(Theme.accent)
+                .textCase(.uppercase)
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(todays, id: \.exerciseID) { plan in
+                    HStack {
+                        Image(systemName: doneToday.contains(plan.exerciseID) ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(doneToday.contains(plan.exerciseID) ? Theme.accent : Theme.textSecondary)
+                        Text(library[plan.exerciseID]?.name ?? plan.exerciseID).font(Theme.body.weight(.semibold))
+                        Spacer()
+                        Text(plan.label).font(Theme.body).monospacedDigit().foregroundStyle(Theme.textSecondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            if let next, let spec = library[next.exerciseID] {
+                Button { running = spec } label: {
+                    Text("Start \(spec.name.lowercased())")
+                        .font(Theme.title)
+                        .foregroundStyle(Theme.onAccent)
+                        .frame(maxWidth: .infinity, minHeight: 60)
+                        .background(Theme.accent, in: Capsule())
+                }
+                .accessibilityIdentifier("startToday")
+            } else if !todays.isEmpty {
+                Label("Done for today. Nice work.", systemImage: "checkmark.seal.fill")
+                    .font(Theme.title)
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityIdentifier("doneToday")
+            }
+        }
+        .padding(20)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.corner))
+    }
+
+    // MARK: - Data (small file reads when Today appears, never per frame)
+
+    private func load() {
+        let profile = self.profile ?? TrainingProfile(goal: .strength, level: .regular, daysPerWeek: 3, focus: .fullBody)
+        let all = library.exercises.flatMap { AppData.history.records(for: $0.id) }
+        hasHistory = !all.isEmpty
+        streak = TrainingStreak.current(trainingDays: all.map(\.date), daysPerWeek: profile.daysPerWeek)
+        let calendar = Calendar.current
+        doneToday = Set(all.filter { calendar.isDateInToday($0.date) }.map(\.exerciseID))
+        todays = FirstSession.exerciseIDs(for: profile).compactMap { id in
+            guard let spec = library[id] else { return nil }
+            return plan(for: spec)
+        }
+        if let last = all.max(by: { $0.date < $1.date }), let spec = library[last.exerciseID] {
+            let progress = SessionProgress.compare(last, history: AppData.history.records(for: spec.id), exercise: spec)
+            lastHighlight = progress.headline
+        } else {
+            lastHighlight = nil
+        }
+    }
+
+    /// The first session runs 2 sets each; after that, Progression plans from history.
+    private func plan(for spec: ExerciseSpec) -> SessionPlan {
+        let records = AppData.history.records(for: spec.id)
+        if records.isEmpty {
+            return Progression.firstPlan(for: spec, profile: profile, sets: FirstSession.sets)
+        }
+        return Progression.plan(for: spec, history: records, library: library, profile: profile)
+    }
+
+    #if DEBUG
+    /// Demo mode: open the requested workout, or its progress screen for `-demoStage history`.
+    private func openDemoTarget() {
+        guard DemoMode.isActive else { return }
+        if DemoMode.stage == .history {
+            historySpec = library[DemoMode.workoutID ?? "squat"]
+        } else if let id = DemoMode.workoutID, let spec = library[id] {
+            running = spec
+        }
+    }
+    #endif
+}

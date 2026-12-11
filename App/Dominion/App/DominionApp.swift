@@ -22,9 +22,9 @@ struct DominionApp: App {
                 switch library {
                 case let .success(library):
                     if screened {
-                        ExercisePickerView(library: library)
+                        TodayView(library: library)
                     } else {
-                        OnboardingView { record in
+                        OnboardingView(library: library) { record in
                             AppData.screening = record
                             screened = true
                         }

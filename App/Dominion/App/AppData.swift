@@ -22,6 +22,28 @@ enum AppData {
         return "screening.v1"
     }
 
+    /// The day-one answers (goal, level, days, focus). Demo mode keeps its own.
+    private static var profileKey: String {
+        #if DEBUG
+        if DemoMode.isActive { return "demo.profile.v1" }
+        #endif
+        return "profile.v1"
+    }
+
+    static var profile: TrainingProfile? {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: profileKey) else { return nil }
+            return try? JSONDecoder().decode(TrainingProfile.self, from: data)
+        }
+        set {
+            if let newValue, let data = try? JSONEncoder().encode(newValue) {
+                UserDefaults.standard.set(data, forKey: profileKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: profileKey)
+            }
+        }
+    }
+
     static var screening: ScreeningRecord? {
         get {
             guard let data = UserDefaults.standard.data(forKey: screeningKey) else { return nil }
