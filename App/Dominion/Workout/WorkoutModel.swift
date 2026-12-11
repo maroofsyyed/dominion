@@ -124,6 +124,13 @@ final class WorkoutModel {
     }
 
     func start() async {
+        #if DEBUG
+        switch DemoMode.stage {
+        case .denied?: stage = .denied; return
+        case .failed?: stage = .failed; return
+        default: break
+        }
+        #endif
         pipeline.setExercise(spec)
         let inbox = self.inbox
         pipeline.onOutput = { [weak self] output in
@@ -309,30 +316,36 @@ final class WorkoutModel {
 
     /// Commands act only where they make sense; anything else is ignored rather than guessed at.
     private func handle(_ command: VoiceCommand) {
-        switch (command, stage) {
-        case (.endSet, .live):
+        guard let action = VoiceAction.resolve(command, at: voiceMoment, canContinue: canContinue) else { return }
+        switch action {
+        case .endSet:
             speech.say("Set done.", interrupt: true)
             endSet()
-        case (.nextSet, .review):
+        case .nextSet:
             nextSet()
-        case (.moreRest, .review) where rest != nil:
+        case .addRest:
             addRest(15)
             speech.say("15 more seconds.", interrupt: true)
-        case (.repeatLast, _):
+        case .repeatLast:
             if let line = lastImportantLine { speech.say(line, interrupt: true) }
-        case (.mute, _):
+        case .mute:
             isMuted = true
-        case (.unmute, _):
+        case .unmute:
             isMuted = false
             speech.say("I'm back.")
-        case (.feltFine, .review) where painAction == nil:
-            checkIn(.fine)
-        case (.feltDiscomfort, .review) where painAction == nil:
-            checkIn(.discomfort)
-        case (.feltPain, .review) where painAction == nil:
-            checkIn(.pain)
-        default:
-            break
+        case let .checkIn(response):
+            checkIn(response)
+        }
+    }
+
+    /// The workout's moment, for `VoiceAction.resolve`.
+    var voiceMoment: VoiceAction.Moment {
+        switch stage {
+        case .live: return .live
+        case .review:
+            if painAction == nil { return .reviewAwaitingCheckIn }
+            return rest != nil ? .resting : .reviewDone
+        default: return .setup
         }
     }
 

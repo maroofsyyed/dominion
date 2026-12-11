@@ -21,6 +21,7 @@ struct ExercisePickerView: View {
                         Text("Yoga").tag(ExerciseCategory.yoga)
                     }
                     .pickerStyle(.segmented)
+                    .accessibilityIdentifier("categoryPicker")
 
                     LazyVStack(spacing: 12) {
                         ForEach(library.exercises(in: category)) { spec in
@@ -28,6 +29,7 @@ struct ExercisePickerView: View {
                                 ExerciseRow(spec: spec, last: latest[spec.id], plan: plans[spec.id], library: library)
                             }
                                 .buttonStyle(.plain)
+                                .accessibilityIdentifier("exerciseRow-\(spec.id)")
                                 .overlay(alignment: .trailing) {
                                     if latest[spec.id] != nil {
                                         Button { historySpec = spec } label: {
@@ -40,6 +42,7 @@ struct ExercisePickerView: View {
                                         .buttonStyle(.plain)
                                         .padding(.trailing, 36)   // sits left of the chevron
                                         .accessibilityLabel("\(spec.name) progress")
+                                        .accessibilityIdentifier("progressButton-\(spec.id)")
                                     }
                                 }
                         }
@@ -47,6 +50,8 @@ struct ExercisePickerView: View {
                 }
                 .padding(Theme.padding)
             }
+            // A container: its own element, so the controls inside keep their own identifiers.
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("exerciseList")
             .background(Theme.background)
             .fullScreenCover(item: $selected, onDismiss: loadHistory) { spec in
@@ -109,6 +114,7 @@ struct ExercisePickerView: View {
                         .frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Update your health answers")
+                .accessibilityIdentifier("healthAnswersButton")
             }
             Text("Pick a move. Prop your phone up, step back, and I'll coach your form.")
                 .font(Theme.body)

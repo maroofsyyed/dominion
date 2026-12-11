@@ -25,6 +25,7 @@ struct WorkoutView: View {
                     Button("Open Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }
+                    .accessibilityIdentifier("openSettings")
                 }
             case .failed:
                 ContentUnavailableView {
@@ -33,6 +34,7 @@ struct WorkoutView: View {
                     Text("Another app may be using it. Close other camera apps, then try again.")
                 } actions: {
                     Button("Try again") { Task { await model.retry() } }
+                        .accessibilityIdentifier("retryCamera")
                         .buttonStyle(.borderedProminent)
                         .tint(Theme.accent)
                         .foregroundStyle(Theme.onAccent)
@@ -70,6 +72,8 @@ struct WorkoutView: View {
                 if model.stage == .setup {
                     SetupCard(model: model)
                         .transition(.opacity)
+                        // A container: its own element, so the controls inside keep their own identifiers.
+                        .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("setupCard")
                 } else {
                     if let cue = model.cue {
@@ -129,6 +133,7 @@ struct WorkoutView: View {
                     .padding(.vertical, 14)
                     .background(Theme.accent, in: Capsule())
             }
+            .accessibilityIdentifier("endSet")
         }
         .accessibilityElement(children: .contain)
     }
@@ -164,10 +169,11 @@ struct WorkoutView: View {
                         .background(Theme.scrim, in: Circle())
                 }
                 .accessibilityLabel("Close workout")
+                .accessibilityIdentifier("closeWorkout")
                 Spacer()
                 HStack(spacing: 8) {
                     if model.stage == .setup || model.isRecording {
-                        toggle("record.circle", label: "Record this set for testing", isOn: model.isRecording,
+                        toggle("record.circle", id: "recordToggle", label: "Record this set for testing", isOn: model.isRecording,
                                tint: model.isRecording ? Theme.color(for: .critical) : nil) {
                             model.isRecording.toggle()
                         }
@@ -175,11 +181,11 @@ struct WorkoutView: View {
                         .disabled(model.stage != .setup)
                         .accessibilityHint(model.stage == .setup ? "" : "Recording. Change it before the next set.")
                     }
-                    toggle(model.isVoiceOn ? "mic.fill" : "mic.slash", label: "Voice commands", isOn: model.isVoiceOn,
+                    toggle(model.isVoiceOn ? "mic.fill" : "mic.slash", id: "voiceToggle", label: "Voice commands", isOn: model.isVoiceOn,
                            tint: model.isVoiceOn ? Theme.accent : nil) { model.toggleVoice() }
-                    toggle(model.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                    toggle(model.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill", id: "muteToggle",
                            label: "Voice coaching", isOn: !model.isMuted) { model.isMuted.toggle() }
-                    toggle("gauge.with.needle", label: "Latency display", isOn: model.showsHUD) { model.showsHUD.toggle() }
+                    toggle("gauge.with.needle", id: "hudToggle", label: "Latency display", isOn: model.showsHUD) { model.showsHUD.toggle() }
                 }
             }
             HStack(alignment: .top) {
@@ -204,7 +210,7 @@ struct WorkoutView: View {
         .padding(Theme.padding)
     }
 
-    private func toggle(_ symbol: String, label: String, isOn: Bool, tint: Color? = nil,
+    private func toggle(_ symbol: String, id: String, label: String, isOn: Bool, tint: Color? = nil,
                         action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
@@ -215,6 +221,7 @@ struct WorkoutView: View {
         }
         .accessibilityLabel(label)
         .accessibilityValue(isOn ? "On" : "Off")
+        .accessibilityIdentifier(id)
     }
 
     private func close() {
@@ -315,11 +322,6 @@ struct TargetStepper: View {
     }
 
     private func step(_ symbol: String, label: String, delta: Int) -> some View {
-        stepButton(symbol, label: label, delta: delta)
-            .accessibilityIdentifier(delta < 0 ? "targetMinus" : "targetPlus")
-    }
-
-    private func stepButton(_ symbol: String, label: String, delta: Int) -> some View {
         Button { model.adjustTarget(by: delta) } label: {
             Image(systemName: symbol)
                 .font(.title3.weight(.bold))
@@ -329,6 +331,7 @@ struct TargetStepper: View {
         .buttonStyle(.plain)
         .accessibilityLabel(label)
         .accessibilityValue("\(model.targetReps) reps")
+        .accessibilityIdentifier(delta < 0 ? "targetMinus" : "targetPlus")
     }
 }
 
@@ -425,6 +428,8 @@ private struct ReviewSheet: View {
                 .padding(.bottom, 8)
                 .background(Theme.surface)
         }
+        // A container: its own element, so the controls inside keep their own identifiers.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reviewSheet")
         .presentationBackground(Theme.surface)
     }
@@ -442,9 +447,9 @@ private struct ReviewSheet: View {
     }
 
     @ViewBuilder private var chips: some View {
-        chip("Good") { model.checkIn(.fine) }
-        chip("Some discomfort") { model.checkIn(.discomfort) }
-        chip("Pain") { model.checkIn(.pain) }
+        chip("Good", id: "painGood") { model.checkIn(.fine) }
+        chip("Some discomfort", id: "painDiscomfort") { model.checkIn(.discomfort) }
+        chip("Pain", id: "painPain") { model.checkIn(.pain) }
     }
 
     @ViewBuilder private var painAdvice: some View {
@@ -462,6 +467,7 @@ private struct ReviewSheet: View {
     private var buttons: some View {
         HStack {
             Button("Finish", action: onDone)
+                .accessibilityIdentifier("finishWorkout")
                 .font(Theme.body.weight(.semibold))
                 .frame(maxWidth: .infinity).padding(.vertical, 14)
                 .background(Theme.surfaceRaised, in: Capsule())
@@ -472,11 +478,12 @@ private struct ReviewSheet: View {
                         .frame(maxWidth: .infinity).padding(.vertical, 14)
                         .background(Theme.accent, in: Capsule())
                 }
+                .accessibilityIdentifier("nextSet")
             }
         }
     }
 
-    private func chip(_ title: String, action: @escaping () -> Void) -> some View {
+    private func chip(_ title: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font(Theme.body.weight(.semibold))
                 .fixedSize()
@@ -485,6 +492,7 @@ private struct ReviewSheet: View {
                 .background(Theme.surfaceRaised, in: Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
     }
 
     private struct Stat {
@@ -549,6 +557,7 @@ private struct RestCountdown: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Add 15 seconds of rest")
+            .accessibilityIdentifier("addRest")
         }
         .padding(14)
         .background(Theme.surfaceRaised.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))

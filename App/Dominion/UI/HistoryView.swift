@@ -26,12 +26,14 @@ struct HistoryView: View {
                 }
                 .padding(Theme.padding)
             }
+            // A container: its own element, so the controls inside keep their own identifiers.
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("historyView")
             .background(Theme.background)
             .navigationTitle(spec.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.accessibilityIdentifier("historyDone") }
             }
             .task { points = SessionHistory.sessions(AppData.history.records(for: spec.id), exercise: spec) }
         }
@@ -82,7 +84,7 @@ struct HistoryView: View {
     // MARK: - Charts (one measure per chart, one series each, so no legend)
 
     private var rangeChart: some View {
-        chartCard(title: "Range of motion", caption: "Best \(spec.reps?.metric ?? "") angle each session. Up is more range.") {
+        chartCard(id: "rangeChart", title: "Range of motion", caption: "Best \(spec.reps?.metric ?? "") angle each session. Up is more range.") {
             Chart {
                 ForEach(points.filter { $0.bestRange != nil }) { p in
                     LineMark(x: .value("Day", p.day, unit: .day), y: .value("Angle", p.bestRange ?? 0))
@@ -109,7 +111,7 @@ struct HistoryView: View {
 
     private var volumeChart: some View {
         let isHold = spec.mode == .hold
-        return chartCard(title: isHold ? "Longest hold" : "Best set",
+        return chartCard(id: "volumeChart", title: isHold ? "Longest hold" : "Best set",
                          caption: isHold ? "Seconds, longest hold each session." : "Most reps in one set each session.") {
             Chart {
                 ForEach(points) { p in
@@ -150,7 +152,7 @@ struct HistoryView: View {
         }
     }
 
-    private func chartCard<C: View>(title: String, caption: String, @ViewBuilder chart: () -> C) -> some View {
+    private func chartCard<C: View>(id: String, title: String, caption: String, @ViewBuilder chart: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(Theme.body.weight(.semibold))
             Text(caption).font(Theme.caption).foregroundStyle(Theme.textSecondary)
@@ -162,6 +164,7 @@ struct HistoryView: View {
                     }))
                 .chartXAxis { AxisMarks(values: .stride(by: .day, count: tickStride)) { _ in AxisValueLabel(format: .dateTime.day().month(.abbreviated)) } }
                 .frame(height: 180)
+                .accessibilityIdentifier(id)
                 // Each mark reads its day and value, and VoiceOver offers the chart as an audio graph.
         }
         .padding(14)

@@ -29,6 +29,8 @@ struct OnboardingView: View {
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: page)
+        // A container: its own element, so the controls inside keep their own identifiers.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("onboarding")
     }
 
@@ -48,7 +50,7 @@ struct OnboardingView: View {
                 .font(Theme.caption)
                 .foregroundStyle(Theme.textSecondary)
             Spacer()
-            primaryButton("Get started") { page = .questions }
+            primaryButton("Get started", id: "getStarted") { page = .questions }
         }
         .padding(24)
     }
@@ -62,12 +64,12 @@ struct OnboardingView: View {
                         .font(Theme.body)
                         .foregroundStyle(Theme.textSecondary)
                     ForEach(SafetyGuard.screeningQuestions) { q in
-                        QuestionRow(text: q.text, answer: binding(for: q.id))
+                        QuestionRow(id: q.id, text: q.text, answer: binding(for: q.id))
                     }
                 }
                 .padding(24)
             }
-            primaryButton("Continue", enabled: allAnswered) { finishQuestions() }
+            primaryButton("Continue", id: "continueButton", enabled: allAnswered) { finishQuestions() }
                 .padding(24)
         }
     }
@@ -88,12 +90,13 @@ struct OnboardingView: View {
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
-            primaryButton("I understand, continue") {
+            primaryButton("I understand, continue", id: "acknowledgeAdvice") {
                 onDone(ScreeningRecord(answers: answers, acknowledgedAdvice: true))
             }
             Button("Change my answers") { page = .questions }
                 .font(Theme.body.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityIdentifier("changeAnswers")
         }
         .padding(24)
     }
@@ -128,7 +131,8 @@ struct OnboardingView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func primaryButton(_ title: String, enabled: Bool = true, action: @escaping () -> Void) -> some View {
+    private func primaryButton(_ title: String, id: String, enabled: Bool = true,
+                               action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(Theme.body.weight(.semibold))
@@ -138,10 +142,12 @@ struct OnboardingView: View {
                 .background(Theme.accent.opacity(enabled ? 1 : 0.35), in: Capsule())
         }
         .disabled(!enabled)
+        .accessibilityIdentifier(id)
     }
 }
 
 private struct QuestionRow: View {
+    let id: String
     let text: String
     @Binding var answer: Bool?
 
@@ -169,5 +175,6 @@ private struct QuestionRow: View {
         .buttonStyle(.plain)
         .accessibilityLabel("\(title): \(text)")
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("answer-\(id)-\(value ? "yes" : "no")")
     }
 }

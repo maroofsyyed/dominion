@@ -16,11 +16,13 @@ import SwiftUI
 /// | `-demoHistory 14` | Seed 14 days of history in a separate demo store (never Documents/History) |
 /// | `-demoWorkout squat` | Open that exercise, with synthetic poses instead of the camera |
 /// | `-demoScript clean\|faults\|lost\|hold` | Which motion plays |
-/// | `-demoStage setup\|live\|review\|rest\|history` | Go to and hold a state for a screenshot |
+/// | `-demoStage setup\|live\|review\|rest\|history\|denied\|failed` | Go to and hold a state for a screenshot |
 /// | `-demoTarget 3` | Override the rep target, to reach the countdown and bonus reps quickly |
 enum DemoMode {
     enum Stage: String {
         case setup, live, review, rest, history
+        /// The camera states a Simulator can't produce: permission denied, camera failed to start.
+        case denied, failed
     }
 
     private static var defaults: UserDefaults { .standard }

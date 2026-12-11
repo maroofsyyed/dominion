@@ -15,19 +15,21 @@ struct LatencyHUD: View {
         }
         .font(Theme.mono)
         .padding(8)
-        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
+        .background(Theme.scrim, in: RoundedRectangle(cornerRadius: 10))
         .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("latencyHUD")
     }
 
     private func ms(_ v: Double) -> String { v.isNaN ? "—" : String(format: "%.1f ms", v) }
 
     private func row(_ label: String, _ value: String, ok: Bool) -> some View {
         HStack(spacing: 6) {
-            Circle().fill(ok ? Color.green : Color.red).frame(width: 6, height: 6)
-            Text(label).foregroundStyle(Theme.textSecondary)
+            Circle().fill(ok ? Theme.accent : Theme.color(for: .critical)).frame(width: 6, height: 6)
+            Text(label).foregroundStyle(.white.opacity(0.85)).fixedSize()
             Spacer(minLength: 8)
-            Text(value).foregroundStyle(.white)
+            Text(value).foregroundStyle(.white).fixedSize()
         }
-        .frame(width: 150)
+        .frame(minWidth: 170)
     }
 }
