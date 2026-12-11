@@ -17,12 +17,8 @@ import SwiftUI
 /// | `-demoWorkout squat` | Open that exercise, with synthetic poses instead of the camera |
 /// | `-demoScript clean\|faults\|lost\|hold` | Which motion plays |
 /// | `-demoStage setup\|live\|review\|rest\|history\|denied\|failed` | Go to and hold a state for a screenshot |
-<<<<<<< HEAD
-/// | `-demoGhost intro` | Play the ghost coach's intro loop (demo mode skips it so other tests aren't covered) |
-/// | `-demoTrainedToday YES` | Seeded history includes today's sets: Today shows "Done for today" |
-=======
 /// | `-demoGhost intro\|hold` | Play the ghost coach's intro (demo skips it so other tests aren't covered); `hold` keeps it on screen |
->>>>>>> claude/ghost-coach
+/// | `-demoTrainedToday YES` | Seeded history includes today's sets: Today shows "Done for today" |
 /// | `-demoTarget 3` | Override the rep target, to reach the countdown and bonus reps quickly |
 enum DemoMode {
     enum Stage: String {
