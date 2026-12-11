@@ -143,6 +143,10 @@ struct WorkoutView: View {
                         .frame(maxWidth: 220, alignment: .leading)
                 }
             }
+            // Same solid scrim as the buttons and cues: readable over any camera background.
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Theme.scrim, in: RoundedRectangle(cornerRadius: 14))
             .padding(.leading, 4)
             Spacer()
             VStack(alignment: .trailing, spacing: 8) {
