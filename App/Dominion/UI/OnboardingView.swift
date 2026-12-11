@@ -8,6 +8,7 @@ struct OnboardingView: View {
 
     @State private var page: Page
     @State private var answers: [String: Bool]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// `startAtQuestions` skips the welcome page, for updating answers later.
     init(startAtQuestions: Bool = false, onDone: @escaping (ScreeningRecord) -> Void) {
@@ -27,7 +28,7 @@ struct OnboardingView: View {
             case .advice: advice
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: page)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: page)
     }
 
     // MARK: - Pages
