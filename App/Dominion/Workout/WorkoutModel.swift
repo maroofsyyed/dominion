@@ -54,6 +54,10 @@ final class WorkoutModel {
     private(set) var recordingStatus: String?
     let script: CaptureScript
     var isMuted = false { didSet { speech.isMuted = isMuted } }
+    /// Hands-free commands ("done", "next set", "more time"), recognised on the device. Opt-in.
+    private(set) var isVoiceOn = false
+    /// Why voice commands couldn't start, shown briefly under the set number.
+    private(set) var voiceNotice: String?
 
     @ObservationIgnored private var cuePolicy = CuePolicy()
     @ObservationIgnored private var setupMonitor: SetupMonitor
@@ -78,6 +82,9 @@ final class WorkoutModel {
     @ObservationIgnored private var rest: RestTimer?
     @ObservationIgnored private var restStartedAt: TimeInterval = 0
     @ObservationIgnored private var restTask: Task<Void, Never>?
+    @ObservationIgnored private let listener = VoiceCommandListener()
+    /// The last cue or review, for "say that again".
+    @ObservationIgnored private var lastImportantLine: String?
 
     /// Reps exercises end automatically after this long without a new rep.
     static let autoEndAfter: TimeInterval = 8
@@ -127,6 +134,8 @@ final class WorkoutModel {
     func stop() {
         reviewTask?.cancel()
         restTask?.cancel()
+        listener.stop()
+        try? speech.setListening(false)
         cueHideTask?.cancel()
         pipeline.stop()
         speech.stop()
@@ -166,6 +175,7 @@ final class WorkoutModel {
             self.review = result
             // Never talk over a pain answer.
             if self.painAction == nil {
+                self.lastImportantLine = result.text
                 self.speech.say(result.text + " How did that feel?", interrupt: true)
             }
         }
@@ -182,6 +192,72 @@ final class WorkoutModel {
         }
         if case .stop = action { return }
         startRest(RestTimer.suggested(for: summary, pain: response))
+    }
+
+    // MARK: - Voice commands
+
+    func toggleVoice() {
+        if isVoiceOn {
+            listener.stop()
+            try? speech.setListening(false)
+            isVoiceOn = false
+            return
+        }
+        Task {
+            switch await listener.prepare() {
+            case let .unavailable(reason):
+                showVoiceNotice(reason)
+            case .ready:
+                do {
+                    try speech.setListening(true)
+                    listener.isCoachSpeaking = { [weak self] in self?.speech.isSpeaking ?? false }
+                    listener.onCommand = { [weak self] in self?.handle($0) }
+                    try listener.start()
+                    isVoiceOn = true
+                    speech.say("Listening. Say done, next set, or more time.")
+                } catch {
+                    try? speech.setListening(false)
+                    showVoiceNotice("Couldn't start the microphone.")
+                }
+            }
+        }
+    }
+
+    private func showVoiceNotice(_ text: String) {
+        voiceNotice = text
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            if self?.voiceNotice == text { self?.voiceNotice = nil }
+        }
+    }
+
+    /// Commands act only where they make sense; anything else is ignored rather than guessed at.
+    private func handle(_ command: VoiceCommand) {
+        switch (command, stage) {
+        case (.endSet, .live):
+            speech.say("Set done.", interrupt: true)
+            endSet()
+        case (.nextSet, .review):
+            nextSet()
+        case (.moreRest, .review) where rest != nil:
+            addRest(15)
+            speech.say("15 more seconds.", interrupt: true)
+        case (.repeatLast, _):
+            if let line = lastImportantLine { speech.say(line, interrupt: true) }
+        case (.mute, _):
+            isMuted = true
+        case (.unmute, _):
+            isMuted = false
+            speech.say("I'm back.")
+        case (.feltFine, .review) where painAction == nil:
+            checkIn(.fine)
+        case (.feltDiscomfort, .review) where painAction == nil:
+            checkIn(.discomfort)
+        case (.feltPain, .review) where painAction == nil:
+            checkIn(.pain)
+        default:
+            break
+        }
     }
 
     /// Adds (or removes) rest time from the review sheet.
@@ -491,6 +567,7 @@ final class WorkoutModel {
 
     private func show(_ cue: Cue) {
         self.cue = cue
+        lastImportantLine = cue.text
         speech.say(cue.text, interrupt: cue.severity == .critical)
         cueHideTask?.cancel()
         cueHideTask = Task { [weak self] in

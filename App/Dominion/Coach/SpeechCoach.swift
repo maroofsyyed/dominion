@@ -56,6 +56,25 @@ final class SpeechCoach: NSObject {
 
     var isSpeaking: Bool { synthesizer.isSpeaking }
 
+    /// While voice commands are on, the session records too and stays active between lines
+    /// (deactivating it would stop the microphone). Music mixes in without ducking meanwhile.
+    private(set) var isListening = false
+
+    func setListening(_ on: Bool) throws {
+        guard on != isListening else { return }
+        if on {
+            try audioSession.setCategory(.playAndRecord, mode: .default,
+                                         options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP])
+            try audioSession.setActive(true)
+            isSessionActive = true
+            isListening = true
+        } else {
+            isListening = false
+            try? audioSession.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .mixWithOthers])
+            releaseSession()
+        }
+    }
+
     func stop() {
         synthesizer.stopSpeaking(at: .immediate)
         releaseSession()
@@ -72,7 +91,7 @@ final class SpeechCoach: NSObject {
     }
 
     private func releaseSession() {
-        guard isSessionActive, !synthesizer.isSpeaking else { return }
+        guard isSessionActive, !synthesizer.isSpeaking, !isListening else { return }
         isSessionActive = false
         try? audioSession.setActive(false, options: .notifyOthersOnDeactivation)
     }

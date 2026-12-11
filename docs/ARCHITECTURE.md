@@ -95,7 +95,7 @@ What we take from each product in the research, and where it lands:
 | Tempo | Rep and tempo tracking feeding progressive programs | Tempo per rep; rest adapts to the set (longer when reps slowed); progression engine that adjusts sets and variations | MVP (rest) / Phase 2 |
 | QuickPose | "Limb not visible" feedback and modular feature API | Camera setup check before every set; tracking-lost events | MVP |
 | FormCoach (research) | Model critique against a reference | Opt-in post-workout deep review, keypoints only | Phase 2 |
-| Gemini Live builds | Natural real-time voice conversation | Hands-free voice commands ("next set", "how many left") | Phase 2 |
+| Gemini Live builds | Natural real-time voice conversation | Hands-free voice commands ("done", "next set", "more time", "say that again", and answering "How did that feel?" by voice), recognised on the device only; open voice Q&A later | MVP (commands) / Phase 2 (Q&A) |
 
 ## Platform choices
 

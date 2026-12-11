@@ -25,6 +25,8 @@ targets:
       properties:
         CFBundleDisplayName: Dominion
         NSCameraUsageDescription: "Dominion watches your form through the camera. Video never leaves your iPhone."
+        NSMicrophoneUsageDescription: "Only if you turn on voice commands: Dominion listens for words like \"done\" and \"next set\". Nothing is recorded."
+        NSSpeechRecognitionUsageDescription: "Voice commands are recognised on your iPhone. Audio never leaves the device."
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
