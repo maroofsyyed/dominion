@@ -136,8 +136,8 @@ final class DemoPoseSource: PoseSource, @unchecked Sendable {
     }
 
     func start() {
-        queue.async {
-            guard self.timer == nil else { return }
+        queue.async { [weak self] in
+            guard let self, self.timer == nil else { return }
             let timer = DispatchSource.makeTimerSource(queue: self.queue)
             timer.schedule(deadline: .now(), repeating: .milliseconds(33))
             timer.setEventHandler { [weak self] in self?.tick() }

@@ -42,7 +42,8 @@ struct GhostCoachView: View {
         .task {
             // No motion to watch: give the stills a moment, then hand back.
             guard let onFinish else { return }
-            try? await Task.sleep(for: .seconds(3))
+            // A dismissed view's task is cancelled: then it must not close a newer demo.
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
             onFinish()
         }
     }

@@ -35,6 +35,21 @@ final class GhostReferenceTests: XCTestCase {
         XCTAssertEqual(a.timestamp, b.timestamp, accuracy: 1e-9)
     }
 
+    /// A frame with a missing joint (Vision dropped the knee) is never chosen as the bottom still.
+    func testBottomStillSkipsFramesWithMissingJoints() throws {
+        let spec = Fixtures.spec("squat")
+        let reference = try XCTUnwrap(GhostReference.bundled("squat"))
+        var frames = reference.trace.poseFrames
+        var broken = frames[5]
+        broken.keypoints[.leftKnee] = nil
+        broken.keypoints[.rightKnee] = nil
+        frames[5] = broken
+        let trace = PoseTrace(exerciseID: "squat", aspectRatio: reference.aspectRatio, frames: frames)
+        let stills = GhostReference(exerciseID: "squat", trace: trace).keyFrames(spec: spec)
+        XCTAssertEqual(stills.count, 3)
+        XCTAssertNotNil(stills[1].keypoints[.leftKnee], "the bottom still has its knees")
+    }
+
     func testCoachVideoNeedsEvalAndSize() {
         XCTAssertFalse(CoachVideoReference(exerciseID: "squat", fileName: "squat.mov", bytes: 400_000, passedEval: false).isUsable)
         XCTAssertFalse(CoachVideoReference(exerciseID: "squat", fileName: "squat.mov", bytes: 600_000, passedEval: true).isUsable)
