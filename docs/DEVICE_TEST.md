@@ -106,6 +106,18 @@ cd ~/dominion/Packages/FormEngine && swift run dominion-eval ../../recordings
 Expect a report like `forward-lean: precision 1.00, recall 1.00 (tp 3, fp 0, fn 0)`.
 Repeat once for the forearm plank (the script asks you to sag, then pike your hips).
 
+## 9. Onboarding, rest and progress
+
+| Do this | Expect |
+|---|---|
+| Delete the app, reinstall, open it | Welcome page with four promises, then seven yes/no questions; Continue stays dim until all are answered |
+| Answer one question Yes | "Check in with a professional first" page; "I understand, continue" opens the exercise list |
+| Tap the heart icon on the exercise list | Your answers, editable |
+| Do a squat set, tap **Good** on the summary | Voice: "Rest. 60 seconds."; a big countdown; "+15 s" adds time; at 10 s "10 seconds. Get set up."; at 0 "Next set." and setup starts by itself |
+| Tap **Some discomfort** instead | The ease-off message, then 90 s of rest |
+| Finish, go back to the list | The squat row says "Last: N reps, now" |
+| Tomorrow, do a deeper squat set | Summary shows "More range than last time: …° vs …°" |
+
 ## Results
 
 | Check | Pass / fail | Notes |
@@ -124,6 +136,9 @@ Repeat once for the forearm plank (the script asks you to sag, then pike your hi
 | Airplane mode | | |
 | Record mode squat: labelled, report printed | | |
 | Record mode plank: labelled, report printed | | |
+| Onboarding and screening | | |
+| Rest timer spoken, next set starts itself | | |
+| Last set shown on the list | | |
 
 If something fails, note the exercise, what you did, and what you saw or heard. A screen recording
 helps (Control Centre > Screen Recording; the recording stays on your phone).

@@ -263,6 +263,12 @@ private struct ReviewSheet: View {
                         stat("\(model.summary.faultCounts.reduce(0) { $0 + $1.count })", "corrections")
                     }
                 }
+                if let headline = model.progress.headline {
+                    Label(headline, systemImage: "chart.line.uptrend.xyaxis")
+                        .font(Theme.body.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if let review = model.review {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: review.source == .model ? "sparkles" : "text.bubble")
@@ -278,6 +284,9 @@ private struct ReviewSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 painCheckIn
+                if let left = model.restRemaining {
+                    RestCountdown(seconds: left, onAdd: { model.addRest(15) })
+                }
                 buttons
             }
             .padding(24)
@@ -343,6 +352,40 @@ private struct ReviewSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(Theme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+/// Rest between sets. Big enough to read from where you train; the next set starts by itself.
+private struct RestCountdown: View {
+    let seconds: Int
+    let onAdd: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Rest").font(Theme.caption).foregroundStyle(Theme.textSecondary)
+                Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
+                    .font(Theme.display(56))
+                    .monospacedDigit()
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(reduceMotion ? nil : .snappy, value: seconds)
+                Text("Next set starts by itself").font(Theme.caption).foregroundStyle(Theme.textSecondary)
+            }
+            Spacer()
+            Button(action: onAdd) {
+                Text("+15 s")
+                    .font(Theme.body.weight(.semibold))
+                    .frame(minWidth: 64, minHeight: 44)
+                    .background(Theme.surfaceRaised, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Add 15 seconds of rest")
+        }
+        .padding(14)
+        .background(Theme.surfaceRaised.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Rest, \(seconds) seconds left")
     }
 }
 

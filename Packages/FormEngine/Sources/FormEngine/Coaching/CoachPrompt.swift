@@ -13,11 +13,12 @@ public enum CoachPrompt {
     - This is fitness coaching, not medical advice. Never diagnose or mention injuries or conditions.
     - If a fault started late in the set and FATIGUE is listed, say it appeared as they tired and suggest fewer reps or a rest.
     - If the person reports pain, tell them to stop the exercise.
+    - If PROGRESS shows more range, more reps or a longer hold than last session, you may mention it in a few words. Never claim progress that is not listed.
     """
 
     /// The end-of-set prompt.
     public static func setReview(_ summary: SetSummary, exercise: ExerciseSpec, setNumber: Int? = nil,
-                                 previous: SetSummary? = nil) -> String {
+                                 previous: SetSummary? = nil, progress: SessionProgress = .empty) -> String {
         var lines: [String] = []
         lines.append("EXERCISE: \(exercise.name)\(setNumber.map { " (set \($0))" } ?? "")")
         switch summary.mode {
@@ -49,6 +50,10 @@ public enum CoachPrompt {
         if let previous {
             lines.append("PREVIOUS SET: \(previous.reps.count) reps, \(previous.cleanReps) clean; faults: "
                          + (previous.topFaults.isEmpty ? "none" : previous.topFaults.map(\.title).joined(separator: ", ")))
+        }
+        if !progress.facts.isEmpty {
+            lines.append("PROGRESS SINCE LAST SESSION:")
+            lines += progress.facts.map { "- " + $0 }
         }
         lines.append("Write the spoken feedback for the rest period now.")
         return lines.joined(separator: "\n")

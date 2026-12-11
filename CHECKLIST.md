@@ -24,7 +24,8 @@ Work top to bottom. Tick items as you go.
 2. [ ] `cd ~/dominion && git pull && scripts/run-on-device.sh`
 3. [ ] docs/DEVICE_TEST.md steps 0–7 (the app works end to end), fill in the results table
 4. [ ] docs/DEVICE_TEST.md step 8: one recorded squat set and one recorded plank, then `swift run dominion-eval`
-5. [ ] Paste the HUD numbers and the eval report into the chat; I'll turn them into PR 6
+5. [ ] Merge PR 6 (onboarding, rest timer, progress) once CI is green, reinstall, run DEVICE_TEST step 9
+6. [ ] Paste the HUD numbers, the results table and the eval report into the chat; I'll turn them into the tuning PR
 
 ## Data (PR 5 onward)
 Record mode labels as you go: the app tells you what to do, so no separate labelling step.
