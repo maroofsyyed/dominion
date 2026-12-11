@@ -20,3 +20,6 @@ App/*.xcodeproj
 recordings/
 App/Dominion/Info.plist
 App/.team
+
+# Simulator screenshots from ui-verify
+screenshots/
