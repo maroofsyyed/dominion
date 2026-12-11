@@ -6,6 +6,7 @@
   "cameraView": "side",
   "setup": "Prop the phone at bar height, screen facing you, about 2.5 m to your side. Hang under a low bar with your body straight and heels on the floor.",
   "status": "draft",
+  "harder": "pull-up",
   "metrics": {
     "elbow": {
       "type": "angle",

@@ -6,6 +6,7 @@
   "cameraView": "side",
   "setup": "Prop the phone on the floor, screen facing you, about 2 m to your side. Start in a high plank with arms straight.",
   "status": "draft",
+  "harder": "pike-push-up",
   "metrics": {
     "elbow": {
       "type": "angle",
