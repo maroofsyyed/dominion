@@ -127,6 +127,22 @@ Repeat once for the forearm plank (the script asks you to sag, then pike your hi
 | Turn on VoiceOver and swipe | The table reads each session; the charts are skipped (same numbers) |
 | An exercise you've never trained | No chart button on its row |
 
+## 11. Voice commands
+
+Turn on the mic button (top right). Allow the microphone and speech recognition. You hear "Listening…".
+
+| Say this | When | Expect |
+|---|---|---|
+| "Done" | during a squat set | "Set done." and the summary opens |
+| "Good" / "A bit sore" / "Pain" | on the summary, after "How did that feel?" | Same as tapping the chip (pain stops the exercise) |
+| "More time" | during rest | "15 more seconds." and the countdown grows |
+| "Next set" | during rest | Rest ends, setup starts |
+| "Say that again" | any time | The last cue or review is repeated |
+| "Be quiet" then "Talk to me" | any time | Voice off, then "I'm back." |
+| Play music, train normally | a full set | No command fires from the music or from the coach's own voice |
+
+If the button shows a note instead ("needs on-device speech recognition"), write down the iPhone model.
+
 ## Results
 
 | Check | Pass / fail | Notes |
@@ -149,6 +165,8 @@ Repeat once for the forearm plank (the script asks you to sag, then pike your hi
 | Rest timer spoken, next set starts itself | | |
 | Last set shown on the list | | |
 | Progress screen | | |
+| Voice commands | | |
+| No false triggers with music | | |
 
 If something fails, note the exercise, what you did, and what you saw or heard. A screen recording
 helps (Control Centre > Screen Recording; the recording stays on your phone).

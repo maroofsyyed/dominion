@@ -155,12 +155,19 @@ struct HistoryView: View {
                     set: { newValue in
                         selectedDay = newValue.flatMap { d in points.min { abs($0.day.timeIntervalSince(d)) < abs($1.day.timeIntervalSince(d)) }?.day }
                     }))
-                .chartXAxis { AxisMarks(values: .stride(by: .day, count: max(1, points.count / 4))) { _ in AxisValueLabel(format: .dateTime.day().month(.abbreviated)) } }
+                .chartXAxis { AxisMarks(values: .stride(by: .day, count: tickStride)) { _ in AxisValueLabel(format: .dateTime.day().month(.abbreviated)) } }
                 .frame(height: 180)
                 .accessibilityHidden(true)   // the table below carries the same numbers for VoiceOver
         }
         .padding(14)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.corner))
+    }
+
+    /// About four date labels across the span, however far apart the sessions are.
+    private var tickStride: Int {
+        guard let first = points.first?.day, let last = points.last?.day else { return 1 }
+        let days = Int((last.timeIntervalSince(first) / 86_400).rounded())
+        return max(1, days / 4)
     }
 
     // MARK: - Table (the accessible view of the same data)

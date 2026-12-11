@@ -1,0 +1,52 @@
+import Foundation
+
+/// Hands-free control from across the room. The app turns on-device speech recognition into text;
+/// this decides which command, if any, the person just said. What a command does depends on the
+/// workout stage, so the app ignores commands that don't fit the moment.
+public enum VoiceCommand: String, Sendable, CaseIterable, Equatable {
+    case endSet, nextSet, moreRest, repeatLast, mute, unmute
+    /// Answers to "How did that feel?"
+    case feltFine, feltDiscomfort, feltPain
+
+    /// Phrases in plain words. When several match, the one that ends latest wins (what was said
+    /// last), then the longer one ("no pain" over "pain", "stop talking" over "stop").
+    public static let phrases: [(String, VoiceCommand)] = [
+        ("done", .endSet), ("end set", .endSet), ("end the set", .endSet), ("finish set", .endSet),
+        ("finished", .endSet), ("stop", .endSet), ("stop set", .endSet), ("that s it", .endSet),
+        ("next set", .nextSet), ("next", .nextSet), ("ready", .nextSet), ("let s go", .nextSet),
+        ("skip rest", .nextSet), ("skip", .nextSet), ("start", .nextSet), ("start set", .nextSet),
+        ("more time", .moreRest), ("more rest", .moreRest), ("add time", .moreRest), ("wait", .moreRest),
+        ("hold on", .moreRest),
+        ("say again", .repeatLast), ("say that again", .repeatLast), ("repeat", .repeatLast),
+        ("what was that", .repeatLast), ("pardon", .repeatLast),
+        ("quiet", .mute), ("be quiet", .mute), ("mute", .mute), ("stop talking", .mute),
+        ("unmute", .unmute), ("talk to me", .unmute), ("speak up", .unmute),
+        ("good", .feltFine), ("felt good", .feltFine), ("fine", .feltFine), ("all good", .feltFine),
+        ("great", .feltFine), ("no pain", .feltFine),
+        ("not good", .feltDiscomfort), ("not great", .feltDiscomfort), ("not fine", .feltDiscomfort),
+        ("discomfort", .feltDiscomfort), ("some discomfort", .feltDiscomfort), ("sore", .feltDiscomfort),
+        ("uncomfortable", .feltDiscomfort),
+        ("pain", .feltPain), ("painful", .feltPain), ("hurts", .feltPain), ("it hurts", .feltPain),
+        ("ouch", .feltPain),
+    ]
+
+    /// Lowercase words separated by single spaces, padded so whole-word matching is a substring test.
+    static func normalize(_ text: String) -> String {
+        let words = text.lowercased().unicodeScalars.map { CharacterSet.letters.contains($0) ? Character($0) : " " }
+        return " " + String(words).split(separator: " ").joined(separator: " ") + " "
+    }
+
+    /// The command in `text`, or nil. Pass only speech heard since the last command.
+    public static func parse(_ text: String) -> VoiceCommand? {
+        let haystack = normalize(text)
+        var best: (end: String.Index, length: Int, command: VoiceCommand)?
+        for (phrase, command) in phrases {
+            guard let range = haystack.range(of: " \(phrase) ", options: .backwards) else { continue }
+            // The match's last letter, not its trailing space, so overlapping phrases compare fairly.
+            let end = haystack.index(before: range.upperBound)
+            if let b = best, end < b.end || (end == b.end && phrase.count <= b.length) { continue }
+            best = (end, phrase.count, command)
+        }
+        return best?.command
+    }
+}
