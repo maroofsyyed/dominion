@@ -129,7 +129,7 @@ struct WorkoutView: View {
                             .foregroundStyle(Theme.accent).textCase(.uppercase)
                         GhostCoachView(reference: ghost, spec: model.spec, onFinish: introFinish, stillsOnly: introFinish == nil)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        if let watch = model.spec.watch, !watch.isEmpty {
+                        if let watch = model.spec.watchPoints, !watch.isEmpty {
                             VStack(alignment: .leading, spacing: 10) {
                                 ForEach(watch, id: \.self) { point in
                                     Label(point, systemImage: "circle.fill")

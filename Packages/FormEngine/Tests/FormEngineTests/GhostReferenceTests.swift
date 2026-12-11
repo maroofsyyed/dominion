@@ -30,9 +30,10 @@ final class GhostReferenceTests: XCTestCase {
     /// The form preview shows two short things to watch for every exercise with a ghost coach.
     func testEveryGhostExerciseHasTwoThingsToWatch() {
         for id in GhostReference.exerciseIDs {
-            let watch = Fixtures.spec(id).watch ?? []
+            let watch = Fixtures.spec(id).watchPoints ?? []
             XCTAssertEqual(watch.count, 2, id)
-            XCTAssertTrue(watch.allSatisfy { $0.count <= 34 && !$0.hasSuffix(".") }, "\(id): short, no full stop: \(watch)")
+            // FORM_REFERENCE: positive, at most 5 words, no full stop.
+            XCTAssertTrue(watch.allSatisfy { $0.split(separator: " ").count <= 5 && !$0.hasSuffix(".") }, "\(id): \(watch)")
         }
     }
 
