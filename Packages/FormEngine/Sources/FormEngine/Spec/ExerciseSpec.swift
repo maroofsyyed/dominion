@@ -238,6 +238,8 @@ public struct ExerciseSpec: Codable, Sendable, Equatable, Identifiable {
     public var harder: String?
     /// Two short things to watch, shown with the ghost coach's form preview ("Chest up").
     public var watch: [String]?
+    /// Equipment the exercise can't be done without. Nil: bodyweight only.
+    public var requires: [Equipment]?
 
     public init(id: String, name: String, category: ExerciseCategory, mode: ExerciseMode,
                 cameraView: CameraView, setup: String, status: SpecStatus = .draft,

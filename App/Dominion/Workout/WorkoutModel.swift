@@ -510,6 +510,7 @@ final class WorkoutModel {
         // They're in position and starting: the full-screen demo gives way to the camera.
         if ghostShowing == .fullScreen { ghostShowing = nil }
         cuePolicy = CuePolicy()
+        cuePolicy.name = AppData.profile?.name   // praise only: "Nice, Sam. 5 clean reps in a row." 
         recordingThisSet = isRecording
         holdStartedAt = nil
         pipeline.resetEngine(recording: recordingThisSet)

@@ -25,7 +25,8 @@ struct ExercisePickerView: View {
                     .accessibilityIdentifier("categoryPicker")
 
                     LazyVStack(spacing: 12) {
-                        ForEach(library.exercises(in: category)) { spec in
+                        // Equipment from day one hides what they can't do (nil for older profiles: show everything).
+                        ForEach(library.exercises(in: category, owning: AppData.profile?.equipment)) { spec in
                             Button { selected = spec } label: {
                                 ExerciseRow(spec: spec, last: latest[spec.id], plan: plans[spec.id], library: library)
                             }

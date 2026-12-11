@@ -21,21 +21,58 @@ final class InteractionTests: XCTestCase {
         answerAll(app, "no")
         XCTAssertTrue(continueButton.isEnabled)
         tap(continueButton)
-        tap(app.buttons["allowCamera"])
-        XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
+        finishFirstRun(app)
         XCTAssertTrue(app.staticTexts["Build strength · 3 days a week"].exists, "Today uses the answers")
         XCTAssertTrue(app.staticTexts["2 × 6"].firstMatch.exists, "'New to this' starts at 6 reps, 2 sets")
     }
 
-    /// Back goes to the previous question; the welcome page has none.
+    /// Back goes to the previous page.
     func testOnboardingBack() {
         let app = launch(["-demoResetOnboarding", "YES"])
         tap(app.buttons["getStarted"])
+        tap(app.buttons["nameContinue"])
         tap(app.buttons["choice-strength"])
         tap(app.buttons["onboardingBack"])
         XCTAssertTrue(app.buttons["choice-strength"].waitForExistence(timeout: 3), "back on the goal page")
         tap(app.buttons["onboardingBack"])
-        XCTAssertTrue(app.buttons["getStarted"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["nameContinue"].waitForExistence(timeout: 3), "back on the name page")
+    }
+
+    /// A name and a pull-up bar: the bar unlocks pull-ups; without it they're hidden. The voice primer
+    /// turns voice commands on, and the plan reveal shows the session.
+    func testNameEquipmentVoiceAndPlan() {
+        let app = launch(["-demoResetOnboarding", "YES"])
+        tap(app.buttons["getStarted"])
+        personalise(app, level: "choice-regular", name: "sam", equipment: ["pullUpBar"])
+        answerAll(app, "no")
+        tap(app.buttons["continueButton"])
+        tap(app.buttons["allowCamera"])
+        tap(app.buttons["phoneSetupSkip"], timeout: 10)
+        tap(app.buttons["voiceOn"])
+        let summary = app.staticTexts["planSummary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        XCTAssertTrue(summary.label.hasPrefix("3 exercises, about"), summary.label)
+        tap(app.buttons["planStart"])
+        tap(app.buttons["allExercises"], timeout: 5)
+        XCTAssertTrue(app.buttons["exerciseRow-pull-up"].waitForExistence(timeout: 5), "the bar unlocks pull-ups")
+        XCTAssertFalse(app.buttons["exerciseRow-dip"].exists, "no dip bars, no dips")
+        tap(app.buttons["listDone"])
+        tap(app.buttons["openSettingsScreen"])
+        XCTAssertEqual(app.switches["settingVoiceCommands"].firstMatch.value as? String, "1", "voice primer turned it on")
+    }
+
+    /// No equipment: pull-ups and dips are hidden.
+    func testNoEquipmentHidesBarExercises() {
+        let app = launch(["-demoResetOnboarding", "YES"])
+        tap(app.buttons["getStarted"])
+        personalise(app, level: "choice-new")
+        answerAll(app, "no")
+        tap(app.buttons["continueButton"])
+        finishFirstRun(app)
+        tap(app.buttons["allExercises"])
+        XCTAssertTrue(app.buttons["exerciseRow-squat"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["exerciseRow-pull-up"].exists)
+        XCTAssertFalse(app.buttons["exerciseRow-dip"].exists)
     }
 
     /// A "Yes" leads to the advice page; "Change my answers" goes back; acknowledging continues.
@@ -53,8 +90,7 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.buttons["answer-joint-yes"].isSelected, "answers are kept")
         tap(app.buttons["continueButton"])
         tap(app.buttons["acknowledgeAdvice"])
-        tap(app.buttons["allowCamera"])
-        XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
+        finishFirstRun(app)
     }
 
     // MARK: - Exercise list and progress
@@ -360,9 +396,27 @@ final class InteractionTests: XCTestCase {
         element.tap()
     }
 
-    /// The four one-tap pages: goal, level, days, focus.
-    private func personalise(_ app: XCUIApplication, level: String) {
+    /// Name (skipped), the four one-tap pages (goal, level, days, focus), then equipment (none).
+    private func personalise(_ app: XCUIApplication, level: String, name: String? = nil, equipment: [String] = []) {
+        if let name {
+            let field = app.textFields["nameField"]
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.typeText(name)
+        }
+        tap(app.buttons["nameContinue"])
         for choice in ["choice-strength", level, "choice-3", "choice-fullBody"] { tap(app.buttons[choice]) }
+        for item in equipment { tap(app.buttons["equip-\(item)"]) }
+        tap(app.buttons["equipmentContinue"])
+    }
+
+    /// After the safety questions: camera primer → phone setup (live check) → voice primer → plan → Today.
+    private func finishFirstRun(_ app: XCUIApplication) {
+        tap(app.buttons["allowCamera"])
+        XCTAssertTrue(app.descendants(matching: .any)["phoneSetupReady"].waitForExistence(timeout: 20), "goes green")
+        tap(app.buttons["phoneSetupContinue"])
+        tap(app.buttons["voiceNotNow"])
+        tap(app.buttons["planStart"])
+        XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
     }
 
     private func answerAll(_ app: XCUIApplication, _ answer: String) {

@@ -26,6 +26,8 @@ public struct CuePolicy: Sendable {
     public var criticalRepeatCooldown: TimeInterval = 3
     /// Praise after this many clean reps in a row. Nil turns praise off.
     public var praiseEvery: Int? = 5
+    /// The person's first name, for praise only ("Nice, Sam. 5 clean reps in a row."), never corrections.
+    public var name: String?
 
     private var lastCueTime: TimeInterval?
     private var lastCorrectedRep: Int?
@@ -52,7 +54,7 @@ public struct CuePolicy: Sendable {
                 if rep.isClean {
                     cleanStreak += 1
                     if let every = praiseEvery, cleanStreak % every == 0 {
-                        candidates.append(Cue(text: "Nice. \(cleanStreak) clean reps in a row.", severity: .info,
+                        candidates.append(Cue(text: "Nice\(name.map { ", \($0)" } ?? ""). \(cleanStreak) clean reps in a row.", severity: .info,
                                               kind: .praise, key: "praise", timestamp: time))
                     }
                 } else {

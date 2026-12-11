@@ -18,6 +18,9 @@ final class DemoStateTests: XCTestCase {
     func testPersonalise() throws {
         let app = launch(["-demoResetOnboarding", "YES"])
         app.buttons["getStarted"].tap()
+        XCTAssertTrue(app.textFields["nameField"].waitForExistence(timeout: 5))
+        try audit("onboarding-name", app)
+        app.buttons["nameContinue"].tap()
         XCTAssertTrue(app.buttons["choice-strength"].waitForExistence(timeout: 5))
         try audit("personalise-goal", app)
     }
@@ -25,15 +28,29 @@ final class DemoStateTests: XCTestCase {
     func testCameraPrimer() throws {
         let app = launch(["-demoResetOnboarding", "YES"])
         app.buttons["getStarted"].tap()
+        app.buttons["nameContinue"].tap()
         for choice in ["choice-strength", "choice-regular", "choice-3", "choice-fullBody"] {
             XCTAssertTrue(app.buttons[choice].waitForExistence(timeout: 5)); app.buttons[choice].tap()
         }
+        XCTAssertTrue(app.buttons["equipmentContinue"].waitForExistence(timeout: 5))
+        try audit("onboarding-equipment", app)
+        app.buttons["equipmentContinue"].tap()
         let no = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'answer-' AND identifier ENDSWITH '-no'"))
         XCTAssertTrue(no.firstMatch.waitForExistence(timeout: 5))
         for i in 0..<no.count { no.element(boundBy: i).tap() }
         app.buttons["continueButton"].tap()
         XCTAssertTrue(app.buttons["allowCamera"].waitForExistence(timeout: 5))
         try audit("camera-primer", app)
+        app.buttons["allowCamera"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["phoneSetupCheck"].waitForExistence(timeout: 10), "the live check")
+        XCTAssertTrue(app.descendants(matching: .any)["phoneSetupReady"].waitForExistence(timeout: 20))
+        try audit("phone-setup-green", app)
+        app.buttons["phoneSetupContinue"].tap()
+        XCTAssertTrue(app.buttons["voiceOn"].waitForExistence(timeout: 5))
+        try audit("voice-primer", app)
+        app.buttons["voiceNotNow"].tap()
+        XCTAssertTrue(app.buttons["planStart"].waitForExistence(timeout: 5))
+        try audit("plan-reveal", app)
     }
 
     func testTodayFirstRun() throws {

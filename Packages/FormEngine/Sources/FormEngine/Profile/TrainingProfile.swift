@@ -1,5 +1,10 @@
 import Foundation
 
+/// What someone trains with. A mat is nice to have, never required; bars unlock exercises.
+public enum Equipment: String, Codable, Sendable, CaseIterable, Hashable {
+    case pullUpBar, dipBars, mat
+}
+
 /// What the person told us in four taps on day one. Feeds Progression's first targets, the first
 /// session and Today. Stored on the phone only.
 public struct TrainingProfile: Codable, Sendable, Equatable {
@@ -11,14 +16,28 @@ public struct TrainingProfile: Codable, Sendable, Equatable {
     public var level: Level
     public var daysPerWeek: Int
     public var focus: Focus
+    /// First name, optional, used only in spoken praise ("Nice, Sam."). Stored on the phone only.
+    public var name: String?
+    /// What they have. Nil in profiles saved before the equipment question: show everything.
+    public var equipment: Set<Equipment>?
 
     public static let dayChoices = [2, 3, 4, 5]
 
-    public init(goal: Goal, level: Level, daysPerWeek: Int, focus: Focus) {
+    public init(goal: Goal, level: Level, daysPerWeek: Int, focus: Focus, name: String? = nil,
+                equipment: Set<Equipment>? = nil) {
         self.goal = goal
         self.level = level
         self.daysPerWeek = min(max(daysPerWeek, 1), 7)
         self.focus = focus
+        self.name = Self.cleanName(name)
+        self.equipment = equipment
+    }
+
+    /// First word only, letters kept, at most 20 characters, capitalised; empty becomes nil.
+    public static func cleanName(_ raw: String?) -> String? {
+        guard let first = raw?.split(whereSeparator: { $0.isWhitespace }).first else { return nil }
+        let letters = String(first.filter { $0.isLetter || $0 == "-" || $0 == "'" }.prefix(20))
+        return letters.isEmpty ? nil : letters.prefix(1).uppercased() + letters.dropFirst()
     }
 
     /// First rep target before there is any history.
@@ -49,6 +68,21 @@ public struct TrainingProfile: Codable, Sendable, Equatable {
         case .both: g = "Strength and mobility"
         }
         return "\(g) · \(daysPerWeek) days a week"
+    }
+}
+
+extension FirstSession {
+    /// About how long the session takes ("about 12 minutes"): 3 s a rep (or the hold) plus 20 s to get
+    /// in position per set, 60 s rest between sets and between exercises, to the nearest minute.
+    public static func estimatedMinutes(_ plans: [SessionPlan]) -> Int {
+        var seconds = 0.0
+        for plan in plans {
+            let work = Double(plan.targetReps.map { $0 * 3 } ?? plan.targetSeconds ?? 30)
+            seconds += Double(plan.sets) * (work + 20)
+            seconds += Double(max(0, plan.sets - 1)) * 60
+        }
+        seconds += Double(max(0, plans.count - 1)) * 60
+        return max(1, Int((seconds / 60).rounded()))
     }
 }
 
