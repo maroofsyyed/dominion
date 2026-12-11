@@ -16,6 +16,18 @@ Each item is one reviewable PR. Owners: Claude Code builds, maroof reviews and t
 | 8 | Design pass: onboarding, workout flow, typography, motion, accessibility | Design review sign-off |
 | 8a | Demo mode, UI tests, accessibility audit (prerequisite for 8: every state reachable in the Simulator) | `DominionUITests` green in CI; Release build has no demo code |
 
+## Phase 1b: premium experience (premium-experience skill)
+
+| # | PR | Done when |
+| --- | --- | --- |
+| 9 | Set flow: target before the set (−/+, voice), never ends early, countdown, target chime and bonus reps, clean streak | `SetFlowTests` green; setup, live, bonus and review states screenshotted |
+| 10 | Ghost coach: reference reps for the five core exercises, `GhostCoachView`, "show me" | Every reference replays with zero faults and a full rep |
+| 11 | Day one: icon, launch, welcome, personalise, safety, camera primer, Today, Settings, haptics map | Open to first finished set in under 3 minutes in the Simulator |
+| 12 | First session, reveal, three routines | |
+| 13 | Day 2–7: Live Activity, widget, reminders, Apple Health (flagged if the free team can't sign it) | |
+| 14 | Voice questions from measured facts ("how many left?", "how's my form?") | |
+| 15 | Paywall designed with StoreKit 2, off behind a flag; App Store screenshots kept local | maroof decides pricing |
+
 ## Phase 2
 
 Remaining specs validated; workout programs and progression; voice commands; opt-in post-workout deep

@@ -50,3 +50,40 @@ public enum VoiceCommand: String, Sendable, CaseIterable, Equatable {
         return best?.command
     }
 }
+
+/// What a voice command does, decided from the workout's moment. Pure, so every command is tested in
+/// every stage (`VoiceCommandStageTests`); the app only carries out the answer.
+public enum VoiceAction: Sendable, Equatable {
+    case endSet, nextSet, addRest, repeatLast, mute, unmute
+    case checkIn(SafetyGuard.PainResponse)
+
+    /// Where the workout is when a command arrives.
+    public enum Moment: Sendable, Equatable, CaseIterable {
+        /// Camera on, waiting for the setup check (or the set hasn't started).
+        case setup
+        case live
+        /// Review sheet before "How did that feel?" is answered.
+        case reviewAwaitingCheckIn
+        /// Review sheet, check-in answered, rest timer running.
+        case resting
+        /// Review sheet, check-in answered, no rest running (plan complete, or told to stop).
+        case reviewDone
+    }
+
+    /// The action for `command` at `moment`, or nil to ignore it rather than guess.
+    /// `canContinue` is false after a pain answer stopped the exercise.
+    public static func resolve(_ command: VoiceCommand, at moment: Moment, canContinue: Bool = true) -> VoiceAction? {
+        switch (command, moment) {
+        case (.endSet, .live): return .endSet
+        case (.nextSet, .resting), (.nextSet, .reviewDone): return canContinue ? .nextSet : nil
+        case (.moreRest, .resting): return .addRest
+        case (.repeatLast, _): return .repeatLast
+        case (.mute, _): return .mute
+        case (.unmute, _): return .unmute
+        case (.feltFine, .reviewAwaitingCheckIn): return .checkIn(.fine)
+        case (.feltDiscomfort, .reviewAwaitingCheckIn): return .checkIn(.discomfort)
+        case (.feltPain, .reviewAwaitingCheckIn): return .checkIn(.pain)
+        default: return nil
+        }
+    }
+}

@@ -20,6 +20,12 @@ public struct SetRecord: Codable, Sendable, Equatable, Identifiable {
     public var faults: [String: Int]
     /// The answer to "How did that feel?", if given.
     public var pain: SafetyGuard.PainResponse?
+    /// Longest run of consecutive clean reps. Nil in records saved before streaks existed.
+    public var bestCleanStreak: Int?
+    /// Clean reps past the set's target. Nil when the set had no target.
+    public var bonusReps: Int?
+    /// The rep target the set was done against.
+    public var targetReps: Int?
 
     public init(summary: SetSummary, exercise: ExerciseSpec, setNumber: Int, date: Date = Date(),
                 pain: SafetyGuard.PainResponse? = nil, id: UUID = UUID()) {
@@ -34,6 +40,11 @@ public struct SetRecord: Codable, Sendable, Equatable, Identifiable {
         self.averageRepDuration = summary.averageRepDuration
         self.faults = Dictionary(summary.faultCounts.map { ($0.id, $0.count) }, uniquingKeysWith: +)
         self.pain = pain
+        if summary.mode == .reps {
+            self.bestCleanStreak = summary.bestCleanStreak
+            self.targetReps = summary.target
+            self.bonusReps = summary.target == nil ? nil : summary.bonusReps
+        }
         if let reps = exercise.reps, !summary.reps.isEmpty {
             let extremes = summary.reps.map(\.extremeValue)
             self.bestRange = exercise.rangeIncreasesTowardPeak ? extremes.max() : extremes.min()

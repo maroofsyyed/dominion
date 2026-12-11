@@ -16,10 +16,13 @@ import SwiftUI
 /// | `-demoHistory 14` | Seed 14 days of history in a separate demo store (never Documents/History) |
 /// | `-demoWorkout squat` | Open that exercise, with synthetic poses instead of the camera |
 /// | `-demoScript clean\|faults\|lost\|hold` | Which motion plays |
-/// | `-demoStage setup\|live\|review\|rest\|history` | Go to and hold a state for a screenshot |
+/// | `-demoStage setup\|live\|review\|rest\|history\|denied\|failed` | Go to and hold a state for a screenshot |
+/// | `-demoTarget 3` | Override the rep target, to reach the countdown and bonus reps quickly |
 enum DemoMode {
     enum Stage: String {
         case setup, live, review, rest, history
+        /// The camera states a Simulator can't produce: permission denied, camera failed to start.
+        case denied, failed
     }
 
     private static var defaults: UserDefaults { .standard }
@@ -28,13 +31,15 @@ enum DemoMode {
     static var script: DemoScript { defaults.string(forKey: "demoScript").flatMap(DemoScript.init) ?? .clean }
     static var stage: Stage? { defaults.string(forKey: "demoStage").flatMap(Stage.init) }
     static var historyDays: Int { defaults.integer(forKey: "demoHistory") }
+    static var target: Int? { defaults.object(forKey: "demoTarget") == nil ? nil : defaults.integer(forKey: "demoTarget") }
     private static var resetOnboarding: Bool { defaults.bool(forKey: "demoResetOnboarding") }
     private static var skipOnboarding: Bool { defaults.bool(forKey: "demoSkipOnboarding") }
 
     /// Any demo argument at all: use synthetic poses and the demo history store.
     static var isActive: Bool {
         workoutID != nil || stage != nil || defaults.string(forKey: "demoScript") != nil
-            || defaults.object(forKey: "demoHistory") != nil || resetOnboarding || skipOnboarding
+            || defaults.object(forKey: "demoHistory") != nil || defaults.object(forKey: "demoTarget") != nil
+            || resetOnboarding || skipOnboarding
     }
 
     /// The demo's own history folder, under Caches so it never mixes with real sets in Documents.

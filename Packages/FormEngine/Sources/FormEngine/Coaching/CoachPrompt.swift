@@ -14,6 +14,7 @@ public enum CoachPrompt {
     - If a fault started late in the set and FATIGUE is listed, say it appeared as they tired and suggest fewer reps or a rest.
     - If the person reports pain, tell them to stop the exercise.
     - If TARGET is listed, say in a few words whether this set reached it.
+    - BEST CLEAN STREAK and BONUS are achievements: you may praise them in a few words.
     - If PROGRESS shows more range, more reps or a longer hold than last session, you may mention it in a few words. Never claim progress that is not listed.
     """
 
@@ -31,6 +32,10 @@ public enum CoachPrompt {
             }
             if let trend = summary.trend, trend.tempoRatio > 1.25 {
                 lines.append(String(format: "FATIGUE: reps slowed from %.1f s to %.1f s", trend.earlyRepDuration, trend.lateRepDuration))
+            }
+            if !summary.reps.isEmpty { lines.append("BEST CLEAN STREAK: \(summary.bestCleanStreak) reps in a row") }
+            if summary.target != nil, summary.bonusReps > 0 {
+                lines.append("BONUS: \(summary.bonusReps) clean reps past the target")
             }
             let faultyReps = summary.reps.filter { !$0.isClean }.map(\.index)
             if !faultyReps.isEmpty {
@@ -54,7 +59,8 @@ public enum CoachPrompt {
                          + (previous.topFaults.isEmpty ? "none" : previous.topFaults.map(\.title).joined(separator: ", ")))
         }
         if let plan {
-            if let reps = plan.targetReps {
+            // The set's own target wins: the person may have changed it with −/+ or by voice.
+            if let reps = summary.target ?? plan.targetReps {
                 lines.append("TARGET: \(plan.sets) sets of \(reps) reps; this set: \(summary.reps.count) reps, \(summary.cleanReps) clean")
             } else if let seconds = plan.targetSeconds {
                 lines.append(String(format: "TARGET: \(plan.sets) holds of \(seconds) s; this set: %.0f s", summary.holdSeconds))

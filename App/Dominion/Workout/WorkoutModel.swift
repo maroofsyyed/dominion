@@ -62,6 +62,19 @@ final class WorkoutModel {
     private(set) var isVoiceOn = false
     /// Why voice commands couldn't start, shown briefly under the set number.
     private(set) var voiceNotice: String?
+    /// The rep target for the next set: from `Progression`, changed with −/+ or by voice ("twelve reps").
+    private(set) var targetReps: Int
+    /// How this set runs against its target (`SetFlow`), for rep exercises while live. Ticked every
+    /// frame, so it's kept out of observation; the UI reads `counterText` and `isBonus` instead.
+    @ObservationIgnored private var flow: SetFlow?
+    /// The big counter: reps, then "+1", "+2" past the target.
+    private(set) var counterText = "0"
+    /// True once a bonus rep is on the counter.
+    private(set) var isBonus = false
+    /// False for holds and record-mode sets: the counter shows plain reps, no "of N".
+    private(set) var hasTarget = false
+    /// Consecutive clean reps, for the flame. Resets on a fault.
+    private(set) var cleanStreak = 0
 
     @ObservationIgnored private var cuePolicy = CuePolicy()
     @ObservationIgnored private var setupMonitor: SetupMonitor
@@ -71,7 +84,6 @@ final class WorkoutModel {
     @ObservationIgnored private var monitor = LatencyMonitor()
     @ObservationIgnored private var lastSnapshot: TimeInterval = 0
     @ObservationIgnored private var liveSince: TimeInterval = 0
-    @ObservationIgnored private var lastRepTime: TimeInterval = 0
     @ObservationIgnored private var exactHoldSeconds = 0.0
     @ObservationIgnored private let speech = SpeechCoach()
     @ObservationIgnored private let reviewer = SetReviewer()
@@ -90,18 +102,26 @@ final class WorkoutModel {
     /// The last cue or review, for "say that again".
     @ObservationIgnored private var lastImportantLine: String?
 
-    /// Reps exercises end automatically after this long without a new rep.
-    static let autoEndAfter: TimeInterval = 8
     /// Holds shorter than this don't end the set when the person leaves the pose.
     static let minimumHold: Double = 3
 
     init(spec: ExerciseSpec, plan: SessionPlan) {
         self.spec = spec
         self.plan = plan
-        self.summary = SetSummary(exercise: spec)
+        // One target everywhere: the counter, the flow, the summary and history share the clamped value.
+        let target = Self.clampTarget(plan.targetReps ?? Progression.startReps)
+        self.targetReps = target
+        self.summary = SetSummary(exercise: spec, target: spec.mode == .reps ? target : nil)
+        // Synthesise the sounds and wake the haptic engine now, not on the first rep's frame.
+        Feedback.shared.prepare()
         self.setupMonitor = SetupMonitor(spec: spec)
         self.script = CaptureScript.standard(for: spec)
         #if DEBUG
+        if let demoTarget = DemoMode.target {
+            let target = Self.clampTarget(demoTarget)
+            self.targetReps = target
+            self.summary = SetSummary(exercise: spec, target: spec.mode == .reps ? target : nil)
+        }
         // Screenshots show the product; the latency HUD is one tap away on the phone.
         self.showsHUD = !DemoMode.isActive
         self.pipeline = DemoMode.poseSource(for: spec) ?? CameraPipeline()
@@ -111,6 +131,13 @@ final class WorkoutModel {
     }
 
     func start() async {
+        #if DEBUG
+        switch DemoMode.stage {
+        case .denied?: stage = .denied; return
+        case .failed?: stage = .failed; return
+        default: break
+        }
+        #endif
         pipeline.setExercise(spec)
         let inbox = self.inbox
         pipeline.onOutput = { [weak self] output in
@@ -155,6 +182,7 @@ final class WorkoutModel {
 
     func endSet() {
         guard stage == .live else { return }
+        _ = flow?.finish()
         if spec.mode == .hold { summary.recordHoldInProgress(seconds: exactHoldSeconds) }
         let finished = summary
         let number = setNumber
@@ -219,16 +247,38 @@ final class WorkoutModel {
 
     /// "Set 2 of 3 · aim 11"
     var planLine: String {
-        let aim = plan.targetReps.map { "aim \($0)" } ?? plan.targetSeconds.map { "aim \($0) s" } ?? ""
-        return "Set \(setNumber) of \(plan.sets)" + (aim.isEmpty ? "" : " · \(aim)")
+        let aim = spec.mode == .reps ? "aim \(targetReps)" : nil
+        let aimLine = aim ?? plan.targetSeconds.map { "aim \($0) s" } ?? ""
+        return "Set \(setNumber) of \(plan.sets)" + (aimLine.isEmpty ? "" : " · \(aimLine)")
     }
 
     /// Spoken as the set starts: "Aim for 11 reps. "
     private var targetPhrase: String {
-        if let r = plan.targetReps { return "Aim for \(r) reps. " }
+        if spec.mode == .reps { return "Aim for \(targetReps) reps. " }
         if let s = plan.targetSeconds { return "Aim for \(s) seconds. " }
         return ""
     }
+
+    // MARK: - Target
+
+    /// −/+ on the setup card, between sets, or "twelve reps" by voice. Not while a set is running:
+    /// the countdown is already counting toward the old target.
+    var canChangeTarget: Bool { spec.mode == .reps && (stage == .setup || stage == .review) }
+
+    static func clampTarget(_ reps: Int) -> Int {
+        min(max(reps, SetFlow.targetRange.lowerBound), SetFlow.targetRange.upperBound)
+    }
+
+    func setTarget(_ reps: Int, spoken: Bool = false) {
+        guard canChangeTarget else { return }
+        let clamped = Self.clampTarget(reps)
+        guard clamped != targetReps else { return }
+        targetReps = clamped
+        Feedback.shared.play(.selection, soundOn: false)
+        if spoken { speech.say("\(clamped) reps.", interrupt: true) }
+    }
+
+    func adjustTarget(by delta: Int) { setTarget(targetReps + delta) }
 
     // MARK: - Voice commands
 
@@ -248,6 +298,7 @@ final class WorkoutModel {
                     try speech.setListening(true)
                     listener.isEcho = { [weak self] heard in self?.speech.isEcho(heard) ?? false }
                     listener.onCommand = { [weak self] in self?.handle($0) }
+                    listener.onTarget = { [weak self] in self?.setTarget($0, spoken: true) }
                     listener.onStopped = { [weak self] reason in
                         guard let self else { return }
                         try? self.speech.setListening(false)
@@ -256,7 +307,8 @@ final class WorkoutModel {
                     }
                     try listener.start()
                     isVoiceOn = true
-                    speech.say("Listening. Say done, next set, or more time.")
+                    speech.say(spec.mode == .reps ? "Listening. Say a number of reps, done, or next set."
+                                                  : "Listening. Say done, next set, or more time.")
                 } catch {
                     try? speech.setListening(false)
                     showVoiceNotice("Couldn't start the microphone.")
@@ -275,30 +327,36 @@ final class WorkoutModel {
 
     /// Commands act only where they make sense; anything else is ignored rather than guessed at.
     private func handle(_ command: VoiceCommand) {
-        switch (command, stage) {
-        case (.endSet, .live):
+        guard let action = VoiceAction.resolve(command, at: voiceMoment, canContinue: canContinue) else { return }
+        switch action {
+        case .endSet:
             speech.say("Set done.", interrupt: true)
             endSet()
-        case (.nextSet, .review):
+        case .nextSet:
             nextSet()
-        case (.moreRest, .review) where rest != nil:
+        case .addRest:
             addRest(15)
             speech.say("15 more seconds.", interrupt: true)
-        case (.repeatLast, _):
+        case .repeatLast:
             if let line = lastImportantLine { speech.say(line, interrupt: true) }
-        case (.mute, _):
+        case .mute:
             isMuted = true
-        case (.unmute, _):
+        case .unmute:
             isMuted = false
             speech.say("I'm back.")
-        case (.feltFine, .review) where painAction == nil:
-            checkIn(.fine)
-        case (.feltDiscomfort, .review) where painAction == nil:
-            checkIn(.discomfort)
-        case (.feltPain, .review) where painAction == nil:
-            checkIn(.pain)
-        default:
-            break
+        case let .checkIn(response):
+            checkIn(response)
+        }
+    }
+
+    /// The workout's moment, for `VoiceAction.resolve`.
+    var voiceMoment: VoiceAction.Moment {
+        switch stage {
+        case .live: return .live
+        case .review:
+            if painAction == nil { return .reviewAwaitingCheckIn }
+            return rest != nil ? .resting : .reviewDone
+        default: return .setup
         }
     }
 
@@ -366,7 +424,7 @@ final class WorkoutModel {
         progress = .empty
         previousSummary = summary
         setNumber += 1
-        summary = SetSummary(exercise: spec)
+        summary = SetSummary(exercise: spec, target: spec.mode == .reps ? targetReps : nil)
         review = nil
         painAction = nil
         recordingStatus = nil
@@ -379,6 +437,10 @@ final class WorkoutModel {
         cueHideTask?.cancel()
         cue = nil
         repCount = 0
+        cleanStreak = 0
+        flow = nil
+        counterText = "0"
+        isBonus = false
         holdSeconds = 0
         exactHoldSeconds = 0
         lastHoldSeconds = nil
@@ -401,7 +463,12 @@ final class WorkoutModel {
         pipeline.resetEngine(recording: recordingThisSet)
         // Results computed before the reset belong to the old set: ignore them.
         liveSince = now
-        lastRepTime = now
+        // The target is fixed once the set starts.
+        summary = SetSummary(exercise: spec, target: spec.mode == .reps ? targetReps : nil)
+        // Record mode follows its capture script, which ends the set itself: no target, countdown or bonus.
+        flow = spec.mode == .reps && !recordingThisSet ? SetFlow(target: targetReps, startedAt: now) : nil
+        hasTarget = flow != nil
+        cleanStreak = 0
         stage = .live
         var line = spec.mode == .reps ? "Looks good. \(targetPhrase)Start when you're ready."
                                       : "Looks good. \(targetPhrase)Get into position."
@@ -447,6 +514,7 @@ final class WorkoutModel {
 
     private func apply(_ result: FrameResult, now: TimeInterval) {
         set(\.repCount, result.repCount)
+        if flow == nil { set(\.counterText, "\(result.repCount)") }
         exactHoldSeconds = result.holdSeconds
         set(\.holdSeconds, Int(result.holdSeconds))
         let lost: Bool
@@ -459,31 +527,32 @@ final class WorkoutModel {
         }
 
         guard !result.events.isEmpty else {
-            autoEndIfIdle(now)
+            runFlow(flow?.tick(at: now) ?? [], spoke: false)
             return
         }
         summary.record(result.events)
+        set(\.cleanStreak, summary.streak.current)
 
         var spoke = false
         if let cue = cuePolicy.consider(result.events, at: result.timestamp) {
             show(cue)
             spoke = true
         }
+        if result.events.contains(where: { if case .fault = $0 { return true } else { return false } }) {
+            Feedback.shared.play(.fault, soundOn: !isMuted)
+        }
         for event in result.events {
             switch event {
             case let .holdStarted(t):
                 if holdStartedAt == nil { holdStartedAt = t }
             case let .repCompleted(rep):
-                lastRepTime = now
                 if recordingThisSet {
                     let next = script.blockIndex(forRep: rep.index + 1)
                     if next != scriptBlock {
                         if advanceScript(to: next) { return }
-                        continue   // the script line took the slot
+                        spoke = true   // the script line took the slot
                     }
                 }
-                // Count out loud for people side-on to the screen, unless a cue just took the slot.
-                if !spoke { speech.say("\(rep.index)") }
             case let .holdEnded(seconds):
                 lastHoldSeconds = Int(seconds.rounded())
                 if seconds >= Self.minimumHold {
@@ -495,7 +564,40 @@ final class WorkoutModel {
                 break
             }
         }
-        autoEndIfIdle(now)
+        runFlow(flow?.process(result.events, at: now) ?? [], spoke: spoke)
+    }
+
+    /// Speaks and plays what the set flow asks for: the count, the countdown, the target chime,
+    /// bonus reps, the breather, and the end of the set. A fault cue keeps its slot over a plain count.
+    private func runFlow(_ lines: [SetFlow.Line], spoke: Bool) {
+        guard let current = flow else { return }
+        set(\.counterText, current.counterText)
+        set(\.isBonus, current.reachedTarget && current.bonusReps > 0)
+        for line in lines {
+            switch line {
+            case .count, .left, .lastOne:
+                Feedback.shared.play(.cleanRep, soundOn: false)
+                // Count out loud for people side-on to the screen, unless a cue or script line has the slot.
+                if !spoke, !recordingThisSet, let text = line.spoken { speech.say(text) }
+            case .targetHit:
+                Feedback.shared.play(.targetHit, soundOn: !isMuted)
+                // Never cut off a correction that was just spoken (a critical cue above all).
+                if !recordingThisSet, let text = line.spoken {
+                    lastImportantLine = text
+                    speech.say(text, interrupt: !spoke)
+                }
+            case .bonus:
+                Feedback.shared.play(.bonusRep, soundOn: !isMuted)
+                if !spoke, let text = line.spoken { speech.say(text) }
+            case .bonusNeedsClean, .breather:
+                if let text = line.spoken { speech.say(text) }
+            case .end(let reason):
+                // "Done" already said "Set done." in the command handler.
+                if reason != .done { speech.say("Set done.", interrupt: true) }
+                endSet()
+                return
+            }
+        }
     }
 
     /// Moves the script on; says the next line, or ends the set when the script is done.
@@ -565,12 +667,6 @@ final class WorkoutModel {
             }.value
             self?.recordingStatus = message
         }
-    }
-
-    private func autoEndIfIdle(_ now: TimeInterval) {
-        guard spec.mode == .reps, stage == .live, repCount > 0, now - lastRepTime > Self.autoEndAfter else { return }
-        speech.say("Set done.", interrupt: true)
-        endSet()
     }
 
     private func landmarks(for activeFaults: [String]) -> [Landmark: Severity] {

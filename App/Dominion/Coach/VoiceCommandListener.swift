@@ -16,6 +16,8 @@ final class VoiceCommandListener {
     }
 
     var onCommand: ((VoiceCommand) -> Void)?
+    /// A rep target said out loud ("twelve reps"), from `RepTarget`.
+    var onTarget: ((Int) -> Void)?
     /// Listening stopped on its own (the audio engine couldn't restart); the reason, for the person.
     var onStopped: ((String) -> Void)?
     /// True when heard words are the coach's own voice (`EchoGuard`); they're discarded.
@@ -28,6 +30,8 @@ final class VoiceCommandListener {
     private var task: SFSpeechRecognitionTask?
     /// Characters of the current transcript already used for a command (or heard while speaking).
     private var consumed = 0
+    /// Bumped for every recognition task, so late results from an old task are dropped.
+    private var generation = 0
 
     /// Asks for permission and checks on-device support. Call before `start()`.
     func prepare() async -> Availability {
@@ -140,7 +144,8 @@ final class VoiceCommandListener {
         self.request = request
         setCurrent(request)
         consumed = 0
-        task = recognizer.recognitionTask(with: request, resultHandler: Self.resultHandler(for: self))
+        generation += 1
+        task = recognizer.recognitionTask(with: request, resultHandler: Self.resultHandler(for: self, generation: generation))
     }
 
     // Callbacks run on audio and recognizer threads, so they're built outside the main actor and
@@ -149,13 +154,17 @@ final class VoiceCommandListener {
         { [weak listener] buffer, _ in listener?.append(buffer) }
     }
 
-    nonisolated private static func resultHandler(for listener: VoiceCommandListener)
+    nonisolated private static func resultHandler(for listener: VoiceCommandListener, generation: Int)
         -> (SFSpeechRecognitionResult?, Error?) -> Void {
         { [weak listener] result, error in
             let text = result?.bestTranscription.formattedString
             let isFinal = result?.isFinal ?? false
             let failed = error != nil
-            Task { @MainActor in listener?.handle(text: text, isFinal: isFinal, failed: failed) }
+            Task { @MainActor in
+                // A result queued by an earlier task (before a stop or restart) must not act now.
+                guard let listener, listener.generation == generation else { return }
+                listener.handle(text: text, isFinal: isFinal, failed: failed)
+            }
         }
     }
 
@@ -166,9 +175,12 @@ final class VoiceCommandListener {
             let fresh = String(text[start...])
             if isEcho(fresh) {
                 consumed = text.count   // our own voice through the speaker
-            } else if let command = VoiceCommand.parse(fresh) {
-                consumed = text.count
-                onCommand?(command)
+            } else {
+                let target = RepTarget.parse(fresh, isFinal: isFinal)
+                let command = VoiceCommand.parse(fresh)
+                if target != nil || command != nil { consumed = text.count }
+                if let target { onTarget?(target) }
+                if let command { onCommand?(command) }
             }
         }
         // Recognition tasks end after a pause or about a minute: start a fresh one.

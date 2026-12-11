@@ -26,12 +26,14 @@ struct HistoryView: View {
                 }
                 .padding(Theme.padding)
             }
+            // A container: its own element, so the controls inside keep their own identifiers.
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("historyView")
             .background(Theme.background)
             .navigationTitle(spec.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.accessibilityIdentifier("historyDone") }
             }
             .task { points = SessionHistory.sessions(AppData.history.records(for: spec.id), exercise: spec) }
         }
@@ -82,7 +84,8 @@ struct HistoryView: View {
     // MARK: - Charts (one measure per chart, one series each, so no legend)
 
     private var rangeChart: some View {
-        chartCard(title: "Range of motion", caption: "Best \(spec.reps?.metric ?? "") angle each session. Up is more range.") {
+        chartCard(id: "rangeChart", selection: selected { $0.bestRange.map { "\(Int($0.rounded()))°" } },
+                  title: "Range of motion", caption: "Best \(spec.reps?.metric ?? "") angle each session. Up is more range.") {
             Chart {
                 ForEach(points.filter { $0.bestRange != nil }) { p in
                     LineMark(x: .value("Day", p.day, unit: .day), y: .value("Angle", p.bestRange ?? 0))
@@ -109,7 +112,7 @@ struct HistoryView: View {
 
     private var volumeChart: some View {
         let isHold = spec.mode == .hold
-        return chartCard(title: isHold ? "Longest hold" : "Best set",
+        return chartCard(id: "volumeChart", selection: selected { isHold ? "\(Int($0.bestHold.rounded())) s" : "\($0.bestReps) reps" }, title: isHold ? "Longest hold" : "Best set",
                          caption: isHold ? "Seconds, longest hold each session." : "Most reps in one set each session.") {
             Chart {
                 ForEach(points) { p in
@@ -150,7 +153,14 @@ struct HistoryView: View {
         }
     }
 
-    private func chartCard<C: View>(title: String, caption: String, @ViewBuilder chart: () -> C) -> some View {
+    /// "Wed 9 Dec · 100°" for the selected session, read by VoiceOver and shown under the chart.
+    private func selected(_ value: (SessionPoint) -> String?) -> String? {
+        guard let day = selectedDay, let p = points.first(where: { $0.day == day }), let v = value(p) else { return nil }
+        return p.day.formatted(.dateTime.weekday(.abbreviated).day().month()) + " · " + v
+    }
+
+    private func chartCard<C: View>(id: String, selection: String? = nil, title: String, caption: String,
+                                    @ViewBuilder chart: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(Theme.body.weight(.semibold))
             Text(caption).font(Theme.caption).foregroundStyle(Theme.textSecondary)
@@ -160,9 +170,22 @@ struct HistoryView: View {
                     set: { newValue in
                         selectedDay = newValue.flatMap { d in points.min { abs($0.day.timeIntervalSince(d)) < abs($1.day.timeIntervalSince(d)) }?.day }
                     }))
+                // A tap selects a session as well as a drag (the default needs a drag).
+                .chartGesture { proxy in
+                    DragGesture(minimumDistance: 0).onChanged { proxy.selectXValue(at: $0.location.x) }
+                }
                 .chartXAxis { AxisMarks(values: .stride(by: .day, count: tickStride)) { _ in AxisValueLabel(format: .dateTime.day().month(.abbreviated)) } }
                 .frame(height: 180)
+                // A container: its marks keep their own day-and-value labels.
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier(id)
                 // Each mark reads its day and value, and VoiceOver offers the chart as an audio graph.
+            if let selection {
+                Text(selection)
+                    .font(Theme.body.weight(.semibold))
+                    .monospacedDigit()
+                    .accessibilityIdentifier("chartSelection")
+            }
         }
         .padding(14)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.corner))
@@ -206,6 +229,8 @@ struct HistoryView: View {
         var parts = ["\(p.totalReps) reps in \(p.sets) set\(p.sets == 1 ? "" : "s")"]
         if rangeIsAngle, let r = p.bestRange { parts.append("\(Int(r.rounded()))°") }
         if let c = p.cleanRate { parts.append("\(Int((c * 100).rounded()))% clean") }
+        if let streak = p.bestCleanStreak, streak >= 2 { parts.append("best streak \(streak)") }
+        if p.bonusReps > 0 { parts.append("+\(p.bonusReps) bonus") }
         return parts.joined(separator: " · ")
     }
 }
