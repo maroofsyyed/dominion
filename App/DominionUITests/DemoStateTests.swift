@@ -23,7 +23,10 @@ final class DemoStateTests: XCTestCase {
 
     func testProgressWithHistory() throws {
         try check("progress", ["-demoSkipOnboarding", "YES", "-demoHistory", "14", "-demoWorkout", "squat",
-                               "-demoStage", "history"], waitFor: "historyView")
+                               "-demoStage", "history"], waitFor: "historyView",
+                  // Charts are hidden from VoiceOver on purpose: the session table below carries the
+                  // same numbers (design-review), so their axis labels read as "inaccessible text".
+                  accept: .elementDetection)
     }
 
     func testProgressEmpty() throws {
@@ -52,11 +55,15 @@ final class DemoStateTests: XCTestCase {
     }
 
     func testReview() throws {
-        try check("review", workout("squat", "faults", "review"), waitFor: "reviewSheet", timeout: 25)
+        try check("review", workout("squat", "faults", "review"), waitFor: "reviewSheet", timeout: 25,
+                  // The workout's title and latency HUD stay visible, dimmed, behind the sheet; iOS keeps
+                  // a modal's background out of VoiceOver, so they read as "inaccessible text".
+                  accept: .elementDetection)
     }
 
     func testRest() throws {
-        try check("rest", workout("squat", "clean", "rest"), waitFor: "restCountdown", timeout: 25)
+        try check("rest", workout("squat", "clean", "rest"), waitFor: "restCountdown", timeout: 25,
+                  accept: .elementDetection)   // same as testReview: text behind the sheet
     }
 
     // MARK: - Helpers
@@ -67,7 +74,7 @@ final class DemoStateTests: XCTestCase {
     }
 
     private func check(_ name: String, _ arguments: [String], waitFor identifier: String,
-                       timeout: TimeInterval = 10) throws {
+                       timeout: TimeInterval = 10, accept: XCUIAccessibilityAuditType = []) throws {
         let app = XCUIApplication()
         app.launchArguments = arguments
         app.launch()
@@ -81,7 +88,7 @@ final class DemoStateTests: XCTestCase {
 
         var pending: [String] = []
         try app.performAccessibilityAudit { issue in
-            if Self.allowed(issue) { return true }
+            if Self.allowed(issue) || accept.contains(issue.auditType) { return true }
             if Self.designPassPending.contains(issue.auditType) {
                 pending.append("\(issue.compactDescription) — \(issue.element?.identifier ?? "") \(issue.element?.label ?? "")")
                 return true
