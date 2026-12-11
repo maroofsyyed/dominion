@@ -59,6 +59,13 @@ final class InteractionTests: XCTestCase {
         tap(app.buttons["listDone"])
         tap(app.buttons["openSettingsScreen"])
         XCTAssertEqual(app.switches["settingVoiceCommands"].firstMatch.value as? String, "1", "voice primer turned it on")
+        // Equipment can change later: add dip bars in Settings and dips appear.
+        let dips = app.switches["settingEquip-dipBars"].firstMatch
+        XCTAssertEqual(dips.value as? String, "0")
+        dips.switches.firstMatch.tap()
+        tap(app.buttons["settingsDone"])
+        tap(app.buttons["allExercises"])
+        XCTAssertTrue(app.buttons["exerciseRow-dip"].waitForExistence(timeout: 5), "dip bars added in Settings")
     }
 
     /// No equipment: pull-ups and dips are hidden.

@@ -48,6 +48,7 @@ STATES = [
     ("Onboarding: answers feed Progression and Today", ["testOnboardingAllNo", "testLevelShapesTheFirstTargets", "testFirstSessionIsThreeValidationPathExercisesTwoSetsEach"]),
     ("Onboarding: camera primer before the system prompt", ["testCameraPrimer", "testOnboardingAllNo"]),
     ("Onboarding: optional first name, used only in praise", ["testPersonalise", "testNameEquipmentVoiceAndPlan", "testNameIsFirstWordOnlyAndOptional", "testPraiseUsesTheNameAndCorrectionsNever"]),
+    ("Settings: equipment can change later", ["testNameEquipmentVoiceAndPlan"]),
     ("Onboarding: equipment hides what they can't do", ["testNameEquipmentVoiceAndPlan", "testNoEquipmentHidesBarExercises", "testEquipmentHidesWhatTheyCantDo"]),
     ("Onboarding: set up your phone, live check turns green (or skip)", ["testCameraPrimer", "testOnboardingAllNo", "testNameEquipmentVoiceAndPlan"]),
     ("Onboarding: voice primer (optional; permissions only if turned on)", ["testCameraPrimer", "testNameEquipmentVoiceAndPlan"]),

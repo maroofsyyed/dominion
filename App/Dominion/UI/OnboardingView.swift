@@ -275,14 +275,17 @@ struct OnboardingView: View {
     }
 
     /// Asks for speech and microphone only because they chose to turn it on.
+    /// On only if both are allowed; a refusal leaves it off (Settings can turn it on later).
     private func enableVoice() {
-        AppData.voiceCommands = true
         #if DEBUG
-        if DemoMode.isActive { page = .plan; return }
+        if DemoMode.isActive { AppData.voiceCommands = true; page = .plan; return }
         #endif
-        SFSpeechRecognizer.requestAuthorization { _ in
-            AVAudioApplication.requestRecordPermission { _ in
-                DispatchQueue.main.async { page = .plan }
+        SFSpeechRecognizer.requestAuthorization { speech in
+            AVAudioApplication.requestRecordPermission { mic in
+                DispatchQueue.main.async {
+                    AppData.voiceCommands = speech == .authorized && mic
+                    page = .plan
+                }
             }
         }
     }

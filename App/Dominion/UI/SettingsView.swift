@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var editingAnswers = false
     @State private var confirmingDelete = false
     @State private var deleteError: String?
+    @State private var equipmentVersion = 0
 
     var body: some View {
         NavigationStack {
@@ -34,6 +35,27 @@ struct SettingsView: View {
                     Text("Coach")
                 } footer: {
                     Text("Voice commands listen for \"done\", \"next set\", \"show me\" or a number of reps, on your iPhone only.")
+                }
+
+                Section {
+                    ForEach([(Equipment.pullUpBar, "Pull-up bar"), (.dipBars, "Dip bars"), (.mat, "Exercise mat")], id: \.0) { item, label in
+                        Toggle(label, isOn: Binding(
+                            get: { AppData.profile?.equipment?.contains(item) ?? false },
+                            set: { on in
+                                guard var profile = AppData.profile else { return }
+                                var owned = profile.equipment ?? []
+                                if on { owned.insert(item) } else { owned.remove(item) }
+                                profile.equipment = owned
+                                AppData.profile = profile
+                                equipmentVersion += 1
+                            }))
+                        .id("\(item.rawValue)-\(equipmentVersion)")
+                        .accessibilityIdentifier("settingEquip-\(item.rawValue)")
+                    }
+                } header: {
+                    Text("Equipment")
+                } footer: {
+                    Text("Exercises that need equipment you don't have stay hidden.")
                 }
 
                 Section("Health") {

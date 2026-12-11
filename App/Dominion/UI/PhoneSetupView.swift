@@ -16,6 +16,7 @@ final class PhoneSetupModel {
     private(set) var cameraUnavailable = false
     @ObservationIgnored private var monitor: SetupMonitor
     @ObservationIgnored private let inbox = OutputInbox()
+    @ObservationIgnored private var stopped = false
 
     init(spec: ExerciseSpec) {
         self.spec = spec
@@ -41,6 +42,11 @@ final class PhoneSetupModel {
         }
         do {
             try await pipeline.prepare()
+            // Skipped while the camera was being prepared: never start a camera nobody is looking at.
+            guard !Task.isCancelled, !stopped else {
+                pipeline.stop()
+                return
+            }
             pipeline.start()
             pipeline.setDetecting(true)
         } catch {
@@ -48,7 +54,10 @@ final class PhoneSetupModel {
         }
     }
 
-    func stop() { pipeline.stop() }
+    func stop() {
+        stopped = true
+        pipeline.stop()
+    }
 
     private func handle(_ output: PipelineOutput) {
         frame = output.frame
