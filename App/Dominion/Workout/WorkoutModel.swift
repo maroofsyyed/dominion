@@ -153,7 +153,7 @@ final class WorkoutModel {
         pipeline.onOutput = { [weak self] output in
             // Coalesce: if the main thread is busy, keep only the newest frame but never drop events.
             guard inbox.put(output) else { return }
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated {
                     guard let output = inbox.take() else { return }
                     self?.handle(output)
@@ -195,6 +195,7 @@ final class WorkoutModel {
 
     func endSet() {
         guard stage == .live else { return }
+        ghostShowing = nil   // the demo never follows a set into the review
         _ = flow?.finish()
         if spec.mode == .hold { summary.recordHoldInProgress(seconds: exactHoldSeconds) }
         let finished = summary
@@ -302,7 +303,8 @@ final class WorkoutModel {
             isVoiceOn = false
             return
         }
-        Task {
+        Task { [weak self] in
+            guard let self else { return }
             switch await listener.prepare() {
             case let .unavailable(reason):
                 showVoiceNotice(reason)
@@ -468,6 +470,7 @@ final class WorkoutModel {
         pipeline.setDetecting(true)
         let now = CACurrentMediaTime()
         if announce, speech.say(spec.setup) { lastSetupSpeech = (spec.setup, now) }
+        ghostShowing = nil
         // The first set of an exercise opens with one clean rep from the ghost coach.
         if !ghostIntroPlayed, ghost != nil, ghostIntroAllowed {
             ghostIntroPlayed = true
@@ -726,10 +729,12 @@ final class WorkoutModel {
 
     private func runSetupCheck(_ now: TimeInterval) {
         let (check, stable) = setupMonitor.update(frame, at: now)
-        if stable {
+        // The intro plays to the end (or a tap) before the set starts, even if they're already in place.
+        if stable, ghostShowing != .fullScreen {
             enterLive(now)
             return
         }
+        if stable { return }
         guard let text = check.instruction else {
             set(\.setupInstruction, nil)
             pendingInstruction = nil
