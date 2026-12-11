@@ -32,3 +32,29 @@ jobs:
               done
               exit 1
             }
+      - name: Release build has no demo code
+        run: scripts/check-release-clean.sh
+      - name: UI tests and accessibility audit (demo mode)
+        working-directory: App
+        run: |
+          set -o pipefail
+          # The newest iPhone simulator this Xcode ships.
+          SIM=$(xcrun simctl list devices available -j | /usr/bin/python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in d if "iOS" in k), key=lambda k: [int(x) for x in k.split("iOS-")[-1].split("-")])
+          for k in reversed(ios):
+              for dev in d[k]:
+                  if dev["name"].startswith("iPhone"):
+                      print(dev["udid"]); sys.exit()
+          ')
+          echo "Simulator: $SIM"
+          xcodebuild test -project Dominion.xcodeproj -scheme Dominion -destination "id=$SIM" \
+            -resultBundlePath ../build/UITests.xcresult 2>&1 | tee test.log | grep -E "Test Case|error:|failed|TEST (SUCCEEDED|FAILED)"
+      - name: Keep UI test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-results
+          path: build/UITests.xcresult
+          if-no-files-found: ignore

@@ -5,6 +5,9 @@ import Foundation
 enum AppData {
     /// Set history: Documents/History, one JSON file per exercise (visible in the Files app).
     static let history: HistoryStore = {
+        #if DEBUG
+        if DemoMode.isActive { return HistoryStore(directory: DemoMode.historyDirectory) }
+        #endif
         let documents = (try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
                                                       appropriateFor: nil, create: true))
             ?? FileManager.default.temporaryDirectory

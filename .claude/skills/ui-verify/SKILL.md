@@ -27,8 +27,8 @@ Implementation rules:
 - Synthetic geometry lives in FormEngine as pure Swift (move the test `Synthetic` generator into
   `Sources/FormEngine/Demo/`), so tests and the demo share it and FormEngine stays UIKit-free.
 - The coach review falls back to the template in demo mode unless the on-device model is available.
-- Nothing from demo mode may ship: wrap in `#if DEBUG`, and check a Release build has no `demo` symbols
-  (`nm` on the binary or a compile-time test).
+- Nothing from demo mode may ship: wrap in `#if DEBUG`, and run `scripts/check-release-clean.sh` (builds
+  Release and scans every binary for demo symbols; CI runs it too).
 
 ## Screenshot loop
 ```sh

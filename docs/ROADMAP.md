@@ -14,6 +14,7 @@ Each item is one reviewable PR. Owners: Claude Code builds, maroof reviews and t
 | 6 | Spec tuning round 1: squat, push-up, lunge, plank, glute bridge to `validated` | Targets met on labelled data |
 | 7 | History screen: range-of-motion and best-set charts per session, session table, headline (JSON store from PR 4, not SwiftData: same code on Linux CI and Android) | Progress visible across a week |
 | 8 | Design pass: onboarding, workout flow, typography, motion, accessibility | Design review sign-off |
+| 8a | Demo mode, UI tests, accessibility audit (prerequisite for 8: every state reachable in the Simulator) | `DominionUITests` green in CI; Release build has no demo code |
 
 ## Phase 2
 

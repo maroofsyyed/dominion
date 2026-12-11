@@ -3,9 +3,18 @@ import FormEngine
 
 @main
 struct DominionApp: App {
-    @State private var library: Result<ExerciseLibrary, Error> = Result { try ExerciseLibrary.bundled() }
+    @State private var library: Result<ExerciseLibrary, Error>
     /// Safety questions answered (and advice acknowledged, if any answer was yes).
-    @State private var screened = AppData.screening?.isComplete == true
+    @State private var screened: Bool
+
+    init() {
+        let library = Result { try ExerciseLibrary.bundled() }
+        #if DEBUG
+        DemoMode.applyLaunchArguments(library: try? library.get())
+        #endif
+        _library = State(initialValue: library)
+        _screened = State(initialValue: AppData.screening?.isComplete == true)
+    }
 
     var body: some Scene {
         WindowGroup {

@@ -59,7 +59,7 @@ struct WorkoutView: View {
 
     private var live: some View {
         ZStack {
-            CameraPreview(session: model.pipeline.session).ignoresSafeArea()
+            cameraLayer.ignoresSafeArea()
             // Its own view, so 30 fps pose updates redraw only the skeleton, not this screen.
             LiveSkeleton(model: model).ignoresSafeArea()
             LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
@@ -70,6 +70,7 @@ struct WorkoutView: View {
                 if model.stage == .setup {
                     SetupCard(instruction: model.setupInstruction, setup: model.spec.setup)
                         .transition(.opacity)
+                        .accessibilityIdentifier("setupCard")
                 } else {
                     if let cue = model.cue {
                         CueBanner(cue: cue)
@@ -89,6 +90,18 @@ struct WorkoutView: View {
         }
     }
 
+    @ViewBuilder private var cameraLayer: some View {
+        if let session = model.pipeline.captureSession {
+            CameraPreview(session: session)
+        } else {
+            #if DEBUG
+            DemoBackdrop()
+            #else
+            Theme.background
+            #endif
+        }
+    }
+
     private var bottomPanel: some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 0) {
@@ -97,6 +110,7 @@ struct WorkoutView: View {
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .animation(reduceMotion ? nil : .snappy, value: model.repCount)
+                    .accessibilityIdentifier("liveCounter")
                 Text(model.spec.mode == .reps ? "reps" : holdLabel)
                     .font(Theme.title)
                     .foregroundStyle(Theme.textSecondary)
@@ -224,6 +238,7 @@ private struct CueBanner: View {
         .overlay(RoundedRectangle(cornerRadius: Theme.corner).stroke(color.opacity(0.8), lineWidth: 2))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityIdentifier("cueBanner")
     }
 }
 
@@ -310,6 +325,7 @@ private struct ReviewSheet: View {
             }
             .padding(24)
         }
+        .accessibilityIdentifier("reviewSheet")
         .presentationBackground(Theme.surface)
     }
 
@@ -405,6 +421,7 @@ private struct RestCountdown: View {
         .background(Theme.surfaceRaised.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Rest, \(seconds) seconds left")
+        .accessibilityIdentifier("restCountdown")
     }
 }
 

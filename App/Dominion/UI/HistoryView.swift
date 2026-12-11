@@ -26,6 +26,7 @@ struct HistoryView: View {
                 }
                 .padding(Theme.padding)
             }
+            .accessibilityIdentifier("historyView")
             .background(Theme.background)
             .navigationTitle(spec.name)
             .navigationBarTitleDisplayMode(.inline)
