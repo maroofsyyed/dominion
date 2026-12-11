@@ -64,6 +64,14 @@ final class DemoTests: XCTestCase {
         if case .lost = results.last?.tracking {} else { XCTFail("tracking should be lost, got \(String(describing: results.last?.tracking))") }
     }
 
+    /// Every exercise can leave setup in demo mode, including front-view ones (CodeAnt review).
+    func testEveryExercisePassesSetup() {
+        for spec in Fixtures.library.exercises {
+            let (_, ready, _) = run(spec.id, .clean, seconds: 3)
+            XCTAssertTrue(ready, "\(spec.id) (\(spec.cameraView)) never passed setup")
+        }
+    }
+
     func testFeetHiddenKeepsSetupOnStepBack() {
         let spec = Fixtures.spec("squat")
         let motion = DemoMotion(spec: spec, script: .clean, framing: .feetHidden)

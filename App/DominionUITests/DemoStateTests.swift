@@ -26,7 +26,8 @@ final class DemoStateTests: XCTestCase {
                                "-demoStage", "history"], waitFor: "historyView",
                   // Charts are hidden from VoiceOver on purpose: the session table below carries the
                   // same numbers (design-review), so their axis labels read as "inaccessible text".
-                  accept: .elementDetection)
+                  // Only findings inside a chart card are accepted.
+                  accept: inside(["rangeChart", "volumeChart"], .elementDetection))
     }
 
     func testProgressEmpty() throws {
@@ -56,17 +57,37 @@ final class DemoStateTests: XCTestCase {
 
     func testReview() throws {
         try check("review", workout("squat", "faults", "review"), waitFor: "reviewSheet", timeout: 25,
-                  // The workout's title and latency HUD stay visible, dimmed, behind the sheet; iOS keeps
-                  // a modal's background out of VoiceOver, so they read as "inaccessible text".
-                  accept: .elementDetection)
+                  // The workout's title stays visible, dimmed, behind the sheet; iOS keeps a modal's
+                  // background out of VoiceOver, so it reads as "inaccessible text". Only findings
+                  // outside the sheet are accepted; anything in the sheet still fails.
+                  accept: outside("reviewSheet", .elementDetection))
     }
 
     func testRest() throws {
         try check("rest", workout("squat", "clean", "rest"), waitFor: "restCountdown", timeout: 25,
-                  accept: .elementDetection)   // same as testReview: text behind the sheet
+                  accept: outside("reviewSheet", .elementDetection))   // same as testReview
     }
 
     // MARK: - Helpers
+
+    /// Accepts `type` findings whose element lies outside the element with `identifier`.
+    private func outside(_ identifier: String, _ type: XCUIAccessibilityAuditType)
+        -> (XCUIApplication, XCUIAccessibilityAuditIssue) -> Bool {
+        { app, issue in
+            guard issue.auditType == type, let element = issue.element else { return false }
+            let container = app.descendants(matching: .any)[identifier].firstMatch.frame
+            return !container.intersects(element.frame)
+        }
+    }
+
+    /// Accepts `type` findings whose element lies inside one of the elements with `identifiers`.
+    private func inside(_ identifiers: [String], _ type: XCUIAccessibilityAuditType)
+        -> (XCUIApplication, XCUIAccessibilityAuditIssue) -> Bool {
+        { app, issue in
+            guard issue.auditType == type, let element = issue.element else { return false }
+            return identifiers.contains { app.descendants(matching: .any)[$0].firstMatch.frame.contains(element.frame) }
+        }
+    }
 
     private func workout(_ id: String, _ script: String, _ stage: String) -> [String] {
         ["-demoSkipOnboarding", "YES", "-demoHistory", "14", "-demoWorkout", id, "-demoScript", script,
@@ -74,7 +95,8 @@ final class DemoStateTests: XCTestCase {
     }
 
     private func check(_ name: String, _ arguments: [String], waitFor identifier: String,
-                       timeout: TimeInterval = 10, accept: XCUIAccessibilityAuditType = []) throws {
+                       timeout: TimeInterval = 10,
+                       accept: ((XCUIApplication, XCUIAccessibilityAuditIssue) -> Bool)? = nil) throws {
         let app = XCUIApplication()
         app.launchArguments = arguments
         app.launch()
@@ -88,7 +110,7 @@ final class DemoStateTests: XCTestCase {
 
         var pending: [String] = []
         try app.performAccessibilityAudit { issue in
-            if Self.allowed(issue) || accept.contains(issue.auditType) { return true }
+            if Self.allowed(issue) || accept?(app, issue) == true { return true }
             if Self.designPassPending.contains(issue.auditType) {
                 pending.append("\(issue.compactDescription) — \(issue.element?.identifier ?? "") \(issue.element?.label ?? "")")
                 return true
@@ -117,7 +139,7 @@ final class DemoStateTests: XCTestCase {
             // 32, 30 pt) read from 2–3 m away mid-movement; they already exceed the largest Dynamic
             // Type size, and scaling them further would push the cue off screen.
             return ["liveCounter", "cueBanner", "setupCard", "restCountdown"].contains(id)
-                || label.allSatisfy(\.isNumber)
+                || (!label.isEmpty && label.allSatisfy(\.isNumber))
         default:
             return false
         }

@@ -119,6 +119,23 @@ public enum Synthetic {
         frames.flatMap { engine.process($0).events }
     }
 
+    /// Front-facing squat: `depth` 0 standing, 1 at the bottom (hips drop, knees track out).
+    public static func frontSquat(t: Double, depth: Double) -> PoseFrame {
+        var keypoints: [Joint: Keypoint] = [:]
+        func put(_ l: Landmark, _ y: Double, halfWidth: Double) {
+            keypoints[Joint.resolve(l, .left)] = Keypoint(x: 0.5 + halfWidth, y: y, confidence: 0.9)
+            keypoints[Joint.resolve(l, .right)] = Keypoint(x: 0.5 - halfWidth, y: y, confidence: 0.9)
+        }
+        put(.shoulder, 0.3 + 0.18 * depth, halfWidth: 0.1)
+        put(.elbow, 0.45 + 0.12 * depth, halfWidth: 0.12)
+        put(.wrist, 0.58 + 0.05 * depth, halfWidth: 0.12)
+        put(.hip, 0.58 + 0.17 * depth, halfWidth: 0.07)
+        put(.knee, 0.75 + 0.02 * depth, halfWidth: 0.07 + 0.07 * depth)
+        put(.ankle, 0.9, halfWidth: 0.07)
+        keypoints[.nose] = Keypoint(x: 0.5, y: 0.2 + 0.18 * depth, confidence: 0.9)
+        return PoseFrame(timestamp: t, keypoints: keypoints)
+    }
+
     /// Front-facing standing pose: shoulders and hips wide apart.
     public static func frontStanding(t: Double) -> PoseFrame {
         var keypoints: [Joint: Keypoint] = [:]

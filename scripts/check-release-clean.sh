@@ -21,7 +21,8 @@ if [[ -z "$APP" ]]; then
 fi
 
 # Every Mach-O in the bundle: the executable, a debug dylib if any, embedded frameworks.
-PATTERN='DemoMode|DemoPoseSource|DemoMotion|DemoHistory|DemoBackdrop|DemoScript|9Synthetic|demoWorkout|demoStage'
+# Every demo type and every launch argument (demoWorkout, demoStage, demoScript, demoHistory, demoReset…, demoSkip…).
+PATTERN='Demo(Mode|PoseSource|Motion|History|Backdrop|Script)|9Synthetic|demo(Workout|Stage|Script|History|ResetOnboarding|SkipOnboarding)'
 HITS=""
 CHECKED=0
 while IFS= read -r -d '' f; do

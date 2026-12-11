@@ -39,6 +39,8 @@ public struct DemoMotion: Sendable {
 
     public let exerciseID: String
     public let mode: ExerciseMode
+    /// Front-view exercises get a figure facing the camera, so the setup check sees the right view.
+    public let facesCamera: Bool
     public let script: DemoScript
     public let aspectRatio: Double
     public var framing: Framing
@@ -47,6 +49,7 @@ public struct DemoMotion: Sendable {
                 aspectRatio: Double = DemoMotion.portraitAspect) {
         self.exerciseID = spec.id
         self.mode = spec.mode
+        self.facesCamera = spec.cameraView == .front
         self.script = script
         self.framing = framing
         self.aspectRatio = aspectRatio
@@ -99,6 +102,7 @@ public struct DemoMotion: Sendable {
     private func repFrame(at t: Double) -> PoseFrame {
         let p = repProgress(at: t).progress
         let fault = script == .faults
+        if facesCamera { return Synthetic.frontSquat(t: t, depth: p) }
         switch exerciseID {
         case "push-up":
             return Synthetic.pushUp(t: t, elbow: 165 - 75 * p, sag: fault ? 0.09 * p : 0)
@@ -114,6 +118,7 @@ public struct DemoMotion: Sendable {
     // MARK: - Holds
 
     private func holdFrame(at t: Double) -> PoseFrame {
+        if facesCamera { return Synthetic.frontStanding(t: t) }
         let sag: Double
         switch script {
         case .clean, .lost: sag = 0

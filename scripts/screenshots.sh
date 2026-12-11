@@ -15,6 +15,7 @@ SMALL="${SMALL:-iPhone 13 mini}"
 LARGE="${LARGE:-iPhone 16 Pro Max}"
 
 if [[ -z "${SKIP_BUILD:-}" ]]; then
+  mkdir -p "$ROOT/build"
   XCODEGEN="$(command -v xcodegen || echo "$HOME/.local/xcodegen/bin/xcodegen")"
   (cd "$ROOT/App" && "$XCODEGEN" generate --quiet)
   xcodebuild -project "$ROOT/App/Dominion.xcodeproj" -scheme Dominion \
