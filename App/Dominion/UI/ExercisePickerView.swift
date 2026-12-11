@@ -7,6 +7,7 @@ struct ExercisePickerView: View {
     @State private var selected: ExerciseSpec?
     @State private var latest: [String: SetRecord] = [:]
     @State private var editingAnswers = false
+    @State private var historySpec: ExerciseSpec?
 
     var body: some View {
         NavigationStack {
@@ -23,6 +24,20 @@ struct ExercisePickerView: View {
                         ForEach(library.exercises(in: category)) { spec in
                             Button { selected = spec } label: { ExerciseRow(spec: spec, last: latest[spec.id]) }
                                 .buttonStyle(.plain)
+                                .overlay(alignment: .trailing) {
+                                    if latest[spec.id] != nil {
+                                        Button { historySpec = spec } label: {
+                                            Image(systemName: "chart.line.uptrend.xyaxis")
+                                                .font(.body.weight(.semibold))
+                                                .foregroundStyle(Theme.accent)
+                                                .frame(width: 44, height: 44)
+                                                .background(Theme.surfaceRaised, in: Circle())
+                                        }
+                                        .buttonStyle(.plain)
+                                        .padding(.trailing, 36)   // sits left of the chevron
+                                        .accessibilityLabel("\(spec.name) progress")
+                                    }
+                                }
                         }
                     }
                 }
@@ -37,6 +52,9 @@ struct ExercisePickerView: View {
                     AppData.screening = record
                     editingAnswers = false
                 }
+            }
+            .sheet(item: $historySpec) { spec in
+                HistoryView(spec: spec)
             }
             .task { loadHistory() }
         }
@@ -90,6 +108,7 @@ private struct ExerciseRow: View {
                     Text(lastLine(last)).font(Theme.caption).foregroundStyle(Theme.accent)
                 }
             }
+            .padding(.trailing, last == nil ? 0 : 52)   // room for the progress button
             Spacer()
             Image(systemName: "chevron.right").foregroundStyle(Theme.textSecondary)
         }

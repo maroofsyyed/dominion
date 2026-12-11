@@ -224,3 +224,57 @@ final class ScreeningRecordTests: XCTestCase {
         XCTAssertTrue(decoded.acknowledgedAdvice)
     }
 }
+
+final class SessionHistoryTests: XCTestCase {
+    let spec = Fixtures.spec("squat")
+
+    func record(_ depths: [Double], _ date: Date, lean: Int? = nil, pain: SafetyGuard.PainResponse? = nil) -> SetRecord {
+        SetRecord(summary: squatSummary(depths: depths, leanOnRep: lean), exercise: spec, setNumber: 1, date: date, pain: pain)
+    }
+
+    func testOnePointPerDayOldestFirst() throws {
+        let records = [
+            record([100, 98, 99], day(2), lean: 2),
+            record([97, 96], day(2, hour: 11), pain: .discomfort),
+            record([104], day(1)),
+        ]
+        let points = SessionHistory.sessions(records, exercise: spec, calendar: utc)
+        XCTAssertEqual(points.map(\.sets), [1, 2])
+        let second = try XCTUnwrap(points.last)
+        XCTAssertEqual(second.day, utc.startOfDay(for: day(2)))
+        XCTAssertEqual(second.totalReps, 5)
+        XCTAssertEqual(second.bestReps, 3)
+        XCTAssertEqual(second.bestRange, 96, "deepest knee angle that day")
+        XCTAssertEqual(try XCTUnwrap(second.cleanRate), 0.8, accuracy: 1e-9)
+        XCTAssertTrue(second.discomfort)
+        XCTAssertFalse(points[0].discomfort)
+    }
+
+    func testLimitKeepsTheMostRecentDays() {
+        let records = (1...10).map { record([100], day($0)) }
+        let points = SessionHistory.sessions(records, exercise: spec, limit: 3, calendar: utc)
+        XCTAssertEqual(points.map(\.day), [8, 9, 10].map { utc.startOfDay(for: day($0)) })
+    }
+
+    func testHeadlines() {
+        let deeper = SessionHistory.sessions([record([104], day(1)), record([100], day(2)), record([95], day(3))],
+                                             exercise: spec, calendar: utc)
+        XCTAssertEqual(SessionHistory.headline(deeper, exercise: spec), "9° more range over 3 sessions")
+
+        let moreReps = SessionHistory.sessions([record([100], day(1)), record([100, 100, 100], day(2))],
+                                               exercise: spec, calendar: utc)
+        XCTAssertEqual(SessionHistory.headline(moreReps, exercise: spec), "2 more reps per set over 2 sessions")
+        XCTAssertNil(SessionHistory.headline(Array(moreReps.prefix(1)), exercise: spec))
+
+        let plank = Fixtures.spec("plank")
+        func hold(_ s: Double, _ d: Int) -> SetRecord {
+            var summary = SetSummary(exercise: plank)
+            summary.recordHoldInProgress(seconds: s)
+            return SetRecord(summary: summary, exercise: plank, setNumber: 1, date: day(d))
+        }
+        let holds = SessionHistory.sessions([hold(30, 1), hold(42, 2)], exercise: plank, calendar: utc)
+        XCTAssertEqual(SessionHistory.headline(holds, exercise: plank), "12 s longer hold over 2 sessions")
+        let shorter = SessionHistory.sessions([hold(42, 1), hold(30, 2)], exercise: plank, calendar: utc)
+        XCTAssertEqual(SessionHistory.headline(shorter, exercise: plank), "2 sessions logged", "no headline for a drop")
+    }
+}

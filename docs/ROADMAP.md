@@ -12,7 +12,7 @@ Each item is one reviewable PR. Owners: Claude Code builds, maroof reviews and t
 | 4 | Onboarding with screening, rest timer, history and progress vs last session (workout plans move to Phase 2 programs) | Screening stored; rest timer spoken; "vs last time" shown after a set |
 | 5 | Recording + eval harness: scripted record mode (labels come from the script), PoseTrace capture to Files, `dominion-eval` CLI with per-exercise precision/recall and rep-count accuracy | First 200 labelled reps scored |
 | 6 | Spec tuning round 1: squat, push-up, lunge, plank, glute bridge to `validated` | Targets met on labelled data |
-| 7 | History screen: ROM and tempo trend charts over the stored sets (JSON store from PR 4, not SwiftData: same code on Linux CI and Android) | Progress visible across a week |
+| 7 | History screen: range-of-motion and best-set charts per session, session table, headline (JSON store from PR 4, not SwiftData: same code on Linux CI and Android) | Progress visible across a week |
 | 8 | Design pass: onboarding, workout flow, typography, motion, accessibility | Design review sign-off |
 
 ## Phase 2

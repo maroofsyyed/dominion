@@ -118,6 +118,15 @@ Repeat once for the forearm plank (the script asks you to sag, then pike your hi
 | Finish, go back to the list | The squat row says "Last: N reps, now" |
 | Tomorrow, do a deeper squat set | Summary shows "More range than last time: …° vs …°" |
 
+## 10. Progress screen
+
+| Do this | Expect |
+|---|---|
+| On the exercise list, tap the chart button on a row you've trained | Progress sheet: big best number, a range-of-motion line (up is more range), a best-set bar chart, a sessions table |
+| Drag a finger across a chart | A line and a label show that session's value and date |
+| Turn on VoiceOver and swipe | The table reads each session; the charts are skipped (same numbers) |
+| An exercise you've never trained | No chart button on its row |
+
 ## Results
 
 | Check | Pass / fail | Notes |
@@ -139,6 +148,7 @@ Repeat once for the forearm plank (the script asks you to sag, then pike your hi
 | Onboarding and screening | | |
 | Rest timer spoken, next set starts itself | | |
 | Last set shown on the list | | |
+| Progress screen | | |
 
 If something fails, note the exercise, what you did, and what you saw or heard. A screen recording
 helps (Control Centre > Screen Recording; the recording stays on your phone).
