@@ -49,7 +49,21 @@ job needs, then confirmed by a bake-off through the QA gate:
 | **Veo 3.1 Fast** `google/veo-3.1-fast` | Strong realism, first+last frame, 9:16 | from $0.10/s |
 | Fallbacks: Runway Gen-4.5 `runway/gen-4.5`, FLUX 3.1 Video `black-forest-labs/flux-3.1-video` | Good motion; fewer of the controls above | $0.05–0.08/s |
 
-**Bake-off (about $5–15):** for the squat, generate the correct clip and the `forward-lean` mistake (by
+**Budget route (maroof's choice, December 2026), tried first:** the start-pose image (first and last frame)
+carries most of the instruction, so cheaper models can work. The metric is **cost per clip that passes
+the QA gate**, not price per second.
+
+| Budget candidate | Price | Notes |
+|---|---|---|
+| **Seedance 2.0 Mini** `bytedance/seedance-2.0-mini` (lead) | ~$0.034/s | First+last frame, references, 720p, 4–15 s |
+| **Wan 3.0** `alibaba/wan-3.0` | ~$0.03/s | Reference-guided, up to 1080p |
+| **Veo 3.1 Lite** `google/veo-3.1-lite` | ~$0.05/s | Strong prompt-following, 9:16, 4–8 s |
+
+The budget models don't edit video, so mistake clips are generated from the same start-pose image.
+Escalate to a premium model only for clips that fail the gate 3 times on the budget model.
+Budget bake-off ≈ $2–4; full set ≈ $20–35 with retries.
+
+**Premium bake-off (only if the budget route fails, about $5–15):** for the squat, generate the correct clip and the `forward-lean` mistake (by
 editing the correct clip) with each of the three candidates, run the QA gate, and look at them. Pick the
 model with the most first-try passes and the best look. Record the result in `clips/manifest.json`.
 
