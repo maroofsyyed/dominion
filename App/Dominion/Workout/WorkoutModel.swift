@@ -121,6 +121,7 @@ final class WorkoutModel {
         self.summary = SetSummary(exercise: spec, target: spec.mode == .reps ? target : nil)
         // Synthesise the sounds and wake the haptic engine now, not on the first rep's frame.
         Feedback.shared.prepare()
+        self.isMuted = !AppData.voiceCoaching
         self.setupMonitor = SetupMonitor(spec: spec)
         self.script = CaptureScript.standard(for: spec)
         // A ~50 KB keypoint file, read once when the workout opens; never touched per frame.
@@ -166,7 +167,10 @@ final class WorkoutModel {
                 return
             }
             pipeline.start()
+            speech.isMuted = isMuted   // from Settings; didSet doesn't run in init
             enterSetup(announce: true)
+            // Settings → Voice commands: start listening as the workout opens.
+            if AppData.voiceCommands, !isVoiceOn { toggleVoice() }
         } catch CameraPipeline.SetupError.notAuthorized {
             stage = .denied
         } catch {

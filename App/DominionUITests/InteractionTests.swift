@@ -203,6 +203,56 @@ final class InteractionTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["ghostIntro"].waitForExistence(timeout: 4), "no second intro")
     }
 
+    // MARK: - Settings
+
+    /// Toggles persist, and "Voice coaching" off means the next workout starts muted.
+    func testSettingsTogglesPersistAndReachTheWorkout() {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "0"])
+        tap(app.buttons["openSettingsScreen"], timeout: 10)
+        let voice = app.switches["settingVoiceCoaching"].firstMatch, haptics = app.switches["settingHaptics"].firstMatch
+        XCTAssertTrue(voice.waitForExistence(timeout: 5))
+        XCTAssertEqual(voice.value as? String, "1")
+        XCTAssertEqual(app.switches["settingVoiceCommands"].firstMatch.value as? String, "0", "voice commands start off")
+        voice.switches.firstMatch.tap()
+        haptics.switches.firstMatch.tap()
+        XCTAssertEqual(voice.value as? String, "0")
+        XCTAssertEqual(haptics.value as? String, "0")
+        tap(app.buttons["settingsDone"])
+        tap(app.buttons["openSettingsScreen"])
+        XCTAssertEqual(app.switches["settingVoiceCoaching"].firstMatch.value as? String, "0", "kept")
+        XCTAssertEqual(app.switches["settingHaptics"].firstMatch.value as? String, "0", "kept")
+        tap(app.buttons["settingsDone"])
+        tap(app.buttons["startToday"])
+        let mute = app.buttons["muteToggle"]
+        XCTAssertTrue(mute.waitForExistence(timeout: 15))
+        XCTAssertEqual(mute.value as? String, "Off", "voice coaching off from Settings")
+    }
+
+    func testSettingsHealthAnswersAndWhatWeStore() {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "0"])
+        tap(app.buttons["openSettingsScreen"], timeout: 10)
+        tap(app.buttons["settingHealthAnswers"])
+        XCTAssertTrue(app.buttons["answer-heart-no"].waitForExistence(timeout: 5))
+        tap(app.buttons["continueButton"])
+        XCTAssertTrue(waitForGone(app.buttons["continueButton"]))
+        tap(app.buttons["settingWhatWeStore"])
+        XCTAssertTrue(app.staticTexts["No video, ever"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["whatWeStore"].exists)
+    }
+
+    /// Delete asks first (Cancel keeps everything), then removes it all and starts day one again.
+    func testDeleteAllReturnsToDayOne() {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "14"])
+        tap(app.buttons["openSettingsScreen"], timeout: 10)
+        tap(app.buttons["settingDeleteAll"])
+        tap(app.buttons["cancelDeleteAll"])
+        XCTAssertTrue(app.descendants(matching: .any)["settingsView"].exists, "Cancel keeps everything")
+        tap(app.buttons["settingDeleteAll"])
+        tap(app.buttons["confirmDeleteAll"])
+        XCTAssertTrue(app.buttons["getStarted"].waitForExistence(timeout: 5), "back to day one")
+        XCTAssertFalse(app.buttons["deleteErrorOK"].exists, "deleting succeeded")
+    }
+
     // MARK: - Review
 
     /// Good → rest runs, +15 s adds time, Next set goes back to setup.

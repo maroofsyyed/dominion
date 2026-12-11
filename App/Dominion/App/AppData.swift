@@ -44,6 +44,59 @@ enum AppData {
         }
     }
 
+    // MARK: - Settings (UserDefaults keys; demo mode uses its own so tests never change the real ones)
+
+    static func settingsKey(_ name: String) -> String {
+        #if DEBUG
+        if DemoMode.isActive { return "demo.settings.\(name)" }
+        #endif
+        return "settings.\(name)"
+    }
+
+    /// Spoken coaching. On by default; the speaker button in a workout changes it for that workout.
+    static var voiceCoaching: Bool {
+        get { UserDefaults.standard.object(forKey: settingsKey("voiceCoaching")) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: settingsKey("voiceCoaching")) }
+    }
+
+    /// Hands-free commands start listening as each workout opens. Off by default (it asks for the microphone).
+    static var voiceCommands: Bool {
+        get { UserDefaults.standard.object(forKey: settingsKey("voiceCommands")) as? Bool ?? false }
+        set { UserDefaults.standard.set(newValue, forKey: settingsKey("voiceCommands")) }
+    }
+
+    /// Recordings made in record mode: Documents/Traces (keypoints only).
+    static var tracesDirectory: URL {
+        let documents = (try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
+                                                      appropriateFor: nil, create: true))
+            ?? FileManager.default.temporaryDirectory
+        return documents.appendingPathComponent("Traces", isDirectory: true)
+    }
+
+    /// "Delete all my data": history, recordings, answers, profile and settings. Nothing else exists.
+    static func deleteAll() throws {
+        try history.deleteAll()
+        #if DEBUG
+        if DemoMode.isActive {
+            // Demo never touches the person's real recordings.
+            screening = nil
+            profile = nil
+            for name in ["voiceCoaching", "voiceCommands", "haptics"] {
+                UserDefaults.standard.removeObject(forKey: settingsKey(name))
+            }
+            return
+        }
+        #endif
+        if FileManager.default.fileExists(atPath: tracesDirectory.path) {
+            try FileManager.default.removeItem(at: tracesDirectory)
+        }
+        screening = nil
+        profile = nil
+        for name in ["voiceCoaching", "voiceCommands", "haptics"] {
+            UserDefaults.standard.removeObject(forKey: settingsKey(name))
+        }
+    }
+
     static var screening: ScreeningRecord? {
         get {
             guard let data = UserDefaults.standard.data(forKey: screeningKey) else { return nil }

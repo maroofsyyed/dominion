@@ -5,6 +5,9 @@ import SwiftUI
 /// every exercise and its progress is one tap away, not the first thing you see.
 struct TodayView: View {
     let library: ExerciseLibrary
+    /// After "Delete all my data" in Settings: back to day one.
+    var onReset: () -> Void = {}
+    @State private var showingSettings = false
     @State private var todays: [SessionPlan] = []
     @State private var doneToday: Set<String> = []
     @State private var streak = 0
@@ -50,6 +53,7 @@ struct TodayView: View {
         }
         .sheet(isPresented: $showingAll, onDismiss: load) { ExercisePickerView(library: library) }
         .sheet(item: $historySpec) { HistoryView(spec: $0) }
+        .sheet(isPresented: $showingSettings, onDismiss: load) { SettingsView(onDeletedAll: onReset) }
         .task {
             load()
             #if DEBUG
@@ -62,7 +66,15 @@ struct TodayView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Today").font(Theme.display(40))
+            HStack {
+                Text("Today").font(Theme.display(40))
+                Spacer()
+                Button { showingSettings = true } label: {
+                    Image(systemName: "gearshape").font(.title3).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Settings")
+                .accessibilityIdentifier("openSettingsScreen")
+            }
             if let profile {
                 Text(profile.summary).font(Theme.body).foregroundStyle(Theme.textSecondary)
             }

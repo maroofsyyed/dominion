@@ -50,6 +50,9 @@ STATES = [
     ("Today: first run (first session, Start, streak to begin)", ["testTodayFirstRun", "testTodayStartOpensWorkout"]),
     ("Today: with history (streak, last highlight)", ["testTodayWithHistory", "testStreakFollowsTheirRhythm"]),
     ("Today: done for today", ["testTodayDone"]),
+    ("Settings: voice coaching, voice commands, haptics persist and reach the workout", ["testSettingsTogglesPersistAndReachTheWorkout"]),
+    ("Settings: health answers, What we store", ["testSettingsHealthAnswersAndWhatWeStore"]),
+    ("Settings: delete all (confirm, cancel) → day one", ["testDeleteAllReturnsToDayOne", "testAllRecordsAndDeleteAll"]),
     ("Onboarding: questions, Continue disabled until all answered", ["testOnboardingAllNo"]),
     ("Onboarding: advice after a yes", ["testOnboardingAdviceChangeAndAcknowledge", "testCompletenessNeedsEveryAnswerAndAcknowledgement"]),
     ("List: no history", ["testExerciseListFirstRun"]),
@@ -122,6 +125,7 @@ FILE_TESTS = {
     "WorkoutView.swift": ["testWorkoutSetup", "testWorkoutLiveClean", "testReview", "testRest", "testCameraDeniedOpensSettings", "testCameraFailedRetries"],
     "WorkoutModel.swift": ["testLiveLinesNeverEndTheSet", "testReviewLinesNeverAnswerForThePerson", "testNoMedicalWordsInCoachLines"],
     "LatencyHUD.swift": ["testWorkoutToggles"],
+    "SettingsView.swift": ["testSettingsTogglesPersistAndReachTheWorkout", "testSettingsHealthAnswersAndWhatWeStore", "testDeleteAllReturnsToDayOne"],
     "TodayView.swift": ["testTodayFirstRun", "testTodayWithHistory", "testTodayDone"],
     "GhostCoachView.swift": ["testGhostIntro", "testShowFormDuringSetClosesOnNextRep"],
     # Shown only if the bundled library fails to load; this test proves it loads and validates.
@@ -192,7 +196,7 @@ def main():
 
     # 4. Fixed strings shown or spoken by the app.
     strings = []
-    pattern = re.compile(r'(?:Text|Label|Button|say|primaryButton|chip|stat|promise|ContentUnavailableView)\(\s*"((?:[^"\\]|\\.){3,})"')
+    pattern = re.compile(r'(?:Text|Label|Button|Toggle|LabeledContent|say|primaryButton|chip|stat|promise|row|ContentUnavailableView)\(\s*"((?:[^"\\]|\\.){3,})"')
     for f in sorted(APP.rglob("*.swift")):
         if "/Demo/" in str(f):
             continue
