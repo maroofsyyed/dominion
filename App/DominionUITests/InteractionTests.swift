@@ -179,14 +179,16 @@ final class InteractionTests: XCTestCase {
         let intro = app.descendants(matching: .any)["ghostIntro"]
         XCTAssertTrue(intro.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["ghostCoach"].exists, "the figure is drawn")
-        intro.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["ghostWatch"].exists, "two things to watch")
+        tap(app.buttons["ghostGotIt"])
         XCTAssertTrue(waitForGone(intro))
     }
 
     /// During a set: the demo shows as an inset and closes by itself on the next rep; the set keeps going.
     func testShowFormDuringSetClosesOnNextRep() {
         let app = launch(workout("squat", "clean", "live"))
-        tap(app.buttons["showForm"], timeout: 20)
+        XCTAssertTrue(app.buttons["endSet"].waitForExistence(timeout: 20), "the set is live first")
+        tap(app.buttons["showForm"])
         let inset = app.descendants(matching: .any)["ghostInset"]
         XCTAssertTrue(inset.waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["endSet"].exists, "the set is still running")
@@ -196,7 +198,8 @@ final class InteractionTests: XCTestCase {
     /// Holds have no reps: the inset closes by itself after one pass of the clean rep.
     func testShowFormDuringHoldClosesAfterOnePass() {
         let app = launch(workout("plank", "clean", "live"))
-        tap(app.buttons["showForm"], timeout: 20)
+        XCTAssertTrue(app.buttons["endSet"].waitForExistence(timeout: 20), "the set is live first")
+        tap(app.buttons["showForm"])
         let inset = app.descendants(matching: .any)["ghostInset"]
         XCTAssertTrue(inset.waitForExistence(timeout: 3))
         XCTAssertTrue(waitForGone(inset, timeout: 12), "closes after one pass (about 5 s)")

@@ -27,6 +27,15 @@ final class GhostReferenceTests: XCTestCase {
         }
     }
 
+    /// The form preview shows two short things to watch for every exercise with a ghost coach.
+    func testEveryGhostExerciseHasTwoThingsToWatch() {
+        for id in GhostReference.exerciseIDs {
+            let watch = Fixtures.spec(id).watch ?? []
+            XCTAssertEqual(watch.count, 2, id)
+            XCTAssertTrue(watch.allSatisfy { $0.count <= 34 && !$0.hasSuffix(".") }, "\(id): short, no full stop: \(watch)")
+        }
+    }
+
     func testLoopsAndPicksFrames() throws {
         let reference = try XCTUnwrap(GhostReference.bundled("squat"))
         XCTAssertGreaterThan(reference.duration, 2)

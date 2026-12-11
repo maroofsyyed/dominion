@@ -5,6 +5,10 @@
   "mode": "reps",
   "cameraView": "side",
   "setup": "Prop the phone at hip height, screen facing you, about 2.5 m to your side. Stand tall, then step back into each lunge.",
+  "watch": [
+    "Torso tall over your hips",
+    "Front knee over your ankle"
+  ],
   "status": "draft",
   "metrics": {
     "frontKnee": {
