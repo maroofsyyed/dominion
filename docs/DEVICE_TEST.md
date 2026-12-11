@@ -82,6 +82,30 @@ minimum duration.
 - After 5 minutes the phone should be warm, not hot.
 - Turn on Airplane Mode and repeat one squat set: everything works. No video is saved or sent.
 
+## 8. Record mode (your first labelled data)
+
+Squat setup as in step 1. Before the set starts, tap the ⏺ button (top right) so it turns red.
+
+| Do this | Expect |
+|---|---|
+| Hold still until setup passes | "Looks good. Recording. First 4 reps with your best form." and a red line on screen |
+| 4 good squats | Counter 1–4; at rep 4 the voice says "Next 3 reps: excessive forward lean, on purpose." |
+| 3 squats leaning your chest well forward | Torso turns colour; then "Last 2 reps with your best form." |
+| 2 good squats | "That's the script. Set done." and the summary opens by itself |
+
+On the summary: a grey line says "Recording saved with labels (9 reps)". If it says "without labels:
+counted 8 of 9", the engine missed a rep: that's a real finding, write it down.
+
+Then plug the phone into the Mac, open Finder → your iPhone → Files → Dominion → Traces, and drag the
+folder to `~/dominion/recordings/`. Run:
+
+```sh
+cd ~/dominion/Packages/FormEngine && swift run dominion-eval ../../recordings
+```
+
+Expect a report like `forward-lean: precision 1.00, recall 1.00 (tp 3, fp 0, fn 0)`.
+Repeat once for the forearm plank (the script asks you to sag, then pike your hips).
+
 ## Results
 
 | Check | Pass / fail | Notes |
@@ -98,6 +122,8 @@ minimum duration.
 | Glass-to-glass (ms) | | |
 | Heat after 5 min | | |
 | Airplane mode | | |
+| Record mode squat: labelled, report printed | | |
+| Record mode plank: labelled, report printed | | |
 
 If something fails, note the exercise, what you did, and what you saw or heard. A screen recording
 helps (Control Centre > Screen Recording; the recording stays on your phone).

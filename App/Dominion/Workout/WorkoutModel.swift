@@ -41,6 +41,14 @@ final class WorkoutModel {
     private(set) var review: SetReviewer.Review?
     private(set) var painAction: SafetyGuard.PainAction?
     var showsHUD = true
+    /// Record mode: the set follows a script ("next 3 reps: lean forward") and is saved as a labelled
+    /// keypoint trace for the eval harness. Only switchable before a set starts.
+    var isRecording = false
+    /// The current script line, while recording.
+    private(set) var scriptInstruction: String?
+    /// What happened to the last recording, for the review sheet.
+    private(set) var recordingStatus: String?
+    let script: CaptureScript
     var isMuted = false { didSet { speech.isMuted = isMuted } }
 
     @ObservationIgnored private var cuePolicy = CuePolicy()
@@ -58,6 +66,9 @@ final class WorkoutModel {
     @ObservationIgnored private var cueHideTask: Task<Void, Never>?
     @ObservationIgnored private var reviewTask: Task<Void, Never>?
     @ObservationIgnored private let inbox = OutputInbox()
+    @ObservationIgnored private var scriptBlock: Int?
+    @ObservationIgnored private var holdStartedAt: TimeInterval?
+    @ObservationIgnored private var recordingThisSet = false
 
     /// Reps exercises end automatically after this long without a new rep.
     static let autoEndAfter: TimeInterval = 8
@@ -68,6 +79,7 @@ final class WorkoutModel {
         self.spec = spec
         self.summary = SetSummary(exercise: spec)
         self.setupMonitor = SetupMonitor(spec: spec)
+        self.script = CaptureScript.standard(for: spec)
     }
 
     func start() async {
@@ -117,6 +129,15 @@ final class WorkoutModel {
         let number = setNumber
         stage = .review
         cue = nil
+        scriptInstruction = nil
+        if recordingThisSet {
+            recordingThisSet = false
+            recordingStatus = "Saving recording…"
+            let holdStart = holdStartedAt
+            pipeline.finishRecording { [weak self] recorder in
+                self?.save(recorder, summary: finished, holdStart: holdStart)
+            }
+        }
         pipeline.setDetecting(false)
         // Show the deterministic summary instantly; replace it if the coach model answers in budget.
         review = SetReviewer.Review(text: finished.templateFeedback(), source: .template)
@@ -156,6 +177,7 @@ final class WorkoutModel {
         summary = SetSummary(exercise: spec)
         review = nil
         painAction = nil
+        recordingStatus = nil
         enterSetup(announce: false)
     }
 
@@ -182,13 +204,23 @@ final class WorkoutModel {
     private func enterLive(_ now: TimeInterval) {
         setupInstruction = nil
         cuePolicy = CuePolicy()
-        pipeline.resetEngine()
+        recordingThisSet = isRecording
+        holdStartedAt = nil
+        pipeline.resetEngine(recording: recordingThisSet)
         // Results computed before the reset belong to the old set: ignore them.
         liveSince = now
         lastRepTime = now
         stage = .live
-        speech.say(spec.mode == .reps ? "Looks good. Start when you're ready." : "Looks good. Get into position.",
-                   interrupt: true)
+        var line = spec.mode == .reps ? "Looks good. Start when you're ready." : "Looks good. Get into position."
+        if recordingThisSet, let first = script.blocks.first {
+            scriptBlock = 0
+            scriptInstruction = first.instruction
+            line = "Looks good. Recording. " + first.instruction
+        } else {
+            scriptBlock = nil
+            scriptInstruction = nil
+        }
+        speech.say(line, interrupt: true)
     }
 
     // MARK: - Per frame (main thread)
@@ -225,6 +257,10 @@ final class WorkoutModel {
         if case .lost = result.tracking { lost = true } else { lost = false }
         set(\.isTrackingLost, lost)
         set(\.faultyLandmarks, landmarks(for: result.activeFaults))
+        if recordingThisSet, spec.mode == .hold, result.holdSeconds > 0,
+           advanceScript(to: script.blockIndex(atHoldSeconds: result.holdSeconds)) {
+            return
+        }
 
         guard !result.events.isEmpty else {
             autoEndIfIdle(now)
@@ -239,8 +275,17 @@ final class WorkoutModel {
         }
         for event in result.events {
             switch event {
+            case let .holdStarted(t):
+                if holdStartedAt == nil { holdStartedAt = t }
             case let .repCompleted(rep):
                 lastRepTime = now
+                if recordingThisSet {
+                    let next = script.blockIndex(forRep: rep.index + 1)
+                    if next != scriptBlock {
+                        if advanceScript(to: next) { return }
+                        continue   // the script line took the slot
+                    }
+                }
                 // Count out loud for people side-on to the screen, unless a cue just took the slot.
                 if !spoke { speech.say("\(rep.index)") }
             case let .holdEnded(seconds):
@@ -255,6 +300,75 @@ final class WorkoutModel {
             }
         }
         autoEndIfIdle(now)
+    }
+
+    /// Moves the script on; says the next line, or ends the set when the script is done.
+    /// Returns true when the set ended.
+    private func advanceScript(to block: Int?) -> Bool {
+        guard block != scriptBlock else { return false }
+        scriptBlock = block
+        guard let block else {
+            scriptInstruction = nil
+            speech.say("That's the script. Set done.", interrupt: true)
+            endSet()
+            return true
+        }
+        let line = script.blocks[block].instruction
+        scriptInstruction = line
+        speech.say(line, interrupt: true)
+        return false
+    }
+
+    /// Builds the labelled trace and writes it to Documents/Traces, off the main thread.
+    private func save(_ recorder: TraceRecorder?, summary: SetSummary, holdStart: TimeInterval?) {
+        guard let recorder, let origin = recorder.origin, recorder.frames.count > 30 else {
+            recordingStatus = "Nothing recorded: the set was too short."
+            return
+        }
+        let labels: TraceLabels?
+        var status: String
+        switch spec.mode {
+        case .reps:
+            let windows = summary.reps.map { (start: $0.timestamp - $0.duration - origin, end: $0.timestamp - origin) }
+            labels = script.labels(repWindows: windows)
+            status = labels != nil
+                ? "Recording saved with labels (\(windows.count) reps)."
+                : "Recording saved without labels: counted \(windows.count) of \(script.expectedReps) scripted reps."
+        case .hold:
+            let held = summary.holdSeconds
+            if let holdStart, held >= script.expectedSeconds - 1 {
+                labels = script.labels(holdStart: holdStart - origin)
+                status = "Recording saved with labels (\(Int(held.rounded())) s)."
+            } else {
+                labels = nil
+                status = "Recording saved without labels: the hold ended before the script did."
+            }
+        }
+        if recorder.truncated { status += " It hit the 10 minute limit." }
+
+        let finalStatus = status
+        let exerciseID = spec.id
+        let script = self.script
+        let recordedAt = ISO8601DateFormatter().string(from: Date())
+        let name = "\(exerciseID)-\(Int(Date().timeIntervalSince1970))\(labels == nil ? "-unlabelled" : "").json"
+        Task { [weak self] in
+            // Building and encoding up to 18,000 frames stays off the main thread.
+            let message = await Task.detached(priority: .utility) { () -> String in
+                let trace = PoseTrace(exerciseID: exerciseID, aspectRatio: recorder.aspectRatio, frames: recorder.frames,
+                                      labels: labels, script: script, recordedAt: recordedAt)
+                do {
+                    let folder = try FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
+                                                             appropriateFor: nil, create: true)
+                        .appendingPathComponent("Traces", isDirectory: true)
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    try JSONEncoder().encode(trace).write(to: folder.appendingPathComponent(name), options: .atomic)
+                    return finalStatus
+                } catch {
+                    return "Couldn't save the recording: \(error.localizedDescription)"
+                }
+            }.value
+            self?.recordingStatus = message
+        }
     }
 
     private func autoEndIfIdle(_ now: TimeInterval) {
