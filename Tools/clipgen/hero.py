@@ -31,7 +31,8 @@ def key():
 def generate(prompt, reference_png=None):
     content = [{"type": "text", "text": prompt}]
     if reference_png:
-        content.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(reference_png).decode()}})
+        mime = "image/jpeg" if reference_png[:3] == b"\xff\xd8\xff" else "image/png"
+        content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64," + base64.b64encode(reference_png).decode()}})
     body = {"model": MODEL, "modalities": ["image", "text"], "usage": {"include": True},
             "image_config": {"aspect_ratio": "16:9"},
             "messages": [{"role": "user", "content": content}]}
@@ -45,6 +46,7 @@ def generate(prompt, reference_png=None):
     if not imgs: raise RuntimeError("no image returned: " + (msg.get("content") or "")[:200])
     url = imgs[0]["image_url"]["url"]
     data = base64.b64decode(url.split(",", 1)[1])
+    # Name the file by what the API actually returned (it sends JPEG even when asked for nothing specific).
     cost = float((d.get("usage") or {}).get("cost") or 0)
     return data, cost, d.get("id")
 
@@ -62,11 +64,12 @@ def main():
             if ref: prompt = SAME_PERSON + "\n\n" + prompt
             data, cost, gen_id = generate(prompt, ref)
             spent += cost
-            path = os.path.join(ROOT, "clips", "hero", f"option-{n}-{kind}.png")
+            ext = "jpg" if data[:3] == b"\xff\xd8\xff" else "png"
+            path = os.path.join(ROOT, "clips", "hero", f"option-{n}-{kind}.{ext}")
             open(path, "wb").write(data)
             pair[kind] = data
             manifest["items"].append({"file": os.path.relpath(path, ROOT), "kind": f"hero-{kind}", "option": n, "model": MODEL,
-                                      "prompt": prompt, "reference": f"clips/hero/option-{n}-trainers.png" if ref else None,
+                                      "prompt": prompt, "reference": f"clips/hero/option-{n}-trainers.jpg" if ref else None, "format": "jpeg" if ext == "jpg" else "png",
                                       "date": datetime.date.today().isoformat(), "cost_usd": round(cost, 5), "generation_id": gen_id})
             print(f"option {n} {kind}: {len(data)//1024} KB, ${cost:.4f} (total ${spent:.4f})")
     manifest["spend_usd"] = round(manifest.get("spend_usd", 0) + spent, 5)
