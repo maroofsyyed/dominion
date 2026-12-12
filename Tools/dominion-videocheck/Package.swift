@@ -10,5 +10,8 @@ let package = Package(
     targets: [
         .executableTarget(name: "dominion-videocheck",
                           dependencies: [.product(name: "FormEngine", package: "FormEngine")]),
+        // Route K: draws keyframe skeletons and measures keyframe stills with Vision (VIDEO_PRODUCTION.md).
+        .executableTarget(name: "dominion-keyframe",
+                          dependencies: [.product(name: "FormEngine", package: "FormEngine")]),
     ]
 )

@@ -3,6 +3,17 @@
 Live log of the overnight run. Newest status first in each section. If this file stops mid-way,
 the last "Now" line says exactly where work stopped.
 
+## Phase D log (12 Dec)
+| Step | State | Spend |
+|---|---|---|
+| 1 QA gate (`Tools/dominion-videocheck`, `ClipJudge`) | done, PR 30 (selftest on a synthetic clip passes) | $0 |
+| AP1 hero sheets | done: option 1 chosen by maroof | $0.20 |
+| AP2 bake-off, prompt-only route | Gemini: 3 half-squat drafts fail the gate, edit had no effect; Seedance rejects our athlete. Superseded by Route K; the prompt-tweak experiments were declined | $0.91 |
+| AP2 Route K squat test | reference photos fetched (71 files, PD / CC0 / CC BY, logged in SOURCES.md; 8 yoga exercises rate-limited by Commons, retry later); skeleton renderer and still measurer built (`dominion-keyframe`); squat start/peak/lean skeletons drawn. **Waiting for the OpenRouter key in the shell** before the keyframe stills | $0 so far |
+| Last step | Rotate the OpenRouter key (maroof) | — |
+
+Phase D spend so far: **$1.12** (bake-off budget $5: $0.91 used, $4.09 left).
+
 ## Morning hand-over (MASTER_BRIEF §6), 12 Dec 08:55
 
 **On your phone now: main b991ac3, fully gated, installed 08:52** (the phone was locked, so it wasn't launched;

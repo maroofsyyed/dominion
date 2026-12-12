@@ -100,6 +100,9 @@ animates between them. Joint and angle targets come from `scripts/pose_targets.p
 5. **Approval point 4 (≤ $25):** the remaining exercises. Clips that fail 3 times stay missing (that
    exercise keeps the ghost coach); premium models only if maroof approves.
 6. Record every clip's model, prompt, date and cost in `clips/manifest.json`; report total spend.
+7. **Rotate the OpenRouter key** (maroof): it was pasted into a chat during the bake-off. Revoke it on
+   OpenRouter, set the new one in the shell (`launchctl setenv OPENROUTER_API_KEY …` from a Terminal, never in
+   chat), and confirm the old key no longer works.
 
 ### Phase E: day 2–7
 Live Activity for the rest timer and current set; a widget (today's plan, streak); reminders asked only
