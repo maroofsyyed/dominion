@@ -32,7 +32,8 @@ public struct DemoMotion: Sendable {
     public static let portraitAspect = 720.0 / 1280.0
     /// Seconds standing still before the first rep, so the set starts like a real one.
     public static let leadIn = 1.5
-    static let repSeconds = 2.0
+    /// Seconds per rep. Demo mode can slow it (`-demoRepSeconds`) so a UI test has time to look between reps.
+    nonisolated(unsafe) public static var repSeconds = 2.0
     static let pause = 0.8
     static let lostAfterReps = 2
     static let lostSeconds = 5.0

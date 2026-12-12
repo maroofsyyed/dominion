@@ -72,17 +72,15 @@ final class PhoneSetupModel {
 
 struct PhoneSetupView: View {
     let spec: ExerciseSpec
+    var progress: Double = 0
     let onDone: () -> Void
     @State private var model: PhoneSetupModel?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Set up your phone").font(Theme.display(30))
-            VStack(alignment: .leading, spacing: 10) {
-                step(1, "Prop it at hip height, screen facing you.")
-                step(2, "Step back about 2.5 m.")
-                step(3, "Turn side-on and stand tall.")
-            }
+        OnboardingStep(progress: progress, onBack: nil, title: "Set up your phone",
+                       subtitle: "Hip height, about 2.5 m away, side-on. Once, so every workout starts in seconds.",
+                       primaryTitle: "Continue", primaryID: "phoneSetupContinue", primaryEnabled: model?.isReady == true,
+                       primary: finish, skipTitle: "Skip for now", skipID: "phoneSetupSkip", skip: finish) {
             ZStack {
                 RoundedRectangle(cornerRadius: Theme.corner).fill(Theme.surface)
                 if let model {
@@ -102,24 +100,10 @@ struct PhoneSetupView: View {
             }
             .overlay(RoundedRectangle(cornerRadius: Theme.corner)
                 .stroke(model?.isReady == true ? Theme.accent : .clear, lineWidth: 3))
-            .frame(maxHeight: .infinity)
+            .frame(height: 380)   // inside the step's scroll view a camera view has no height of its own
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("phoneSetupCheck")
-            Button(action: finish) {
-                Text(model?.isReady == true ? "Continue" : "Waiting for a green light…")
-                    .font(Theme.body.weight(.semibold))
-                    .foregroundStyle(model?.isReady == true ? Theme.onAccent : Theme.textSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(model?.isReady == true ? Theme.accent : Theme.surfaceRaised, in: Capsule())
-            }
-            .disabled(model?.isReady != true)
-            .accessibilityIdentifier("phoneSetupContinue")
-            Button("Skip for now", action: finish)
-                .font(Theme.body.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .accessibilityIdentifier("phoneSetupSkip")
         }
-        .padding(24)
         .task {
             let m = PhoneSetupModel(spec: spec)
             model = m
@@ -135,7 +119,7 @@ struct PhoneSetupView: View {
         } else if model?.isReady == true {
             Label("Perfect. That's the spot.", systemImage: "checkmark.circle.fill")
                 .font(Theme.body.weight(.semibold))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(.white)
                 .accessibilityIdentifier("phoneSetupReady")
         } else {
             Text(model?.instruction ?? "Looking for you…").font(Theme.body.weight(.semibold))
@@ -153,14 +137,6 @@ struct PhoneSetupView: View {
             Theme.surface
             #endif
         }
-    }
-
-    private func step(_ n: Int, _ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text("\(n)").font(Theme.title).foregroundStyle(Theme.accent).frame(width: 22)
-            Text(text).font(Theme.body).fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
     }
 
     private func finish() {

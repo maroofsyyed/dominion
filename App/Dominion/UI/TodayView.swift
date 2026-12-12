@@ -94,7 +94,8 @@ struct TodayView: View {
                 Text("Today").font(Theme.display(40))
                 Spacer()
                 Button { showingSettings = true } label: {
-                    Image(systemName: "gearshape").font(.title3).frame(width: 44, height: 44)
+                    Image(systemName: "gearshape").font(.title3.weight(.semibold)).foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Settings")
                 .accessibilityIdentifier("openSettingsScreen")
@@ -126,7 +127,7 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(hasHistory ? "Today's session" : "Your first session")
                 .font(Theme.caption.weight(.semibold))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.textSecondary)
                 .textCase(.uppercase)
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(todays, id: \.exerciseID) { plan in
@@ -204,14 +205,17 @@ struct TodayView: View {
         hasHistory = !all.isEmpty
         streak = TrainingStreak.current(trainingDays: all.map(\.date), daysPerWeek: profile.daysPerWeek)
         let calendar = Calendar.current
-        doneToday = Set(all.filter { calendar.isDateInToday($0.date) }.map(\.exerciseID))
         todays = FirstSession.exerciseIDs(for: profile).compactMap { id in
             guard let spec = library[id] else { return nil }
             return plan(for: spec)
         }
+        // Done means every planned set of it today, not just one.
+        let setsToday = Dictionary(grouping: all.filter { calendar.isDateInToday($0.date) }, by: \.exerciseID).mapValues(\.count)
+        doneToday = Set(todays.filter { (setsToday[$0.exerciseID] ?? 0) >= $0.sets }.map(\.exerciseID))
+        // The most recently trained exercise's trend across sessions ("8° more range over 10 sessions").
         if let last = all.max(by: { $0.date < $1.date }), let spec = library[last.exerciseID] {
-            let progress = SessionProgress.compare(last, history: AppData.history.records(for: spec.id), exercise: spec)
-            lastHighlight = progress.headline
+            let points = SessionHistory.sessions(AppData.history.records(for: spec.id), exercise: spec)
+            lastHighlight = SessionHistory.headline(points, exercise: spec).map { "\(spec.name): \($0)" }
         } else {
             lastHighlight = nil
         }

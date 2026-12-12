@@ -19,6 +19,7 @@ import SwiftUI
 /// | `-demoStage setup\|live\|review\|rest\|history\|denied\|failed` | Go to and hold a state for a screenshot |
 /// | `-demoGhost intro\|hold` | Play the ghost coach's intro (demo skips it so other tests aren't covered); `hold` keeps it on screen |
 /// | `-demoTrainedToday YES` | Seeded history includes today's sets: Today shows "Done for today" |
+/// | `-demoRepSeconds 6` | Slower demo reps, so a test can act between two of them |
 /// | `-demoTarget 3` | Override the rep target, to reach the countdown and bonus reps quickly |
 enum DemoMode {
     enum Stage: String {
@@ -69,6 +70,13 @@ enum DemoMode {
             let answers = Dictionary(uniqueKeysWithValues: SafetyGuard.screeningQuestions.map { ($0.id, false) })
             AppData.screening = ScreeningRecord(answers: answers)
             AppData.profile = TrainingProfile(goal: .strength, level: .regular, daysPerWeek: 3, focus: .fullBody)
+        }
+        if defaults.object(forKey: "demoRepSeconds") != nil {
+            DemoMotion.repSeconds = max(1, defaults.double(forKey: "demoRepSeconds"))
+        }
+        // Demo settings start from their defaults on every launch, like history (tests never inherit them).
+        for name in ["voiceCoaching", "voiceCommands", "haptics"] {
+            UserDefaults.standard.removeObject(forKey: AppData.settingsKey(name))
         }
         // Start every demo launch from a known history: wipe, then seed.
         try? FileManager.default.removeItem(at: historyDirectory)

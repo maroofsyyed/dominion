@@ -54,3 +54,25 @@ final class PreWorkoutTests: XCTestCase {
         XCTAssertNil(p.equipment)
     }
 }
+
+final class ReviewFollowUpTests: XCTestCase {
+    /// A set saved with no reps and a pain answer still backs off next time (pain is checked first).
+    func testPainAfterAZeroRepSetBacksOff() {
+        let spec = Fixtures.spec("squat")
+        let yesterday = Date().addingTimeInterval(-86_400)
+        var r = SetRecord(summary: SetSummary(exercise: spec), exercise: spec, setNumber: 1, date: yesterday)
+        r.reps = 0
+        r.pain = .pain
+        let plan = Progression.plan(for: spec, history: [r])
+        XCTAssertEqual(plan.sets, 2)
+        XCTAssertLessThan(plan.targetReps ?? 99, Progression.startReps, "eases off, not the full first target")
+        XCTAssertTrue(plan.reason.contains("hurt"))
+    }
+
+    func testPublicInitKeepsWatchPointsAndEquipment() {
+        let s = ExerciseSpec(id: "x", name: "X", category: .calisthenics, mode: .reps, cameraView: .side, setup: "",
+                             metrics: [:], watchPoints: ["A", "B"], requires: [.pullUpBar])
+        XCTAssertEqual(s.watchPoints, ["A", "B"])
+        XCTAssertEqual(s.requires, [.pullUpBar])
+    }
+}
