@@ -65,6 +65,38 @@ public enum Synthetic {
                          .elbow: Vec2(0.7, 0.82), .wrist: Vec2(0.82, 0.82), .nose: Vec2(0.78, 0.68)])
     }
 
+    /// Reverse lunge, side view, facing +x: the left leg stays in front, the right steps back and its knee
+    /// drops toward the floor. `depth` 0 standing, 1 at the bottom (front knee about 95°, back knee a little
+    /// straighter, so the front knee is the one the spec measures). `lean` tilts the torso forward.
+    public static func lunge(t: Double, depth p: Double, lean: Double = 5) -> PoseFrame {
+        let leg = 0.22
+        let hip = Vec2(0.5, 0.46 + 0.14 * p)
+        let frontAnkle = Vec2(0.5 + 0.12 * p, 0.9)
+        let backAnkle = Vec2(0.5 - 0.18 * p, 0.9 - 0.02 * p)
+        /// Two-link leg. Front leg: the knee bends forward. Back leg: it drops toward the floor.
+        func knee(_ hip: Vec2, _ ankle: Vec2, forward: Bool) -> Vec2 {
+            let d = min(hypot(ankle.x - hip.x, ankle.y - hip.y), 2 * leg - 1e-6)
+            let mid = Vec2((hip.x + ankle.x) / 2, (hip.y + ankle.y) / 2)
+            let h = sqrt(max(0, leg * leg - d * d / 4))
+            // Unit normal to hip→ankle; pick the side the knee bends to.
+            var n = Vec2(-(ankle.y - hip.y) / d, (ankle.x - hip.x) / d)
+            if forward ? n.x < 0 : n.y < 0 { n = Vec2(-n.x, -n.y) }
+            return Vec2(mid.x + n.x * h, mid.y + n.y * h)
+        }
+        let shoulder = hip + dir(lean) * 0.28
+        let elbow = shoulder + dir(180) * 0.13
+        let wrist = elbow + dir(180) * 0.12
+        var k: [Joint: Keypoint] = [:]
+        func put(_ j: Joint, _ v: Vec2) { k[j] = Keypoint(position: v, confidence: 0.9) }
+        put(.leftHip, hip); put(.rightHip, hip)
+        put(.leftKnee, knee(hip, frontAnkle, forward: true)); put(.leftAnkle, frontAnkle)
+        put(.rightKnee, knee(hip, backAnkle, forward: false)); put(.rightAnkle, backAnkle)
+        for (l, r, v) in [(Joint.leftShoulder, Joint.rightShoulder, shoulder), (.leftElbow, .rightElbow, elbow),
+                          (.leftWrist, .rightWrist, wrist)] { put(l, v); put(r, v) }
+        put(.nose, shoulder + dir(lean) * 0.1)
+        return PoseFrame(timestamp: t, keypoints: k)
+    }
+
     /// Smooth 0 -> 1 -> 0 profile over one rep.
     public static func repProfile(_ phase: Double) -> Double {
         (1 - cos(phase * 2 * .pi)) / 2
