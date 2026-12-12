@@ -34,7 +34,48 @@ translatable, accessible (VoiceOver reads the captions), and match the live coac
 | Audio | None (the app speaks) | Voice stays in sync with the coach |
 | Mistake clips | The same athlete, angle and set as the correct clip; exactly **one** fault, clearly visible but realistic, not cartoonish | The overlay can point at it; the person learns one thing at a time |
 
-## Route M: motion-driven generation (preferred, free model)
+## Route K: keyframe-controlled generation (main route, no GPU needed)
+The 12 Dec bake-off showed that prompts alone can't control depth (no Gemini squat got the hips below the
+knee). There's no GPU for motion transfer, so the positions are **locked with keyframes** instead:
+
+```
+hero athlete (identity) ─┐
+drawn skeleton (exact angles, exact camera view) ─┼─► image model ─► keyframe still ─► MEASURED with Vision
+public-domain photo (natural body position) ─┘                                       │ must hit the targets
+                                                                                     ▼
+start still ──► Gemini Omni (first frame = start, last frame = peak) ──► segment A
+peak still  ──► Gemini Omni (first frame = peak,  last frame = start) ──► segment B ──► A+B = one looping rep
+                                                                                     ▼
+                                                                                 QA gate (FormEngine)
+```
+
+1. **Reference photos:** `python3 scripts/fetch_reference_photos.py` (11 calisthenics exercises from
+   free-exercise-db, public domain; yoga and the rest from Wikimedia Commons, public domain, CC0 and CC BY
+   only). Pick the candidate whose camera angle matches the spec. Every source is logged in
+   `clips/reference/photos/SOURCES.md`. Photos are references only: never shipped, never shown.
+2. **Drawn skeletons:** `Tools/clipgen` renders, for each exercise, a clean skeleton PNG per keyframe
+   (start, peak, and each mistake's peak) at the spec's camera view, 9:16, on the graphite background,
+   with white limbs and lime joints, scaled to the hero's height. The joint positions come from the
+   synthetic generator posed to the targets in `VIDEO_PROMPTS.md` ("Joint and angle targets"), e.g. squat
+   peak with the knee at 75 degrees and the torso under 45 degrees. No text or numbers drawn on it.
+3. **Keyframe stills:** an image model (`google/gemini-3.1-flash-lite-image`; step up to
+   `google/gemini-nano-banana-2.1` if poses drift) with three references: hero sheet (identity, outfit,
+   studio), drawn skeleton (exact pose), photo (natural body position). Prompt: KEYFRAME template in
+   VIDEO_PROMPTS.md.
+4. **Measure every still:** run Vision body pose on it, compute the spec's metrics (the QA gate tool does
+   this for stills too), and accept only if it hits the targets: correct keyframes clear every fault
+   threshold with margin and reach the peak target; mistake keyframes cross exactly their fault's
+   threshold. Regenerate up to 3 times; otherwise flag the exercise.
+5. **Animate between fixed frames:** `google/gemini-omni-1.2-flash` first-and-last-frame interpolation.
+   Reps: segment A start → peak (about 2 s, down), segment B peak → start (about 1–1.5 s, up), joined into
+   one loop. Holds: start = end = the hold still, 4 s, with breathing only. Mistake clips: start → mistake
+   peak → start. Draft at 360p; render 720p only for segments whose draft passes.
+6. **QA gate** on the joined clip (unchanged), then HEVC 720p ≤ 500 KB, audio stripped.
+
+Cost (Dec 2026 prices): stills ≈ $0.03 each, about 90 with retries ≈ $3; video ≈ 335 s total, mostly 360p
+drafts at $0.023/s plus 720p finals ≈ $20–35. Total ≈ $25–40.
+
+## Route M: motion transfer (only if a GPU becomes available)
 The bake-off (12 Dec 2026) showed that text and image prompts can't reliably control depth: every Gemini
 squat stopped short of parallel and failed the gate. So the motion is no longer asked for; it's **given**:
 

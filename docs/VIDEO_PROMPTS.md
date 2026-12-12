@@ -31,7 +31,30 @@ the hands and feet, real-time speed, controlled tempo, seamless loop that starts
 **NEGATIVE** `extra limbs, extra fingers, deformed hands or feet, morphing body, sliding or floating feet,
 camera shake, zoom, cropped feet or hands, text, watermark, mirror, slow motion, fast motion, cartoon`
 
-**START POSE (image prompt per exercise, used as the first AND last frame)**
+**KEYFRAME (image prompt; Route K, main route).** Attach three images in this order: (1) the hero sheet,
+(2) the drawn skeleton for this keyframe, (3) the reference photo if one exists.
+```
+Create one photorealistic still. Image 1 is the athlete: copy her face, hair, build, outfit (light grey top,
+black leggings with the thin lime line, {footwear}) and the deep graphite studio and lighting exactly.
+Image 2 is a pose skeleton: place her body in EXACTLY this position, matching every joint and every angle
+(white lines are limbs, lime dots are joints). Image 3, if present, is a different person shown only to
+illustrate the exercise; do not copy that person, their clothes or their room.
+{CAMERA} Vertical 9:16, whole body in frame with space around the hands and feet.
+Position: {exercise}, {keyframe: start | bottom of the rep | hold | mistake: <mistake>}. {key positions in plain
+words from the targets, e.g. "the hip crease is just below the top of the knee, knee angle about 75 degrees,
+torso leaning about 35 degrees forward, heels flat, knees over the toes"}.
+No text, no numbers, no skeleton lines visible in the final image.
+```
+
+**SEGMENT (video prompt; Route K).** First frame and last frame are the measured keyframe stills.
+```
+{CAMERA} {LOOK} The athlete moves smoothly from the first frame to the last frame in one continuous,
+controlled motion over {2 | 1.5} seconds, {lowering into | rising out of} the {exercise}, keeping the same
+form throughout: {key positions}. The body path stays natural; feet stay planted exactly where they are.
+{END}
+```
+
+**START POSE (image prompt per exercise; Route T only, used as the first AND last frame)**
 `{CAMERA} {LOOK, without the motion sentences} The athlete holds the start position: {start pose}. {END}`
 
 **CORRECT CLIP** `{CAMERA} {LOOK} The athlete performs ONE {exercise} {rep | 4-second hold} with
