@@ -304,17 +304,17 @@ final class InteractionTests: XCTestCase {
         tap(app.buttons["openSettingsScreen"], timeout: 10)
         scrollTo(app.buttons["settingDeleteAll"], in: app)
         tap(app.buttons["settingDeleteAll"])
-        XCTAssertTrue(app.buttons["confirmDeleteAll"].waitForExistence(timeout: 5), "asks first")
+        XCTAssertTrue(app.buttons["confirmDeleteAll"].firstMatch.waitForExistence(timeout: 5), "asks first")
         // Cancel: a button on some iOS versions, a tap outside the dialog on others.
-        if app.buttons["cancelDeleteAll"].exists {
-            app.buttons["cancelDeleteAll"].tap()
+        if app.buttons["cancelDeleteAll"].firstMatch.exists {
+            app.buttons["cancelDeleteAll"].firstMatch.tap()
         } else {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
         }
-        XCTAssertTrue(waitForGone(app.buttons["confirmDeleteAll"]), "Cancel keeps everything")
+        XCTAssertTrue(waitForGone(app.buttons["confirmDeleteAll"].firstMatch), "Cancel keeps everything")
         XCTAssertTrue(app.descendants(matching: .any)["settingsView"].exists)
         tap(app.buttons["settingDeleteAll"])
-        tap(app.buttons["confirmDeleteAll"])
+        tap(app.buttons["confirmDeleteAll"].firstMatch)
         XCTAssertTrue(app.buttons["getStarted"].waitForExistence(timeout: 5), "back to day one")
         XCTAssertFalse(app.buttons["deleteErrorOK"].exists, "deleting succeeded")
     }
