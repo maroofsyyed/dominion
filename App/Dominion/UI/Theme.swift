@@ -8,6 +8,10 @@ enum Theme {
     static let surface = Color(white: 0.11)
     static let surfaceRaised = Color(white: 0.16)
     static let textSecondary = Color(white: 0.62)
+    /// The ghost coach's figure: soft white, so the lime joints read as the thing to watch.
+    static let ghost = Color(white: 0.92)
+    /// Behind the ghost coach: opaque, so the figure stands alone with nothing showing through.
+    static let ghostBackdrop = Color(white: 0.04)
     /// Bonus reps past the target: a reward colour that can't be mistaken for a warning.
     static let bonus = Color(red: 0.74, green: 0.62, blue: 1.0)
     /// Text and icons on top of the accent colour.

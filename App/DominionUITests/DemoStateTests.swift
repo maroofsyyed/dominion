@@ -68,6 +68,14 @@ final class DemoStateTests: XCTestCase {
                   accept: withoutElement(.elementDetection))   // same as testReview
     }
 
+    // MARK: - Ghost coach
+
+    /// The first set opens with one clean rep from the ghost coach, full screen.
+    func testGhostIntro() throws {
+        try check("ghost-intro", workout("squat", "clean", "setup") + ["-demoGhost", "hold"], waitFor: "ghostIntro",
+                  timeout: 20)
+    }
+
     // MARK: - Set flow
 
     /// −/+ changes the target before the set; the counter's label follows it.

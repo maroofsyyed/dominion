@@ -73,6 +73,14 @@ final class WorkoutModel {
     private(set) var isBonus = false
     /// False for holds and record-mode sets: the counter shows plain reps, no "of N".
     private(set) var hasTarget = false
+
+    /// How the ghost coach is on screen: one full-screen loop, or a 60 % inset during a set.
+    enum GhostPresentation: Equatable { case fullScreen, inset }
+    /// A clean reference rep for this exercise, if it has one (the five on the validation path).
+    let ghost: GhostReference?
+    private(set) var ghostShowing: GhostPresentation?
+    @ObservationIgnored private var ghostIntroPlayed = false
+    @ObservationIgnored private var isStopped = false
     /// Consecutive clean reps, for the flame. Resets on a fault.
     private(set) var cleanStreak = 0
 
@@ -116,6 +124,8 @@ final class WorkoutModel {
         Feedback.shared.prepare()
         self.setupMonitor = SetupMonitor(spec: spec)
         self.script = CaptureScript.standard(for: spec)
+        // A ~50 KB keypoint file, read once when the workout opens; never touched per frame.
+        self.ghost = GhostReference.bundled(spec.id)
         #if DEBUG
         if let demoTarget = DemoMode.target {
             let target = Self.clampTarget(demoTarget)
@@ -143,7 +153,7 @@ final class WorkoutModel {
         pipeline.onOutput = { [weak self] output in
             // Coalesce: if the main thread is busy, keep only the newest frame but never drop events.
             guard inbox.put(output) else { return }
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated {
                     guard let output = inbox.take() else { return }
                     self?.handle(output)
@@ -171,6 +181,7 @@ final class WorkoutModel {
     }
 
     func stop() {
+        isStopped = true
         reviewTask?.cancel()
         restTask?.cancel()
         listener.stop()
@@ -182,6 +193,7 @@ final class WorkoutModel {
 
     func endSet() {
         guard stage == .live else { return }
+        ghostShowing = nil   // the demo never follows a set into the review
         _ = flow?.finish()
         if spec.mode == .hold { summary.recordHoldInProgress(seconds: exactHoldSeconds) }
         let finished = summary
@@ -289,8 +301,12 @@ final class WorkoutModel {
             isVoiceOn = false
             return
         }
-        Task {
-            switch await listener.prepare() {
+        Task { [weak self] in
+            guard let self else { return }
+            let availability = await listener.prepare()
+            // Closed while the permission prompt was up: never start the microphone for a gone screen.
+            guard !self.isStopped else { return }
+            switch availability {
             case let .unavailable(reason):
                 showVoiceNotice(reason)
             case .ready:
@@ -346,6 +362,8 @@ final class WorkoutModel {
             speech.say("I'm back.")
         case let .checkIn(response):
             checkIn(response)
+        case .showForm:
+            showGhost()
         }
     }
 
@@ -453,10 +471,37 @@ final class WorkoutModel {
         pipeline.setDetecting(true)
         let now = CACurrentMediaTime()
         if announce, speech.say(spec.setup) { lastSetupSpeech = (spec.setup, now) }
+        ghostShowing = nil
+        // The first set of an exercise opens with one clean rep from the ghost coach.
+        if !ghostIntroPlayed, ghost != nil, ghostIntroAllowed {
+            ghostIntroPlayed = true
+            ghostShowing = .fullScreen
+        }
+    }
+
+    private var ghostIntroAllowed: Bool {
+        #if DEBUG
+        if DemoMode.isActive { return DemoMode.ghostIntro }
+        #endif
+        return true
+    }
+
+    // MARK: - Ghost coach
+
+    /// "Show me" or the figure button: full screen before a set, a 60 % inset during one (the set keeps going).
+    func showGhost() {
+        guard ghost != nil, stage == .setup || stage == .live else { return }
+        ghostShowing = stage == .live ? .inset : .fullScreen
+    }
+
+    func hideGhost() {
+        ghostShowing = nil
     }
 
     private func enterLive(_ now: TimeInterval) {
         setupInstruction = nil
+        // They're in position and starting: the full-screen demo gives way to the camera.
+        if ghostShowing == .fullScreen { ghostShowing = nil }
         cuePolicy = CuePolicy()
         recordingThisSet = isRecording
         holdStartedAt = nil
@@ -546,6 +591,8 @@ final class WorkoutModel {
             case let .holdStarted(t):
                 if holdStartedAt == nil { holdStartedAt = t }
             case let .repCompleted(rep):
+                // The inset demo closes on the next rep, without pausing anything.
+                if ghostShowing == .inset { ghostShowing = nil }
                 if recordingThisSet {
                     let next = script.blockIndex(forRep: rep.index + 1)
                     if next != scriptBlock {
@@ -683,10 +730,12 @@ final class WorkoutModel {
 
     private func runSetupCheck(_ now: TimeInterval) {
         let (check, stable) = setupMonitor.update(frame, at: now)
-        if stable {
+        // The intro plays to the end (or a tap) before the set starts, even if they're already in place.
+        if stable, ghostShowing != .fullScreen {
             enterLive(now)
             return
         }
+        if stable { return }
         guard let text = check.instruction else {
             set(\.setupInstruction, nil)
             pendingInstruction = nil

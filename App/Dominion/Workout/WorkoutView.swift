@@ -91,6 +91,87 @@ struct WorkoutView: View {
             .padding(Theme.padding)
             .animation(.spring(duration: 0.3), value: model.cue)
             .animation(.easeInOut(duration: 0.25), value: model.stage)
+            ghostLayer
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: model.ghostShowing)
+    }
+
+    // MARK: - Ghost coach
+
+    /// A small lime dot before each thing to watch.
+    private struct WatchPointStyle: LabelStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                configuration.icon.font(.system(size: 8)).foregroundStyle(Theme.accent)
+                configuration.title
+            }
+        }
+    }
+
+    /// The intro closes after one rep; demo's `-demoGhost hold` keeps it up, as stills, for a screenshot
+    /// (an endless animation never lets the UI test's accessibility audit settle).
+    private var introFinish: (() -> Void)? {
+        #if DEBUG
+        if DemoMode.ghostHold { return nil }
+        #endif
+        return model.hideGhost
+    }
+
+    @ViewBuilder private var ghostLayer: some View {
+        if let ghost = model.ghost, let mode = model.ghostShowing {
+            switch mode {
+            case .fullScreen:
+                ZStack {
+                    Theme.ghostBackdrop.ignoresSafeArea()
+                    VStack(spacing: 16) {
+                        Spacer(minLength: 120)   // clear of the controls row
+                        Text("Watch one clean rep").font(Theme.caption.weight(.semibold))
+                            .foregroundStyle(Theme.accent).textCase(.uppercase)
+                        GhostCoachView(reference: ghost, spec: model.spec, onFinish: introFinish, stillsOnly: introFinish == nil)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        if let watch = model.spec.watchPoints, !watch.isEmpty {
+                            VStack(alignment: .leading, spacing: 10) {
+                                ForEach(watch, id: \.self) { point in
+                                    Label(point, systemImage: "circle.fill")
+                                        .labelStyle(WatchPointStyle())
+                                        .font(Theme.body.weight(.semibold))
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 8)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityLabel("Watch for: " + watch.joined(separator: ", "))
+                            .accessibilityIdentifier("ghostWatch")
+                        }
+                        Button(action: model.hideGhost) {
+                            Text("Got it").font(Theme.body.weight(.semibold)).foregroundStyle(Theme.onAccent)
+                                .frame(maxWidth: .infinity, minHeight: 52)
+                                .background(Theme.accent, in: Capsule())
+                        }
+                        .accessibilityIdentifier("ghostGotIt")
+                        .padding(.bottom, 16)
+                    }
+                    .padding(.horizontal, Theme.padding)
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("ghostIntro")
+                .transition(.opacity)
+            case .inset:
+                // 60 % of the width, top centre: the camera and the counter stay visible; closes on the next rep.
+                GeometryReader { geo in
+                    // One pass of the clean rep, or until the next rep (holds have none), then it closes.
+                    GhostCoachView(reference: ghost, spec: model.spec, onFinish: model.hideGhost)
+                        .frame(width: geo.size.width * 0.6, height: geo.size.width * 0.6 * 1.2)
+                        .background(Theme.ghostBackdrop, in: RoundedRectangle(cornerRadius: Theme.corner))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.corner).stroke(Theme.accent.opacity(0.5), lineWidth: 1))
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 140)
+                }
+                .onTapGesture(perform: model.hideGhost)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("ghostInset")
+                .transition(.opacity)
+            }
         }
     }
 
@@ -182,6 +263,12 @@ struct WorkoutView: View {
                         // Locked once the set starts: the script is already running.
                         .disabled(model.stage != .setup)
                         .accessibilityHint(model.stage == .setup ? "" : "Recording. Change it before the next set.")
+                    }
+                    if model.ghost != nil, model.stage == .setup || model.stage == .live {
+                        toggle("figure.strengthtraining.traditional", id: "showForm", label: "Show me one clean rep",
+                               isOn: model.ghostShowing != nil, tint: model.ghostShowing != nil ? Theme.accent : nil) {
+                            model.ghostShowing == nil ? model.showGhost() : model.hideGhost()
+                        }
                     }
                     toggle(model.isVoiceOn ? "mic.fill" : "mic.slash", id: "voiceToggle", label: "Voice commands", isOn: model.isVoiceOn,
                            tint: model.isVoiceOn ? Theme.accent : nil) { model.toggleVoice() }

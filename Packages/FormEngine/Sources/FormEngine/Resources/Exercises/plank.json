@@ -5,6 +5,10 @@
   "mode": "hold",
   "cameraView": "side",
   "setup": "Prop the phone on the floor, screen facing you, about 2 m to your side. Forearms down, body straight from head to heels.",
+  "watchPoints": [
+    "Hips level with shoulders",
+    "Squeeze your glutes"
+  ],
   "status": "draft",
   "metrics": {
     "bodyLine": {

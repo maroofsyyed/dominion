@@ -17,6 +17,7 @@ import SwiftUI
 /// | `-demoWorkout squat` | Open that exercise, with synthetic poses instead of the camera |
 /// | `-demoScript clean\|faults\|lost\|hold` | Which motion plays |
 /// | `-demoStage setup\|live\|review\|rest\|history\|denied\|failed` | Go to and hold a state for a screenshot |
+/// | `-demoGhost intro\|hold` | Play the ghost coach's intro (demo skips it so other tests aren't covered); `hold` keeps it on screen |
 /// | `-demoTarget 3` | Override the rep target, to reach the countdown and bonus reps quickly |
 enum DemoMode {
     enum Stage: String {
@@ -31,6 +32,10 @@ enum DemoMode {
     static var script: DemoScript { defaults.string(forKey: "demoScript").flatMap(DemoScript.init) ?? .clean }
     static var stage: Stage? { defaults.string(forKey: "demoStage").flatMap(Stage.init) }
     static var historyDays: Int { defaults.integer(forKey: "demoHistory") }
+    /// Demo mode skips the ghost intro unless asked, so UI tests can tap the setup card straight away.
+    static var ghostIntro: Bool { ["intro", "hold"].contains(defaults.string(forKey: "demoGhost")) }
+    /// `-demoGhost hold`: the intro stays on screen (it normally ends after one rep), for a screenshot.
+    static var ghostHold: Bool { defaults.string(forKey: "demoGhost") == "hold" }
     static var target: Int? { defaults.object(forKey: "demoTarget") == nil ? nil : defaults.integer(forKey: "demoTarget") }
     private static var resetOnboarding: Bool { defaults.bool(forKey: "demoResetOnboarding") }
     private static var skipOnboarding: Bool { defaults.bool(forKey: "demoSkipOnboarding") }
@@ -127,8 +132,8 @@ final class DemoPoseSource: PoseSource, @unchecked Sendable {
     }
 
     func start() {
-        queue.async {
-            guard self.timer == nil else { return }
+        queue.async { [weak self] in
+            guard let self, self.timer == nil else { return }
             let timer = DispatchSource.makeTimerSource(queue: self.queue)
             timer.schedule(deadline: .now(), repeating: .milliseconds(33))
             timer.setEventHandler { [weak self] in self?.tick() }

@@ -72,6 +72,9 @@ STATES = [
     ("Workout: record-mode script line", ["testStandardRepScriptBracketsFaultsWithCleanReps", "testRepLabelsFollowTheScript"]),
     ("Workout: voice-command notice (permission refused)", ["testVoiceToggleWithoutPermission"]),
     ("Workout: latency HUD on and off", ["testWorkoutToggles"]),
+    ("Workout: ghost coach intro, once per exercise, tap to skip", ["testGhostIntro", "testGhostIntroPlaysOnce", "testShowFormInSetupAndSkip"]),
+    ("Workout: ghost inset during a set, closes on the next rep or after one pass (holds)", ["testShowFormDuringSetClosesOnNextRep", "testShowFormDuringHoldClosesAfterOnePass"]),
+    ("Workout: ghost stills with Reduce Motion", ["testEveryReferenceIsACleanFullRep"]),
     ("Review: template text", ["testReview", "testSetSummaryAndTemplateFeedback"]),
     ("Review: best clean streak and bonus", ["testReviewWithBonus", "testSummaryRecordAndPromptCarryStreakAndBonus"]),
     ("Review: progress headline", ["testReview", "testDeeperThanLastSession"]),
@@ -100,6 +103,8 @@ BEHAVIOURS = [
     ("Coach prompt: facts only", ["testPromptOnlyContainsMeasuredFaults", "testPromptCarriesProgressFacts", "testPromptCarriesTheTarget", "testSummaryRecordAndPromptCarryStreakAndBonus"]),
     ("Echo guard", ["testEverythingIsIgnoredWhileTheCoachSpeaks", "testLateTranscriptOfACueIsRejected", "testImmediateAnswerAfterTheReviewQuestionIsAccepted"]),
     ("Engine per-frame budget (2 ms)", ["testEngineIsFastEnoughForTheFrameBudget"]),
+    ("Ghost references: a clean full rep, every core exercise", ["testEveryReferenceIsACleanFullRep", "testLoopsAndPicksFrames", "testBottomStillSkipsFramesWithMissingJoints"]),
+    ("Coach video hook: ≤ 500 KB and passed eval", ["testCoachVideoNeedsEvalAndSize"]),
     ("Rest timer lines", ["testSuggestedRestAdaptsToTheSet", "testNeverSays30AfterJumpingPast10", "testShortRestSkipsThe30SecondMark"]),
 ]
 
@@ -111,7 +116,7 @@ FILE_TESTS = {
     "WorkoutView.swift": ["testWorkoutSetup", "testWorkoutLiveClean", "testReview", "testRest", "testCameraDeniedOpensSettings", "testCameraFailedRetries"],
     "WorkoutModel.swift": ["testLiveLinesNeverEndTheSet", "testReviewLinesNeverAnswerForThePerson", "testNoMedicalWordsInCoachLines"],
     "LatencyHUD.swift": ["testWorkoutToggles"],
-    "GhostCoachView.swift": ["testGhostCoach"],
+    "GhostCoachView.swift": ["testGhostIntro", "testShowFormDuringSetClosesOnNextRep"],
     # Shown only if the bundled library fails to load; this test proves it loads and validates.
     "DominionApp.swift": ["testBundledLibraryLoadsAndValidates"],
 }

@@ -11,7 +11,7 @@ let package = Package(
     targets: [
         .target(
             name: "FormEngine",
-            resources: [.copy("Resources/Exercises")]
+            resources: [.copy("Resources/Exercises"), .copy("Resources/Ghost")]
         ),
         .executableTarget(
             name: "dominion-eval",
