@@ -5,9 +5,9 @@
   "mode": "reps",
   "cameraView": "side",
   "setup": "Prop the phone on the floor, screen facing you, about 2 m to your side. Lie on your back, knees bent, feet flat.",
-  "watch": [
-    "Feet under your knees at the top",
-    "Drive through your heels"
+  "watchPoints": [
+    "Push through your heels",
+    "Stop at a straight line"
   ],
   "status": "draft",
   "metrics": {

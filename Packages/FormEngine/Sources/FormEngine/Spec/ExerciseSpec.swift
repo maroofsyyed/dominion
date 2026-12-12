@@ -236,8 +236,8 @@ public struct ExerciseSpec: Codable, Sendable, Equatable, Identifiable {
     public var faults: [FaultSpec]
     /// The next variation up the ladder (knee push-up → push-up), suggested once this one is easy.
     public var harder: String?
-    /// Two short things to watch, shown with the ghost coach's form preview ("Chest up").
-    public var watch: [String]?
+    /// The two watch points from docs/FORM_REFERENCE.md, shown and spoken in the form preview ("Chest up").
+    public var watchPoints: [String]?
     /// Equipment the exercise can't be done without. Nil: bodyweight only.
     public var requires: [Equipment]?
 
