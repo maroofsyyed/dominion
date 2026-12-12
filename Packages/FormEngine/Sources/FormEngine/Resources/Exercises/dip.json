@@ -5,6 +5,9 @@
   "mode": "reps",
   "cameraView": "side",
   "setup": "Prop the phone at chest height, screen facing you, about 2.5 m to your side. Start at the top with arms straight.",
+  "requires": [
+    "dipBars"
+  ],
   "status": "draft",
   "metrics": {
     "elbow": {

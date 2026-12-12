@@ -39,4 +39,12 @@ public struct ExerciseLibrary: Sendable {
     public func exercises(in category: ExerciseCategory) -> [ExerciseSpec] {
         exercises.filter { $0.category == category }
     }
+
+    /// Exercises in a category the person can do with what they have (nil: no filter, show all).
+    public func exercises(in category: ExerciseCategory, owning equipment: Set<Equipment>?) -> [ExerciseSpec] {
+        exercises(in: category).filter { spec in
+            guard let equipment else { return true }
+            return (spec.requires ?? []).allSatisfy(equipment.contains)
+        }
+    }
 }

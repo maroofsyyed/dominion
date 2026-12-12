@@ -43,7 +43,24 @@ ALL = {**UNIT, **UI}
 
 # The design-review inventory plus the set-flow states. Each maps to tests that reach and check it.
 STATES = [
-    ("Onboarding: welcome", ["testOnboarding", "testOnboardingAllNo"]),
+    ("Onboarding: welcome with the ghost coach squatting", ["testOnboarding", "testOnboardingAllNo"]),
+    ("Onboarding: personalise in 4 taps (goal, level, days, focus), Back", ["testPersonalise", "testOnboardingAllNo", "testOnboardingBack"]),
+    ("Onboarding: answers feed Progression and Today", ["testOnboardingAllNo", "testLevelShapesTheFirstTargets", "testFirstSessionIsThreeValidationPathExercisesTwoSetsEach"]),
+    ("Onboarding: camera primer before the system prompt", ["testCameraPrimer", "testOnboardingAllNo"]),
+    ("Onboarding: optional first name, used only in praise", ["testPersonalise", "testNameEquipmentVoiceAndPlan", "testNameIsFirstWordOnlyAndOptional", "testPraiseUsesTheNameAndCorrectionsNever"]),
+    ("Settings: equipment can change later", ["testNameEquipmentVoiceAndPlan"]),
+    ("Onboarding: equipment hides what they can't do", ["testNameEquipmentVoiceAndPlan", "testNoEquipmentHidesBarExercises", "testEquipmentHidesWhatTheyCantDo"]),
+    ("Onboarding: set up your phone, live check turns green (or skip)", ["testCameraPrimer", "testOnboardingAllNo", "testNameEquipmentVoiceAndPlan"]),
+    ("Onboarding: voice primer (optional; permissions only if turned on)", ["testCameraPrimer", "testNameEquipmentVoiceAndPlan"]),
+    ("Onboarding: plan reveal, 3 exercises and about N minutes", ["testCameraPrimer", "testNameEquipmentVoiceAndPlan", "testFirstSessionEstimateIsAboutTwelveMinutes"]),
+    ("Today: first run (first session, Start, streak to begin)", ["testTodayFirstRun", "testTodayStartOpensWorkout"]),
+    ("Today: with history (streak, last highlight)", ["testTodayWithHistory", "testStreakFollowsTheirRhythm"]),
+    ("Today: done for today", ["testTodayDone"]),
+    ("Guided first session: Up next with rest, Start now, Stop for today", ["testUpNext", "testUpNextStopAndStart"]),
+    ("First-session reveal: baseline, best clean streak, fault to work on", ["testReveal", "testRevealDone", "testRevealIsBuiltFromMeasuredFactsOnly", "testNoFaultsMeansNoFocusAndNoSetsMeansNoReveal"]),
+    ("Settings: voice coaching, voice commands, haptics persist and reach the workout", ["testSettingsTogglesPersistAndReachTheWorkout"]),
+    ("Settings: health answers, What we store", ["testSettingsHealthAnswersAndWhatWeStore"]),
+    ("Settings: delete all (confirm, cancel) → day one", ["testDeleteAllReturnsToDayOne", "testAllRecordsAndDeleteAll"]),
     ("Onboarding: questions, Continue disabled until all answered", ["testOnboardingAllNo"]),
     ("Onboarding: advice after a yes", ["testOnboardingAdviceChangeAndAcknowledge", "testCompletenessNeedsEveryAnswerAndAcknowledgement"]),
     ("List: no history", ["testExerciseListFirstRun"]),
@@ -103,6 +120,8 @@ BEHAVIOURS = [
     ("Coach prompt: facts only", ["testPromptOnlyContainsMeasuredFaults", "testPromptCarriesProgressFacts", "testPromptCarriesTheTarget", "testSummaryRecordAndPromptCarryStreakAndBonus"]),
     ("Echo guard", ["testEverythingIsIgnoredWhileTheCoachSpeaks", "testLateTranscriptOfACueIsRejected", "testImmediateAnswerAfterTheReviewQuestionIsAccepted"]),
     ("Engine per-frame budget (2 ms)", ["testEngineIsFastEnoughForTheFrameBudget"]),
+    ("Progression: pain after a zero-rep set still eases off", ["testPainAfterAZeroRepSetBacksOff"]),
+    ("Spec public initializer keeps watch points and equipment", ["testPublicInitKeepsWatchPointsAndEquipment"]),
     ("Ghost references: a clean full rep, every core exercise", ["testEveryReferenceIsACleanFullRep", "testLoopsAndPicksFrames", "testBottomStillSkipsFramesWithMissingJoints"]),
     ("Coach video hook: ≤ 500 KB and passed eval", ["testCoachVideoNeedsEvalAndSize"]),
     ("Rest timer lines", ["testSuggestedRestAdaptsToTheSet", "testNeverSays30AfterJumpingPast10", "testShortRestSkipsThe30SecondMark"]),
@@ -116,6 +135,11 @@ FILE_TESTS = {
     "WorkoutView.swift": ["testWorkoutSetup", "testWorkoutLiveClean", "testReview", "testRest", "testCameraDeniedOpensSettings", "testCameraFailedRetries"],
     "WorkoutModel.swift": ["testLiveLinesNeverEndTheSet", "testReviewLinesNeverAnswerForThePerson", "testNoMedicalWordsInCoachLines"],
     "LatencyHUD.swift": ["testWorkoutToggles"],
+    "PhoneSetupView.swift": ["testCameraPrimer"],
+    "OnboardingStep.swift": ["testPersonalise", "testCameraPrimer", "testOnboardingBack"],
+    "SettingsView.swift": ["testSettingsTogglesPersistAndReachTheWorkout", "testSettingsHealthAnswersAndWhatWeStore", "testDeleteAllReturnsToDayOne"],
+    "SessionViews.swift": ["testUpNext", "testReveal"],
+    "TodayView.swift": ["testTodayFirstRun", "testTodayWithHistory", "testTodayDone"],
     "GhostCoachView.swift": ["testGhostIntro", "testShowFormDuringSetClosesOnNextRep"],
     # Shown only if the bundled library fails to load; this test proves it loads and validates.
     "DominionApp.swift": ["testBundledLibraryLoadsAndValidates"],
@@ -185,7 +209,7 @@ def main():
 
     # 4. Fixed strings shown or spoken by the app.
     strings = []
-    pattern = re.compile(r'(?:Text|Label|Button|say|primaryButton|chip|stat|promise|ContentUnavailableView)\(\s*"((?:[^"\\]|\\.){3,})"')
+    pattern = re.compile(r'(?:Text|Label|Button|Toggle|LabeledContent|say|primaryButton|chip|stat|promise|row|ContentUnavailableView)\(\s*"((?:[^"\\]|\\.){3,})"')
     for f in sorted(APP.rglob("*.swift")):
         if "/Demo/" in str(f):
             continue

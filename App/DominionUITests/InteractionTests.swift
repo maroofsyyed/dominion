@@ -9,23 +9,84 @@ final class InteractionTests: XCTestCase {
 
     // MARK: - Onboarding
 
-    /// Get started → every answer "No" → Continue (enabled only when all are answered) → the list.
+    /// Get started → four one-tap choices → every answer "No" → Continue (enabled only when all are
+    /// answered) → camera primer → Today, planned from the answers.
     func testOnboardingAllNo() {
         let app = launch(["-demoResetOnboarding", "YES"])
         tap(app.buttons["getStarted"])
+        personalise(app, level: "choice-new")
         let continueButton = app.buttons["continueButton"]
         XCTAssertTrue(continueButton.waitForExistence(timeout: 5))
         XCTAssertFalse(continueButton.isEnabled, "Continue waits for every answer")
         answerAll(app, "no")
         XCTAssertTrue(continueButton.isEnabled)
         tap(continueButton)
-        XCTAssertTrue(app.descendants(matching: .any)["exerciseList"].waitForExistence(timeout: 5))
+        finishFirstRun(app)
+        XCTAssertTrue(app.staticTexts["Build strength · 3 days a week"].exists, "Today uses the answers")
+        XCTAssertTrue(app.staticTexts["2 × 6"].firstMatch.exists, "'New to this' starts at 6 reps, 2 sets")
+    }
+
+    /// Back goes to the previous page.
+    func testOnboardingBack() {
+        let app = launch(["-demoResetOnboarding", "YES"])
+        tap(app.buttons["getStarted"])
+        tap(app.buttons["nameSkip"])
+        tap(app.buttons["choice-strength"])
+        tap(app.buttons["onboardingBack"])
+        XCTAssertTrue(app.buttons["choice-strength"].waitForExistence(timeout: 3), "back on the goal page")
+        tap(app.buttons["onboardingBack"])
+        XCTAssertTrue(app.buttons["nameSkip"].waitForExistence(timeout: 3), "back on the name page")
+    }
+
+    /// A name and a pull-up bar: the bar unlocks pull-ups; without it they're hidden. The voice primer
+    /// turns voice commands on, and the plan reveal shows the session.
+    func testNameEquipmentVoiceAndPlan() {
+        let app = launch(["-demoResetOnboarding", "YES"])
+        tap(app.buttons["getStarted"])
+        personalise(app, level: "choice-regular", name: "sam", equipment: ["pullUpBar"])
+        answerAll(app, "no")
+        tap(app.buttons["continueButton"])
+        tap(app.buttons["allowCamera"])
+        tap(app.buttons["phoneSetupSkip"], timeout: 10)
+        tap(app.buttons["voiceOn"])
+        let summary = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '3 exercises, about'")).firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 5), "the plan reveal's title")
+        XCTAssertTrue(app.descendants(matching: .any)["planSummary"].exists)
+        tap(app.buttons["planStart"])
+        tap(app.buttons["allExercises"], timeout: 5)
+        XCTAssertTrue(app.buttons["exerciseRow-pull-up"].waitForExistence(timeout: 5), "the bar unlocks pull-ups")
+        XCTAssertFalse(app.buttons["exerciseRow-dip"].exists, "no dip bars, no dips")
+        tap(app.buttons["listDone"])
+        tap(app.buttons["openSettingsScreen"])
+        XCTAssertEqual(app.switches["settingVoiceCommands"].firstMatch.value as? String, "1", "voice primer turned it on")
+        // Equipment can change later: add dip bars in Settings and dips appear.
+        let dips = app.switches["settingEquip-dipBars"].firstMatch
+        XCTAssertEqual(dips.value as? String, "0")
+        dips.switches.firstMatch.tap()
+        tap(app.buttons["settingsDone"])
+        tap(app.buttons["allExercises"])
+        XCTAssertTrue(app.buttons["exerciseRow-dip"].waitForExistence(timeout: 5), "dip bars added in Settings")
+    }
+
+    /// No equipment: pull-ups and dips are hidden.
+    func testNoEquipmentHidesBarExercises() {
+        let app = launch(["-demoResetOnboarding", "YES"])
+        tap(app.buttons["getStarted"])
+        personalise(app, level: "choice-new")
+        answerAll(app, "no")
+        tap(app.buttons["continueButton"])
+        finishFirstRun(app)
+        tap(app.buttons["allExercises"])
+        XCTAssertTrue(app.buttons["exerciseRow-squat"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["exerciseRow-pull-up"].exists)
+        XCTAssertFalse(app.buttons["exerciseRow-dip"].exists)
     }
 
     /// A "Yes" leads to the advice page; "Change my answers" goes back; acknowledging continues.
     func testOnboardingAdviceChangeAndAcknowledge() {
         let app = launch(["-demoResetOnboarding", "YES"])
         tap(app.buttons["getStarted"])
+        personalise(app, level: "choice-regular")
         answerAll(app, "no")
         tap(app.buttons["answer-joint-yes"])
         XCTAssertTrue(app.buttons["answer-joint-yes"].isSelected)
@@ -36,13 +97,14 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.buttons["answer-joint-yes"].isSelected, "answers are kept")
         tap(app.buttons["continueButton"])
         tap(app.buttons["acknowledgeAdvice"])
-        XCTAssertTrue(app.descendants(matching: .any)["exerciseList"].waitForExistence(timeout: 5))
+        finishFirstRun(app)
     }
 
     // MARK: - Exercise list and progress
 
     func testListCategoryProgressAndHealthAnswers() {
         let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "14"])
+        tap(app.buttons["allExercises"], timeout: 10)
         XCTAssertTrue(app.descendants(matching: .any)["exerciseList"].waitForExistence(timeout: 10))
 
         // Category: Yoga shows yoga poses, Calisthenics brings the squat back.
@@ -60,7 +122,9 @@ final class InteractionTests: XCTestCase {
         let chart = app.descendants(matching: .any)["rangeChart"].firstMatch
         XCTAssertTrue(chart.waitForExistence(timeout: 3))
         XCTAssertFalse(app.staticTexts["chartSelection"].exists)
-        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
+        // A short drag across the chart (it also takes a tap; through two sheets a drag is steadier).
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: chart.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)))
         XCTAssertTrue(app.staticTexts["chartSelection"].waitForExistence(timeout: 3),
                       "selecting a session shows its day and value in words")
         tap(app.buttons["historyDone"])
@@ -74,13 +138,25 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(waitForGone(app.buttons["continueButton"]))
     }
 
-    /// A row opens the workout; Close returns to the list.
+    /// A row opens the workout; Close returns to the list; Done returns to Today.
     func testRowOpensWorkoutAndCloseReturns() {
         let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "14"])
+        tap(app.buttons["allExercises"], timeout: 10)
         tap(app.buttons["exerciseRow-squat"])
         // Demo poses pass setup within a second, so wait for the workout itself, not the setup card.
         tap(app.buttons["closeWorkout"], timeout: 15)
         XCTAssertTrue(app.descendants(matching: .any)["exerciseList"].waitForExistence(timeout: 5))
+        tap(app.buttons["listDone"])
+        XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
+    }
+
+    /// Today's one Start button opens the first exercise of the session; closing comes back to Today.
+    func testTodayStartOpensWorkout() {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "0"])
+        XCTAssertTrue(app.staticTexts["Start your streak today"].waitForExistence(timeout: 10))
+        tap(app.buttons["startToday"])
+        tap(app.buttons["closeWorkout"], timeout: 15)
+        XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
     }
 
     // MARK: - Workout
@@ -155,13 +231,18 @@ final class InteractionTests: XCTestCase {
 
     /// During a set: the demo shows as an inset and closes by itself on the next rep; the set keeps going.
     func testShowFormDuringSetClosesOnNextRep() {
-        let app = launch(workout("squat", "clean", "live"))
+        // Slow reps (6 s) so the check isn't racing the next rep on a busy machine.
+        let app = launch(workout("squat", "clean", "live") + ["-demoRepSeconds", "6"])
         XCTAssertTrue(app.buttons["endSet"].waitForExistence(timeout: 20), "the set is live first")
+        let counter = app.descendants(matching: .any)["liveCounter"]
+        let before = counter.label
+        expectation(for: NSPredicate(format: "label != %@", before), evaluatedWith: counter)
+        waitForExpectations(timeout: 15)
         tap(app.buttons["showForm"])
         let inset = app.descendants(matching: .any)["ghostInset"]
-        XCTAssertTrue(inset.waitForExistence(timeout: 3))
+        XCTAssertTrue(inset.waitForExistence(timeout: 4))
         XCTAssertTrue(app.buttons["endSet"].exists, "the set is still running")
-        XCTAssertTrue(waitForGone(inset, timeout: 10), "closes on the next rep (one every 2.8 s in demo)")
+        XCTAssertTrue(waitForGone(inset, timeout: 15), "closes on the next rep, or after one pass")
     }
 
     /// Holds have no reps: the inset closes by itself after one pass of the clean rep.
@@ -182,6 +263,86 @@ final class InteractionTests: XCTestCase {
         tap(app.buttons["painGood"], timeout: 10)
         tap(app.buttons["nextSet"])
         XCTAssertFalse(app.descendants(matching: .any)["ghostIntro"].waitForExistence(timeout: 4), "no second intro")
+    }
+
+    // MARK: - Settings
+
+    /// Toggles persist, and "Voice coaching" off means the next workout starts muted.
+    func testSettingsTogglesPersistAndReachTheWorkout() {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "0"])
+        tap(app.buttons["openSettingsScreen"], timeout: 10)
+        let voice = app.switches["settingVoiceCoaching"].firstMatch, haptics = app.switches["settingHaptics"].firstMatch
+        XCTAssertTrue(voice.waitForExistence(timeout: 5))
+        XCTAssertEqual(voice.value as? String, "1")
+        XCTAssertEqual(app.switches["settingVoiceCommands"].firstMatch.value as? String, "0", "voice commands start off")
+        voice.switches.firstMatch.tap()
+        haptics.switches.firstMatch.tap()
+        XCTAssertEqual(voice.value as? String, "0")
+        XCTAssertEqual(haptics.value as? String, "0")
+        tap(app.buttons["settingsDone"])
+        tap(app.buttons["openSettingsScreen"])
+        XCTAssertEqual(app.switches["settingVoiceCoaching"].firstMatch.value as? String, "0", "kept")
+        XCTAssertEqual(app.switches["settingHaptics"].firstMatch.value as? String, "0", "kept")
+        tap(app.buttons["settingsDone"])
+        tap(app.buttons["startToday"])
+        let mute = app.buttons["muteToggle"]
+        XCTAssertTrue(mute.waitForExistence(timeout: 15))
+        XCTAssertEqual(mute.value as? String, "Off", "voice coaching off from Settings")
+    }
+
+    func testSettingsHealthAnswersAndWhatWeStore() {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "0"])
+        tap(app.buttons["openSettingsScreen"], timeout: 10)
+        tap(app.buttons["settingHealthAnswers"])
+        XCTAssertTrue(app.buttons["answer-heart-no"].waitForExistence(timeout: 5))
+        tap(app.buttons["continueButton"])
+        XCTAssertTrue(waitForGone(app.buttons["continueButton"]))
+        scrollTo(app.buttons["settingWhatWeStore"], in: app)
+        tap(app.buttons["settingWhatWeStore"])
+        XCTAssertTrue(app.staticTexts["No video, ever"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["whatWeStore"].exists)
+    }
+
+    /// Delete asks first (Cancel keeps everything), then removes it all and starts day one again.
+    func testDeleteAllReturnsToDayOne() {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "14"])
+        tap(app.buttons["openSettingsScreen"], timeout: 10)
+        scrollTo(app.buttons["settingDeleteAll"], in: app)
+        tap(app.buttons["settingDeleteAll"])
+        XCTAssertTrue(app.buttons["confirmDeleteAll"].firstMatch.waitForExistence(timeout: 5), "asks first")
+        // Cancel: a button on some iOS versions, a tap outside the dialog on others.
+        if app.buttons["cancelDeleteAll"].firstMatch.exists {
+            app.buttons["cancelDeleteAll"].firstMatch.tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        }
+        XCTAssertTrue(waitForGone(app.buttons["confirmDeleteAll"].firstMatch), "Cancel keeps everything")
+        XCTAssertTrue(app.descendants(matching: .any)["settingsView"].exists)
+        tap(app.buttons["settingDeleteAll"])
+        tap(app.buttons["confirmDeleteAll"].firstMatch)
+        XCTAssertTrue(app.buttons["getStarted"].waitForExistence(timeout: 5), "back to day one")
+        XCTAssertFalse(app.buttons["deleteErrorOK"].exists, "deleting succeeded")
+    }
+
+    // MARK: - Guided session
+
+    /// Up next: "Stop for today" returns to Today; "Start now" opens the next exercise.
+    func testUpNextStopAndStart() {
+        var app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "0", "-demoStage", "upnext"])
+        tap(app.buttons["upNextStop"], timeout: 10)
+        XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
+        app.terminate()
+        app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "0", "-demoStage", "upnext"])
+        tap(app.buttons["upNextStart"], timeout: 10)
+        XCTAssertTrue(app.buttons["closeWorkout"].waitForExistence(timeout: 15), "the next exercise opens")
+    }
+
+    func testRevealDone() {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "14", "-demoTrainedToday", "YES",
+                          "-demoStage", "reveal"])
+        tap(app.buttons["revealDone"], timeout: 10)
+        XCTAssertTrue(waitForGone(app.descendants(matching: .any)["reveal"]))
+        XCTAssertTrue(app.descendants(matching: .any)["todayView"].exists)
     }
 
     // MARK: - Review
@@ -220,7 +381,7 @@ final class InteractionTests: XCTestCase {
             .waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["nextSet"].exists, "pain never invites another set")
         tap(app.buttons["finishWorkout"])
-        XCTAssertTrue(app.descendants(matching: .any)["exerciseList"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
     }
 
     // MARK: - Camera states
@@ -256,6 +417,36 @@ final class InteractionTests: XCTestCase {
     private func tap(_ element: XCUIElement, timeout: TimeInterval = 5, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "\(element) never appeared", file: file, line: line)
         element.tap()
+    }
+
+    /// Name (skipped), the four one-tap pages (goal, level, days, focus), then equipment (none).
+    private func personalise(_ app: XCUIApplication, level: String, name: String? = nil, equipment: [String] = []) {
+        if let name {
+            let field = app.textFields["nameField"]
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.tap()
+            field.typeText(name)
+        }
+        tap(app.buttons[name == nil ? "nameSkip" : "nameContinue"])
+        for choice in ["choice-strength", level, "choice-3", "choice-fullBody"] { tap(app.buttons[choice]) }
+        for item in equipment { tap(app.buttons["equip-\(item)"]) }
+        tap(app.buttons["equipmentContinue"])
+    }
+
+    /// After the safety questions: camera primer → phone setup (live check) → voice primer → plan → Today.
+    private func finishFirstRun(_ app: XCUIApplication) {
+        tap(app.buttons["allowCamera"])
+        XCTAssertTrue(app.descendants(matching: .any)["phoneSetupReady"].waitForExistence(timeout: 20), "goes green")
+        tap(app.buttons["phoneSetupContinue"])
+        tap(app.buttons["voiceNotNow"])
+        tap(app.buttons["planStart"])
+        XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
+    }
+
+    /// Lists build rows lazily: swipe up until the element exists (or give up after a few swipes).
+    private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
+        var tries = 0
+        while !element.exists && tries < 6 { app.swipeUp(); tries += 1 }
     }
 
     private func answerAll(_ app: XCUIApplication, _ answer: String) {

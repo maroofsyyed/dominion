@@ -3,7 +3,24 @@
 Live log of the overnight run. Newest status first in each section. If this file stops mid-way,
 the last "Now" line says exactly where work stopped.
 
-**Now (02:30, 12 Dec):** PR 14 merged (0c29bb2). **Gated main installed on the iPhone at 02:28**, replacing the preview. Next: ghost coach through the gate.
+## Morning hand-over (MASTER_BRIEF §6)
+
+**On your phone now:** main e709336 (gated, installed 05:38; the phone was locked so it wasn't launched).
+1. Set flow: target −/+ or "twelve reps", countdown, "Target hit. Bonus reps?", +1/+2 bonus, clean-streak flame.
+2. Ghost coach: a form preview before each exercise (one clean rep, two watch points, "Got it"); "show me" replays it.
+3. Review sheet: one action at a time (check-in, then Finish / Next set); rest on top; stats never truncate.
+4. Every button is tested; voice "next set" can no longer skip the pain check-in; demo launches no longer touch your answers.
+5. Coming next on the phone once the stack merges: the whole day one (icon, welcome, name, personalise,
+   equipment, safety, camera primer, phone setup with a live check, voice primer, plan reveal, Today,
+   Settings, the guided first session and its reveal).
+
+**Spend:** $0 of $42 (no OpenRouter calls; Phase D hasn't started). **Waiting on you:** the icon (option B
+recommended, below; veto if you like another). Nothing else needs a decision.
+
+**Now (05:40, 12 Dec): following docs/MASTER_BRIEF.md, Phase A.** PR 15 (ghost coach) merged and installed
+(e709336, 05:38; the phone was locked, so the launch and console check wait for the next install). The day-one
+stack (PRs 23–27) is on its local gate run: the full UI suite (48 tests) on the top of the stack. Next: post
+results, merge 23→27 in order, install, then Phase B (form research).
 
 ## PREVIEW build — preview, not fully gated
 Requested at 00:30 so you can feel the set flow tonight. **This is a preview, not fully gated.** The final
@@ -36,6 +53,7 @@ gated build replaces it before morning.
 ## Installs
 | Time | Build | Gated? | What's new | Console |
 |---|---|---|---|---|
+| 05:38 | main e709336 | **Yes** | ghost coach: form preview before each exercise (two watch points, Got it), "show me" | phone locked: installed, not launched |
 | 01:30 | 69e216e (preview) | **No: preview, not fully gated** | set flow | clean for 25 s; opens to the exercise list (maroof confirmed) |
 | 02:28 | main 0c29bb2 | **Yes** | set flow + every-button tests + 12 review fixes; HUD off in Release | clean for 20 s from launch |
 
@@ -98,6 +116,20 @@ GitHub's macOS runners queued PR 14's job for 15 min and cancelled it twice. Eac
 40 min, so `claude/set-flow` is fast-forwarded (no force-push) to include the coverage work and the review
 fixes: PR 14 = set flow + every-button tests + matrix + fixes, gated by one CI run.
 
+## Phase A status (MASTER_BRIEF)
+| PR | What | State |
+|---|---|---|
+| 11 | Demo mode, UI tests, audit | merged |
+| 14 | Set flow + every-button tests + matrix | merged |
+| 15 | Ghost coach + form preview | merged (local gate 32/32; 5 review + 3 CodeAnt findings fixed, incl. a real lunge figure) |
+| 23 | Day one: icon, launch, welcome, personalise, camera primer, Today | gate running |
+| 24 | Settings | gate running (stacked) |
+| 25 | Haptics and sound map | gate running (stacked) |
+| 26 | First session + reveal | gate running (stacked) |
+| 27 | Before the first workout: name, equipment, phone setup live check, voice primer, plan reveal | gate running (stacked) |
+
+![Form preview](nightly/form-preview.png)
+
 ## Track 2: premium day one (each waits for the gate, in order)
 | Step | Branch | State |
 |---|---|---|
@@ -113,6 +145,12 @@ fixes: PR 14 = set flow + every-button tests + matrix + fixes, gated by one CI r
 **Chosen: B.** It's the only one that says both "Dominion" and "body" at a glance, and it survives 29 pt
 (the Settings size), where A reads as a play button and C's faded ghost poses disappear. Lime on
 near-black matches the app. Veto in the morning if you prefer another; swapping is one file.
+
+## Brief adoption notes
+- The spec field is `watchPoints` with FORM_REFERENCE's wording for the five core exercises (Phase B 2 started
+  early; the other 23 exercises follow in Phase B).
+- OpenRouter: nothing generated, nothing spent ($0 of $42 caps). Phase D's first approval point comes after B and C.
+- The OpenRouter key was pasted into the chat; it's never been written anywhere. Rotate it when convenient.
 
 ## Open issues
 - The UI test runner sometimes aborts before any test runs (XCTest stall handler under memory pressure,

@@ -15,10 +15,12 @@ final class Feedback {
     static let shared = Feedback()
 
     /// Settings → Haptics. On by default.
-    static let hapticsKey = "settings.haptics"
-    var hapticsOn: Bool {
-        UserDefaults.standard.object(forKey: Self.hapticsKey) as? Bool ?? true
+    static var hapticsKey: String { AppData.settingsKey("haptics") }
+    static var hapticsOn: Bool {
+        get { UserDefaults.standard.object(forKey: hapticsKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: hapticsKey) }
     }
+    var hapticsOn: Bool { Self.hapticsOn }
 
     private let chime: AVAudioPlayer?
     private let tick: AVAudioPlayer?

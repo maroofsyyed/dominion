@@ -46,6 +46,21 @@ public struct HistoryStore: Sendable {
     }
 
     /// The most recent set, for the exercise list ("Last: 10 reps, 2 days ago").
+    /// Every stored set, across exercises.
+    public func allRecords() -> [SetRecord] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        return files.filter { $0.pathExtension == "json" }.flatMap { url -> [SetRecord] in
+            guard let data = try? Data(contentsOf: url) else { return [] }
+            return (try? Self.decoder().decode([SetRecord].self, from: data)) ?? []
+        }
+    }
+
+    /// Deletes every stored set ("Delete all my data").
+    public func deleteAll() throws {
+        guard FileManager.default.fileExists(atPath: directory.path) else { return }
+        try FileManager.default.removeItem(at: directory)
+    }
+
     public func latest(for exerciseID: String) -> SetRecord? {
         records(for: exerciseID).last
     }

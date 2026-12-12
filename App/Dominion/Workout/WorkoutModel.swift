@@ -122,6 +122,7 @@ final class WorkoutModel {
         self.summary = SetSummary(exercise: spec, target: spec.mode == .reps ? target : nil)
         // Synthesise the sounds and wake the haptic engine now, not on the first rep's frame.
         Feedback.shared.prepare()
+        self.isMuted = !AppData.voiceCoaching
         self.setupMonitor = SetupMonitor(spec: spec)
         self.script = CaptureScript.standard(for: spec)
         // A ~50 KB keypoint file, read once when the workout opens; never touched per frame.
@@ -167,7 +168,10 @@ final class WorkoutModel {
                 return
             }
             pipeline.start()
+            speech.isMuted = isMuted   // from Settings; didSet doesn't run in init
             enterSetup(announce: true)
+            // Settings → Voice commands: start listening as the workout opens.
+            if AppData.voiceCommands, !isVoiceOn { toggleVoice() }
         } catch CameraPipeline.SetupError.notAuthorized {
             stage = .denied
         } catch {
@@ -215,6 +219,8 @@ final class WorkoutModel {
         currentRecord = record
         let progress = SessionProgress.compare(record, history: AppData.history.records(for: spec.id), exercise: spec)
         self.progress = progress
+        // A personal best (more range, reps or hold than last session): success and the chime, twice.
+        if progress.headline != nil { Feedback.shared.play(.personalBest, soundOn: !isMuted) }
         saveRecord()
         // Show the deterministic summary instantly; replace it if the coach model answers in budget.
         review = SetReviewer.Review(text: finished.templateFeedback(), source: .template)
@@ -408,6 +414,12 @@ final class WorkoutModel {
             // The ease-off message and the review matter more than "Rest. 60 seconds."; the end of
             // rest matters most, because the person may be away from the screen.
             speech.say(line, interrupt: timer.isDone(at: elapsed))
+            // Haptics and sound map: 10 s left is a firm tap; the end of rest is a success and the chime.
+            if timer.isDone(at: elapsed) {
+                Feedback.shared.play(.restOver, soundOn: !isMuted)
+            } else if line == RestTimer.tenSecondLine {
+                Feedback.shared.play(.restTenLeft, soundOn: !isMuted)
+            }
         }
         rest = timer
         set(\.restRemaining, timer.remaining(at: elapsed))
@@ -503,6 +515,7 @@ final class WorkoutModel {
         // They're in position and starting: the full-screen demo gives way to the camera.
         if ghostShowing == .fullScreen { ghostShowing = nil }
         cuePolicy = CuePolicy()
+        cuePolicy.name = AppData.profile?.name   // praise only: "Nice, Sam. 5 clean reps in a row." 
         recordingThisSet = isRecording
         holdStartedAt = nil
         pipeline.resetEngine(recording: recordingThisSet)

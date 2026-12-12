@@ -5,6 +5,9 @@
   "mode": "reps",
   "cameraView": "front",
   "setup": "Prop the phone facing the bar, 2.5 to 3 m away, tilted up so your hands and feet are both in frame. Start from a full hang.",
+  "requires": [
+    "pullUpBar"
+  ],
   "status": "draft",
   "metrics": {
     "elbow": {

@@ -10,6 +10,7 @@ struct ExercisePickerView: View {
     @State private var plans: [String: SessionPlan] = [:]
     @State private var editingAnswers = false
     @State private var historySpec: ExerciseSpec?
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
@@ -24,7 +25,8 @@ struct ExercisePickerView: View {
                     .accessibilityIdentifier("categoryPicker")
 
                     LazyVStack(spacing: 12) {
-                        ForEach(library.exercises(in: category)) { spec in
+                        // Equipment from day one hides what they can't do (nil for older profiles: show everything).
+                        ForEach(library.exercises(in: category, owning: AppData.profile?.equipment)) { spec in
                             Button { selected = spec } label: {
                                 ExerciseRow(spec: spec, last: latest[spec.id], plan: plans[spec.id], library: library)
                             }
@@ -54,9 +56,14 @@ struct ExercisePickerView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("exerciseList")
             .background(Theme.background)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }.accessibilityIdentifier("listDone")
+                }
+            }
             .fullScreenCover(item: $selected, onDismiss: loadHistory) { spec in
                 WorkoutView(spec: spec, plan: plans[spec.id]
-                    ?? Progression.plan(for: spec, history: [], library: library))
+                    ?? AppData.plan(for: spec, library: library))
             }
             .sheet(isPresented: $editingAnswers) {
                 OnboardingView(startAtQuestions: true) { record in
@@ -69,25 +76,10 @@ struct ExercisePickerView: View {
             }
             .task {
                 loadHistory()
-                #if DEBUG
-                openDemoTarget()
-                #endif
             }
         }
     }
 
-    #if DEBUG
-    /// Demo mode: open the requested workout, or its progress screen for `-demoStage history`.
-    private func openDemoTarget() {
-        guard DemoMode.isActive else { return }
-        if DemoMode.stage == .history {
-            historySpec = library[DemoMode.workoutID ?? "squat"]
-        } else if let id = DemoMode.workoutID, let spec = library[id] {
-            category = spec.category
-            selected = spec
-        }
-    }
-    #endif
 
     /// One small file read per exercise, off the per-frame path, when the list appears.
     private func loadHistory() {
@@ -96,7 +88,7 @@ struct ExercisePickerView: View {
         for spec in library.exercises {
             let records = AppData.history.records(for: spec.id)
             if let record = records.last { out[spec.id] = record }
-            todays[spec.id] = Progression.plan(for: spec, history: records, library: library)
+            todays[spec.id] = AppData.plan(for: spec, library: library)
         }
         latest = out
         plans = todays
@@ -105,8 +97,8 @@ struct ExercisePickerView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Dominion")
-                    .font(Theme.display(40))
+                Text("Exercises")
+                    .font(Theme.display(34))
                 Spacer()
                 Button { editingAnswers = true } label: {
                     Image(systemName: "heart.text.square")

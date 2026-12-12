@@ -83,6 +83,22 @@ final class HistoryStoreTests: XCTestCase {
         XCTAssertEqual(store.latest(for: "squat")?.setNumber, 2)
         XCTAssertEqual(store.records(for: "plank"), [])
     }
+
+    /// "Delete all my data": every set across exercises goes, and the store works again afterwards.
+    func testAllRecordsAndDeleteAll() throws {
+        let store = HistoryStore(directory: directory)
+        try store.deleteAll()   // nothing there yet: no error
+        try store.save(SetRecord(summary: squatSummary(depths: [100]), exercise: Fixtures.spec("squat"), setNumber: 1, date: day(1)))
+        var plank = SetRecord(summary: SetSummary(exercise: Fixtures.spec("plank")), exercise: Fixtures.spec("plank"), setNumber: 1, date: day(2))
+        plank.holdSeconds = 30
+        try store.save(plank)
+        XCTAssertEqual(store.allRecords().count, 2)
+        try store.deleteAll()
+        XCTAssertEqual(store.allRecords(), [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
+        try store.save(plank)
+        XCTAssertEqual(store.allRecords().count, 1)
+    }
 }
 
 final class SessionProgressTests: XCTestCase {

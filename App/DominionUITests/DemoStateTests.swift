@@ -13,12 +13,91 @@ final class DemoStateTests: XCTestCase {
         try check("onboarding", ["-demoResetOnboarding", "YES"], waitFor: "onboarding")
     }
 
+    // MARK: - Day one
+
+    func testPersonalise() throws {
+        let app = launch(["-demoResetOnboarding", "YES"])
+        app.buttons["getStarted"].tap()
+        XCTAssertTrue(app.textFields["nameField"].waitForExistence(timeout: 5))
+        try audit("onboarding-name", app)
+        app.buttons["nameSkip"].tap()
+        XCTAssertTrue(app.buttons["choice-strength"].waitForExistence(timeout: 5))
+        try audit("personalise-goal", app)
+    }
+
+    func testCameraPrimer() throws {
+        let app = launch(["-demoResetOnboarding", "YES"])
+        app.buttons["getStarted"].tap()
+        app.buttons["nameSkip"].tap()
+        for choice in ["choice-strength", "choice-regular", "choice-3", "choice-fullBody"] {
+            XCTAssertTrue(app.buttons[choice].waitForExistence(timeout: 5)); app.buttons[choice].tap()
+        }
+        XCTAssertTrue(app.buttons["equipmentContinue"].waitForExistence(timeout: 5))
+        try audit("onboarding-equipment", app)
+        app.buttons["equipmentContinue"].tap()
+        let no = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'answer-' AND identifier ENDSWITH '-no'"))
+        XCTAssertTrue(no.firstMatch.waitForExistence(timeout: 5))
+        for i in 0..<no.count { no.element(boundBy: i).tap() }
+        app.buttons["continueButton"].tap()
+        XCTAssertTrue(app.buttons["allowCamera"].waitForExistence(timeout: 5))
+        try audit("camera-primer", app)
+        app.buttons["allowCamera"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["phoneSetupCheck"].waitForExistence(timeout: 10), "the live check")
+        XCTAssertTrue(app.descendants(matching: .any)["phoneSetupReady"].waitForExistence(timeout: 20))
+        try audit("phone-setup-green", app)
+        app.buttons["phoneSetupContinue"].tap()
+        XCTAssertTrue(app.buttons["voiceOn"].waitForExistence(timeout: 5))
+        try audit("voice-primer", app)
+        app.buttons["voiceNotNow"].tap()
+        XCTAssertTrue(app.buttons["planStart"].waitForExistence(timeout: 5))
+        try audit("plan-reveal", app)
+    }
+
+    func testTodayFirstRun() throws {
+        try check("today-first-run", ["-demoSkipOnboarding", "YES", "-demoHistory", "0"], waitFor: "startToday")
+    }
+
+    func testTodayWithHistory() throws {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "14"])
+        XCTAssertTrue(app.buttons["startToday"].waitForExistence(timeout: 10))
+        let streak = app.descendants(matching: .any)["trainingStreak"]
+        XCTAssertTrue(streak.label.contains("training days in a row"), "seeded history makes a streak: \(streak.label)")
+        XCTAssertTrue(app.descendants(matching: .any)["lastHighlight"].exists, "last session's highlight")
+        try audit("today-history", app)
+    }
+
+    func testUpNext() throws {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "0", "-demoStage", "upnext"])
+        XCTAssertTrue(app.descendants(matching: .any)["upNext"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["upNextRest"].exists, "rest counts down before the next exercise")
+        try audit("up-next", app)
+    }
+
+    func testReveal() throws {
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "14", "-demoTrainedToday", "YES",
+                          "-demoStage", "reveal"])
+        XCTAssertTrue(app.staticTexts["Your baseline is set."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["revealFocus"].exists)
+        try audit("reveal", app)
+    }
+
+    func testTodayDone() throws {
+        try check("today-done", ["-demoSkipOnboarding", "YES", "-demoHistory", "14", "-demoTrainedToday", "YES"],
+                  waitFor: "doneToday", timeout: 10)
+    }
+
     func testExerciseListFirstRun() throws {
-        try check("list-first-run", ["-demoSkipOnboarding", "YES", "-demoHistory", "0"], waitFor: "exerciseList")
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "0"])
+        app.buttons["allExercises"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["exerciseList"].waitForExistence(timeout: 10))
+        try audit("list-first-run", app)
     }
 
     func testExerciseListWithHistory() throws {
-        try check("list-history", ["-demoSkipOnboarding", "YES", "-demoHistory", "14"], waitFor: "exerciseList")
+        let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "14"])
+        app.buttons["allExercises"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["exerciseList"].waitForExistence(timeout: 10))
+        try audit("list-history", app)
     }
 
     func testProgressWithHistory() throws {
