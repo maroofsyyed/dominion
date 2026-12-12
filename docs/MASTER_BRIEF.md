@@ -84,6 +84,9 @@ launch screen matching the first frame. Every screen must pass the "does it look
 swiftui-review and design-critique skills, with screenshots in the PR.
 
 ### Phase D: form videos (VIDEO_PRODUCTION.md + VIDEO_PROMPTS.md)
+**Route M (motion-driven, Wan 2.2 Animate, free model) is now the main route** after the 12 Dec bake-off
+showed prompts can't control depth. The steps below still apply; generation uses Route M, with Route T
+only as a fallback. Joint and angle targets come from `scripts/pose_targets.py`.
 1. Build `Tools/dominion-videocheck` (the QA gate) first; test it on a synthetic clip.
 2. **Approval point 1 (≤ $2):** generate the hero athlete sheets (trainers and barefoot) with a cheap
    OpenRouter image model (`google/gemini-3.1-flash-lite-image`). Show maroof 3 options and wait for his pick.
