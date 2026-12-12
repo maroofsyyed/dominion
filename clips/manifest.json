@@ -1,5 +1,5 @@
 {
-  "spend_usd": 1.87922,
+  "spend_usd": 2.50426,
   "items": [
     {
       "file": "clips/hero/option-1-trainers.jpg",
@@ -346,6 +346,108 @@
       "date": "2026-12-12",
       "cost_usd": 0.20851,
       "route": "K"
+    },
+    {
+      "file": "clips/keyframes/squat/start-try1.jpg",
+      "kind": "keyframe",
+      "exercise": "squat",
+      "keyframe": "start",
+      "attempt": 1,
+      "model": "google/gemini-3.1-flash-lite-image",
+      "prompt": "Create one photorealistic still. Image 1 is the athlete: copy her face, hair, build, outfit (light grey top, black leggings with the thin lime line, plain black trainers) and the deep graphite studio and lighting exactly. Image 2 is a pose skeleton: place her body in EXACTLY this position, matching every joint and every angle (white lines are limbs, lime dots are joints). Image 3, if present, is a different person shown only to illustrate the exercise; do not copy that person, their clothes or their room.\nStatic camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. Vertical 9:16, whole body in frame with space around the hands and feet.\nPosition: bodyweight squat, start. standing tall, feet slightly wider than hip-width, toes turned slightly out, knees straight, torso upright, arms relaxed forward at chest height.\nNo text, no numbers, no skeleton lines visible in the final image.",
+      "references": [
+        "clips/hero/option-1-trainers.jpg",
+        "clips/keyframes/squat/skeleton-start.png",
+        "clips/reference/photos/squat/start.jpg"
+      ],
+      "measured": "FAIL start-try1.jpg [start] hip 179, knee 176, torsoLean 2\n  \u2713 knee \u2265 155\u00b0 (start position): knee 176\u00b0\n  \u2713 torso \u2264 45\u00b0 (clear of forward-lean 55\u00b0): torso 2\u00b0\n  \u2717 wrists near shoulder height (within 10% of body height): wrist 12% of body height below the shoulder",
+      "passed": false,
+      "date": "2026-12-12",
+      "cost_usd": 0.03449,
+      "route": "K"
+    },
+    {
+      "file": "clips/keyframes/squat/start-try2.jpg",
+      "kind": "keyframe",
+      "exercise": "squat",
+      "keyframe": "start",
+      "attempt": 2,
+      "model": "google/gemini-3.1-flash-lite-image",
+      "prompt": "Create one photorealistic still. Image 1 is the athlete: copy her face, hair, build, outfit (light grey top, black leggings with the thin lime line, plain black trainers) and the deep graphite studio and lighting exactly. Image 2 is a pose skeleton: place her body in EXACTLY this position, matching every joint and every angle (white lines are limbs, lime dots are joints). Image 3, if present, is a different person shown only to illustrate the exercise; do not copy that person, their clothes or their room.\nStatic camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. Vertical 9:16, whole body in frame with space around the hands and feet.\nPosition: bodyweight squat, start. standing tall, feet slightly wider than hip-width, toes turned slightly out, knees straight, torso upright, arms relaxed forward at chest height.\nNo text, no numbers, no skeleton lines visible in the final image.",
+      "references": [
+        "clips/hero/option-1-trainers.jpg",
+        "clips/keyframes/squat/skeleton-start.png",
+        "clips/reference/photos/squat/start.jpg"
+      ],
+      "measured": "PASS start-try2.jpg [start] hip 175, knee 179, torsoLean 4\n  \u2713 knee \u2265 155\u00b0 (start position): knee 179\u00b0\n  \u2713 torso \u2264 45\u00b0 (clear of forward-lean 55\u00b0): torso 4\u00b0\n  \u2713 wrists near shoulder height (within 10% of body height): wrist 3% of body height below the shoulder",
+      "passed": true,
+      "date": "2026-12-12",
+      "cost_usd": 0.03449,
+      "route": "K"
+    },
+    {
+      "kind": "segment",
+      "exercise": "squat",
+      "segment": "down",
+      "first": "start",
+      "last": "peak",
+      "model": "google/gemini-omni-1.2-flash",
+      "resolution": "360p",
+      "prompt": "Static camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. The athlete from the reference images, same outfit, in the deep graphite studio with a matte floor, soft overhead light and a subtle cool rim light. Vertical 9:16, whole body in frame with space around the hands and feet, real-time speed, controlled tempo, seamless loop that starts and ends in the same pose. The athlete moves smoothly from the first frame to the last frame in one continuous, controlled motion over 2 seconds, lowering into the bodyweight squat, keeping the same form throughout: hips move back and down, chest stays proud, knees track over the toes, heels flat, until the hip crease is just below the top of the knee; arms stay extended forward at chest height the whole time. The body path stays natural; feet stay planted exactly where they are. No text, no logos, no music, no other people, no camera movement, no cuts.",
+      "job_id": "gen-vid-1797059664-wQ9IMsqrEQ3x0mbhN49x",
+      "status": "completed",
+      "file": "clips/keyframes/squat/seg-down-360p.mp4",
+      "date": "2026-12-12",
+      "cost_usd": 0.06952,
+      "route": "K"
+    },
+    {
+      "kind": "segment",
+      "exercise": "squat",
+      "segment": "up",
+      "first": "peak",
+      "last": "start",
+      "model": "google/gemini-omni-1.2-flash",
+      "resolution": "360p",
+      "prompt": "Static camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. The athlete from the reference images, same outfit, in the deep graphite studio with a matte floor, soft overhead light and a subtle cool rim light. Vertical 9:16, whole body in frame with space around the hands and feet, real-time speed, controlled tempo, seamless loop that starts and ends in the same pose. The athlete moves smoothly from the first frame to the last frame in one continuous, controlled motion over 1.5 seconds, rising out of the bodyweight squat, keeping the same form throughout: drive up through the whole foot, chest proud, knees over the toes, to standing tall; arms stay extended forward at chest height the whole time. The body path stays natural; feet stay planted exactly where they are. No text, no logos, no music, no other people, no camera movement, no cuts.",
+      "job_id": "gen-vid-1797059713-6Q6O9H0yPcw1R8wo6yQa",
+      "status": "completed",
+      "file": "clips/keyframes/squat/seg-up-360p.mp4",
+      "date": "2026-12-12",
+      "cost_usd": 0.06952,
+      "route": "K"
+    },
+    {
+      "kind": "segment",
+      "exercise": "squat",
+      "segment": "down",
+      "first": "start",
+      "last": "peak",
+      "model": "google/gemini-omni-1.2-flash",
+      "resolution": "720p",
+      "prompt": "Static camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. The athlete from the reference images, same outfit, in the deep graphite studio with a matte floor, soft overhead light and a subtle cool rim light. Vertical 9:16, whole body in frame with space around the hands and feet, real-time speed, controlled tempo, seamless loop that starts and ends in the same pose. The athlete moves smoothly from the first frame to the last frame in one continuous, controlled motion over 2 seconds, lowering into the bodyweight squat, keeping the same form throughout: hips move back and down, chest stays proud, knees track over the toes, heels flat, until the hip crease is just below the top of the knee; arms stay extended forward at chest height the whole time. The body path stays natural; feet stay planted exactly where they are. No text, no logos, no music, no other people, no camera movement, no cuts.",
+      "job_id": "gen-vid-1797059788-cPy6Q6w9692ss8c0Pbwf",
+      "status": "completed",
+      "file": "clips/keyframes/squat/seg-down-720p.mp4",
+      "date": "2026-12-12",
+      "cost_usd": 0.20851,
+      "route": "K"
+    },
+    {
+      "kind": "segment",
+      "exercise": "squat",
+      "segment": "up",
+      "first": "peak",
+      "last": "start",
+      "model": "google/gemini-omni-1.2-flash",
+      "resolution": "720p",
+      "prompt": "Static camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. The athlete from the reference images, same outfit, in the deep graphite studio with a matte floor, soft overhead light and a subtle cool rim light. Vertical 9:16, whole body in frame with space around the hands and feet, real-time speed, controlled tempo, seamless loop that starts and ends in the same pose. The athlete moves smoothly from the first frame to the last frame in one continuous, controlled motion over 1.5 seconds, rising out of the bodyweight squat, keeping the same form throughout: drive up through the whole foot, chest proud, knees over the toes, to standing tall; arms stay extended forward at chest height the whole time. The body path stays natural; feet stay planted exactly where they are. No text, no logos, no music, no other people, no camera movement, no cuts.",
+      "job_id": "gen-vid-1797059836-yagvvUpvmIeltFuT46na",
+      "status": "completed",
+      "file": "clips/keyframes/squat/seg-up-720p.mp4",
+      "date": "2026-12-12",
+      "cost_usd": 0.20851,
+      "route": "K"
     }
   ],
   "hero": {
@@ -355,6 +457,6 @@
     "chosen_by": "maroof",
     "note": "Option 1: graphite set matches, side view faces frame-right."
   },
-  "bakeoff_spend_usd": 1.67652,
-  "routek_key2_spend_usd": 0.76302
+  "bakeoff_spend_usd": 2.30156,
+  "routek_key2_spend_usd": 1.38806
 }

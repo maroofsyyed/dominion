@@ -20,7 +20,7 @@ HERO = os.path.join(ROOT, "clips", "hero", "option-1-trainers.jpg")
 PHOTOS = os.path.join(ROOT, "clips", "reference", "photos", "squat")
 KEYTOOL = os.path.join(ROOT, "Tools", "dominion-videocheck", ".build", "release", "dominion-keyframe")
 CHECK = os.path.join(ROOT, "Tools", "dominion-videocheck", ".build", "release", "dominion-videocheck")
-IMAGE_MODEL = "google/gemini-3.1-flash-lite-image"
+IMAGE_MODEL = os.environ.get("ROUTEK_IMAGE_MODEL", "google/gemini-3.1-flash-lite-image")
 VIDEO_MODEL = "google/gemini-omni-1.2-flash"
 BAKEOFF_CAP = 5.00          # approval point 2
 KEY_LIMIT_RUN = 2.90        # this key's $3 limit, with a margin, for everything run from here
@@ -49,19 +49,19 @@ KEYFRAMES = {
     "start": ("start", "start.jpg", "standing tall, feet slightly wider than hip-width, toes turned slightly out, knees "
               "straight, torso upright, arms relaxed forward at chest height."),
     "peak": ("bottom of the rep", "end.jpg", "the hip crease is just below the top of the knee, thighs level with the floor, "
-             "knee angle about 75 degrees, torso leaning about 35 degrees forward, heels flat, knees over the toes, arms "
-             "reaching forward at chest height."),
+             "knee angle about 75 degrees, torso leaning about 35 degrees forward, heels flat, knees over the toes, "
+             "arms extended forward at chest height, parallel to the floor; the arms stay extended forward at chest height the whole time."),
     "lean": ("mistake: forward lean", "end.jpg", "the chest has dropped forward so the torso leans about 65 degrees from "
-             "vertical, far over the thighs, knee angle about 85 degrees, heels flat, arms reaching forward."),
+             "vertical, far over the thighs, knee angle about 85 degrees, heels flat; the arms stay extended forward at chest height the whole time."),
 }
 SEGMENTS = {   # name: (first, last, seconds, direction, positions)
     "down": ("start", "peak", "2", "lowering into", "hips move back and down, chest stays proud, knees track over the toes, "
-             "heels flat, until the hip crease is just below the top of the knee"),
+             "heels flat, until the hip crease is just below the top of the knee; arms stay extended forward at chest height the whole time"),
     "up": ("peak", "start", "1.5", "rising out of", "drive up through the whole foot, chest proud, knees over the toes, to "
-           "standing tall"),
+           "standing tall; arms stay extended forward at chest height the whole time"),
     "lean-down": ("start", "lean", "2", "lowering into", "hips move back and down while the chest drops forward, so at the "
-                  "bottom the torso leans far over the thighs; heels flat"),
-    "lean-up": ("lean", "start", "1.5", "rising out of", "the chest lifts as the athlete drives up to standing tall, heels flat"),
+                  "bottom the torso leans far over the thighs; heels flat; arms stay extended forward at chest height the whole time"),
+    "lean-up": ("lean", "start", "1.5", "rising out of", "the chest lifts as the athlete drives up to standing tall, heels flat; arms stay extended forward at chest height the whole time"),
 }
 
 

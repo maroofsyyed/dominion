@@ -53,9 +53,15 @@ public enum ClipJudge {
     /// Largest mean joint distance (normalized, aspect-corrected) between the first and last pose.
     public static let maxSeam = 0.06
     public static let minHold = 3.0
+    /// Exercises whose demo keeps the arms extended forward at chest height the whole rep (FORM_REFERENCE
+    /// start pose). Their clips fail if a wrist drops more than `maxArmDrop` body heights below the shoulder.
+    public static let armsForward: Set<String> = ["squat"]
+    public static let maxArmDrop = 0.10
 
+    /// `checkArms` defaults to on for `armsForward` exercises; only synthetic fixtures (whose figure lets the
+    /// arms hang) turn it off.
     public static func judge(_ trace: PoseTrace, spec: ExerciseSpec, expect: Expectation,
-                             technical: Technical) -> Verdict {
+                             technical: Technical, checkArms: Bool? = nil) -> Verdict {
         var failures: [String] = []
         var notes: [String] = []
         let frames = trace.poseFrames
@@ -97,6 +103,19 @@ public enum ClipJudge {
             failures.append("Loop seam can't be measured: first or last frame has no body")
         }
 
+        // 3b. Arms stay forward at chest height (squat demos): no wrist drop in any frame.
+        if checkArms ?? armsForward.contains(spec.id) {
+            let drops = frames.compactMap(armDrop)
+            if let worst = drops.max() {
+                notes.append(String(format: "Arm drop max %.2f body heights", worst))
+                if worst > maxArmDrop {
+                    failures.append(String(format: "Arms drop %.0f%% of body height below the shoulders (max %.0f%%)", worst * 100, maxArmDrop * 100))
+                }
+            } else {
+                failures.append("Arms can't be measured: wrists or shoulders not seen")
+            }
+        }
+
         // 4. Setup check passes for the spec's camera view.
         var monitor = SetupMonitor(spec: spec)
         monitor.holdFor = 0.5
@@ -135,6 +154,29 @@ public enum ClipJudge {
             if !others.isEmpty { failures.append("Other faults fired too: \(others.sorted().joined(separator: ", "))") }
         }
         return Verdict(failures: failures, notes: notes)
+    }
+
+    /// How far the wrist sits below the shoulder, in body heights (positive = below), on the better-seen side.
+    /// Body height is shin + thigh + torso + shoulder-to-nose, so it doesn't change when the athlete crouches.
+    public static func armDrop(_ f: PoseFrame) -> Double? {
+        let r = f.aspectRatio
+        func pt(_ j: Joint) -> Vec2? {
+            guard let k = f.keypoints[j], k.confidence >= 0.3 else { return nil }
+            return k.position
+        }
+        func len(_ a: Vec2, _ b: Vec2) -> Double { hypot((a.x - b.x) * r, a.y - b.y) }
+        var best: (conf: Double, drop: Double)?
+        for side in [Side.left, .right] {
+            let names: [Landmark] = [.wrist, .shoulder, .hip, .knee, .ankle]
+            let joints = names.map { Joint.resolve($0, side) }
+            guard let w = pt(joints[0]), let sh = pt(joints[1]), let h = pt(joints[2]), let k = pt(joints[3]),
+                  let a = pt(joints[4]), let nose = pt(.nose) else { continue }
+            let height = len(a, k) + len(k, h) + len(h, sh) + len(sh, nose)
+            guard height > 0.05 else { continue }
+            let conf = joints.compactMap { f.keypoints[$0]?.confidence }.min() ?? 0
+            if best == nil || conf > best!.conf { best = (conf, (w.y - sh.y) / height) }
+        }
+        return best?.drop
     }
 
     /// Mean distance between matching joints of two poses (x scaled by aspect), or nil with too few shared joints.

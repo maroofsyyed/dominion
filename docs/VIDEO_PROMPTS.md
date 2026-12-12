@@ -86,8 +86,10 @@ music, no other people, no camera movement, no cuts.
 
 ### squat: Bodyweight squat
 - **Camera:** side · **Equipment:** none
-- **Start pose:** standing tall, feet slightly wider than hip-width, toes turned slightly out, arms relaxed
+- **Start pose:** standing tall, feet slightly wider than hip-width, toes turned slightly out, arms extended
   forward at chest height.
+- **Arms (every squat KEYFRAME and SEGMENT prompt):** "arms stay extended forward at chest height the whole
+  time". The keyframe measurer and the QA gate check it: wrists within 10% of body height of the shoulders.
 - **Correct:** hips move back and down for about two seconds until the thighs are about parallel to the
   floor; chest proud; knees in line with the toes; feet flat; drive up in one second to standing tall.
 - **Mistake `forward-lean`:** on the way down the chest drops forward, so the torso leans far over the

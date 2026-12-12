@@ -9,6 +9,7 @@ import struct FormEngine.Keypoint
 import struct FormEngine.MetricEvaluator
 import struct FormEngine.PoseFrame
 import struct FormEngine.Vec2
+import enum FormEngine.ClipJudge
 
 /// Route K keyframes (docs/VIDEO_PRODUCTION.md).
 ///   dominion-keyframe skeleton <exercise> <keyframe> <out.png>   draw the pose skeleton (9:16, graphite, white limbs, lime joints)
@@ -20,16 +21,26 @@ import struct FormEngine.Vec2
 struct Pose { var knee: Double; var lean: Double }          // side view, facing frame-right
 struct Target { var name: String; var check: ([String: Double], [Joint: Keypoint]) -> (Bool, String) }
 
+/// Squat demos keep the arms extended forward at chest height: wrists within 10% of body height of the shoulders.
+func armsTarget(_ frame: @escaping () -> PoseFrame?) -> Target {
+    Target(name: "wrists near shoulder height (within 10% of body height)") { _, _ in
+        guard let f = frame(), let d = ClipJudge.armDrop(f) else { return (false, "wrists not seen") }
+        return (abs(d) <= ClipJudge.maxArmDrop, String(format: "wrist %.0f%% of body height %@ the shoulder", abs(d) * 100, d >= 0 ? "below" : "above"))
+    }
+}
+var currentFrame: PoseFrame?
+
 let squatPoses: [String: Pose] = ["start": Pose(knee: 175, lean: 5), "peak": Pose(knee: 75, lean: 35), "lean": Pose(knee: 85, lean: 65)]
 
 func squatTargets(_ keyframe: String) -> [Target] {
     func knee(_ m: [String: Double]) -> Double? { m["knee"] }
     func lean(_ m: [String: Double]) -> Double? { m["torsoLean"] }
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.0f°", $0) } ?? "not measured" }
+    let arms = armsTarget { currentFrame }
     switch keyframe {
     case "start":
         return [Target(name: "knee ≥ 155° (start position)") { m, _ in ((knee(m) ?? 0) >= 155, "knee \(fmt(knee(m)))") },
-                Target(name: "torso ≤ 45° (clear of forward-lean 55°)") { m, _ in ((lean(m) ?? 99) <= 45, "torso \(fmt(lean(m)))") }]
+                Target(name: "torso ≤ 45° (clear of forward-lean 55°)") { m, _ in ((lean(m) ?? 99) <= 45, "torso \(fmt(lean(m)))") }, arms]
     case "peak":
         return [Target(name: "knee about 75° (≤ 85°)") { m, _ in ((knee(m) ?? 180) <= 85, "knee \(fmt(knee(m)))") },
                 Target(name: "torso about 35° (25–45°, clear of forward-lean 55°)") { m, _ in let v = lean(m) ?? 99; return (v >= 25 && v <= 45, "torso \(fmt(lean(m)))") },
@@ -39,10 +50,10 @@ func squatTargets(_ keyframe: String) -> [Target] {
                           let a = best(k, .leftAnkle, .rightAnkle) else { return (false, "hip/knee not seen") }
                     let thigh = hypot(h.x - kn.x, h.y - kn.y), _ = a
                     return (kn.y - h.y <= thigh * 0.10, String(format: "hip %.2f thigh-lengths above the knee", (kn.y - h.y) / max(thigh, 1e-6)))
-                }]
+                }, arms]
     case "lean":
-        return [Target(name: "torso > 55° (crosses forward-lean)") { m, _ in ((lean(m) ?? 0) > 55, "torso \(fmt(lean(m)))") },
-                Target(name: "knee ≤ 100° (still a full rep)") { m, _ in ((knee(m) ?? 180) <= 100, "knee \(fmt(knee(m)))") }]
+        return [Target(name: "torso 60–65° (accept 58–70°; crosses forward-lean 55°)") { m, _ in let v = lean(m) ?? 0; return (v >= 58 && v <= 70, "torso \(fmt(lean(m)))") },
+                Target(name: "knee ≤ 90°") { m, _ in ((knee(m) ?? 180) <= 90, "knee \(fmt(knee(m)))") }, arms]
     default: return []
     }
 }
@@ -117,6 +128,7 @@ func measure(exercise: String, keyframe: String, path: String) throws -> Bool {
     var k: [Joint: Keypoint] = [:]
     for (n, p) in pts where p.confidence > 0 { if let j = jointMap[n] { k[j] = Keypoint(x: Double(p.location.x), y: 1 - Double(p.location.y), confidence: Double(p.confidence)) } }
     let frame = PoseFrame(timestamp: 0, keypoints: k, aspectRatio: Double(image.width) / Double(image.height))
+    currentFrame = frame
     let metrics = MetricEvaluator(minConfidence: spec.minConfidence ?? 0.3).evaluate(spec.metrics, in: frame)
     var ok = true
     var lines: [String] = []
