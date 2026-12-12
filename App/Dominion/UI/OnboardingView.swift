@@ -294,14 +294,12 @@ struct OnboardingView: View {
                        subtitle: "Seven quick questions. Your answers stay on this phone.",
                        primaryTitle: "Continue", primaryID: "continueButton", primaryEnabled: allAnswered,
                        primary: { finishQuestions() }) {
-            ScrollView {
-                VStack(spacing: 12) {
-                    ForEach(SafetyGuard.screeningQuestions) { q in
-                        QuestionRow(id: q.id, text: q.text, answer: binding(for: q.id))
-                    }
+            VStack(spacing: 12) {
+                ForEach(SafetyGuard.screeningQuestions) { q in
+                    QuestionRow(id: q.id, text: q.text, answer: binding(for: q.id))
                 }
-                .padding(.bottom, 12)
             }
+            .padding(.bottom, 12)
         }
     }
 

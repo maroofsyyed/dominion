@@ -13,7 +13,9 @@ struct DominionApp: App {
         DemoMode.applyLaunchArguments(library: try? library.get())
         #endif
         _library = State(initialValue: library)
-        _screened = State(initialValue: AppData.screening?.isComplete == true)
+        // Day one needs both the safety answers and the personalise answers. People who answered the
+        // safety questions before personalise existed go through it once, with their answers pre-filled.
+        _screened = State(initialValue: AppData.screening?.isComplete == true && AppData.profile != nil)
     }
 
     var body: some Scene {

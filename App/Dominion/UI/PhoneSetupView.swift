@@ -100,6 +100,7 @@ struct PhoneSetupView: View {
             }
             .overlay(RoundedRectangle(cornerRadius: Theme.corner)
                 .stroke(model?.isReady == true ? Theme.accent : .clear, lineWidth: 3))
+            .frame(height: 380)   // inside the step's scroll view a camera view has no height of its own
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("phoneSetupCheck")
         }

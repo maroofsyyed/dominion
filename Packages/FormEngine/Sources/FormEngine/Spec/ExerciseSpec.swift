@@ -244,7 +244,8 @@ public struct ExerciseSpec: Codable, Sendable, Equatable, Identifiable {
     public init(id: String, name: String, category: ExerciseCategory, mode: ExerciseMode,
                 cameraView: CameraView, setup: String, status: SpecStatus = .draft,
                 minConfidence: Double? = nil, metrics: [String: MetricSpec],
-                reps: RepSpec? = nil, hold: HoldSpec? = nil, faults: [FaultSpec] = [], harder: String? = nil) {
+                reps: RepSpec? = nil, hold: HoldSpec? = nil, faults: [FaultSpec] = [], harder: String? = nil,
+                watchPoints: [String]? = nil, requires: [Equipment]? = nil) {
         self.id = id
         self.name = name
         self.category = category
@@ -258,6 +259,8 @@ public struct ExerciseSpec: Codable, Sendable, Equatable, Identifiable {
         self.hold = hold
         self.faults = faults
         self.harder = harder
+        self.watchPoints = watchPoints
+        self.requires = requires
     }
 
     /// Metrics that must be measurable for the engine to judge anything.

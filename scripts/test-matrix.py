@@ -120,6 +120,8 @@ BEHAVIOURS = [
     ("Coach prompt: facts only", ["testPromptOnlyContainsMeasuredFaults", "testPromptCarriesProgressFacts", "testPromptCarriesTheTarget", "testSummaryRecordAndPromptCarryStreakAndBonus"]),
     ("Echo guard", ["testEverythingIsIgnoredWhileTheCoachSpeaks", "testLateTranscriptOfACueIsRejected", "testImmediateAnswerAfterTheReviewQuestionIsAccepted"]),
     ("Engine per-frame budget (2 ms)", ["testEngineIsFastEnoughForTheFrameBudget"]),
+    ("Progression: pain after a zero-rep set still eases off", ["testPainAfterAZeroRepSetBacksOff"]),
+    ("Spec public initializer keeps watch points and equipment", ["testPublicInitKeepsWatchPointsAndEquipment"]),
     ("Ghost references: a clean full rep, every core exercise", ["testEveryReferenceIsACleanFullRep", "testLoopsAndPicksFrames", "testBottomStillSkipsFramesWithMissingJoints"]),
     ("Coach video hook: ≤ 500 KB and passed eval", ["testCoachVideoNeedsEvalAndSize"]),
     ("Rest timer lines", ["testSuggestedRestAdaptsToTheSet", "testNeverSays30AfterJumpingPast10", "testShortRestSkipsThe30SecondMark"]),

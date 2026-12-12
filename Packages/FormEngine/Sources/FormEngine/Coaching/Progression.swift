@@ -46,6 +46,15 @@ public enum Progression {
         let pain = last.contains { $0.pain == .pain }
         let discomfort = last.contains { $0.pain == .discomfort }
 
+        // Pain comes first, even after a set with no reps or no hold: never hand back a full first target.
+        if pain, last.allSatisfy({ $0.reps == 0 && $0.holdSeconds < 1 }) {
+            let first = firstPlan(for: exercise, profile: profile, sets: 2)
+            return SessionPlan(exerciseID: exercise.id, sets: 2,
+                               targetReps: first.targetReps.map { max(3, $0 - 2) },
+                               targetSeconds: first.targetSeconds.map { max(10, $0 / 2) },
+                               reason: "Last time hurt, so go easy today. Stop if it hurts again.")
+        }
+
         switch exercise.mode {
         case .hold:
             let base = Int((last.map(\.holdSeconds).min() ?? 0).rounded())

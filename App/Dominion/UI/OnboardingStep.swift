@@ -46,9 +46,14 @@ struct OnboardingStep<Content: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 8)
             }
-            content()
-                .padding(.top, 24)
-                .frame(maxHeight: .infinity, alignment: .top)
+            // Scrolls when it must (large text sizes), so every option stays reachable.
+            ScrollView {
+                content()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .padding(.top, 24)
+            .frame(maxHeight: .infinity, alignment: .top)
             Button(action: primary) {
                 Text(primaryTitle)
                     .font(Theme.body.weight(.semibold))
