@@ -1,5 +1,5 @@
 {
-  "spend_usd": 2.50426,
+  "spend_usd": 2.63304,
   "items": [
     {
       "file": "clips/hero/option-1-trainers.jpg",
@@ -448,6 +448,63 @@
       "date": "2026-12-12",
       "cost_usd": 0.20851,
       "route": "K"
+    },
+    {
+      "file": "clips/keyframes/squat/lean-try1.jpg",
+      "kind": "keyframe",
+      "exercise": "squat",
+      "keyframe": "lean",
+      "attempt": 1,
+      "model": "google/gemini-nano-banana-2.1",
+      "prompt": "Create one photorealistic still. Image 1 is the athlete: copy her face, hair, build, outfit (light grey top, black leggings with the thin lime line, plain black trainers) and the deep graphite studio and lighting exactly. Image 2 is a pose skeleton: place her body in EXACTLY this position, matching every joint and every angle (white lines are limbs, lime dots are joints). Image 3, if present, is a different person shown only to illustrate the exercise; do not copy that person, their clothes or their room.\nStatic camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. Vertical 9:16, whole body in frame with space around the hands and feet.\nPosition: bodyweight squat, mistake: forward lean. the chest has dropped forward so the torso leans about 65 degrees from vertical, far over the thighs, knee angle about 85 degrees, heels flat; the arms stay extended forward at chest height the whole time.\nNo text, no numbers, no skeleton lines visible in the final image.",
+      "references": [
+        "clips/hero/option-1-trainers.jpg",
+        "clips/keyframes/squat/skeleton-lean.png",
+        "clips/reference/photos/squat/end.jpg"
+      ],
+      "measured": "FAIL lean-try1.jpg [lean] hip 94, knee 102, torsoLean 26\n  \u2717 torso 60\u201365\u00b0 (accept 58\u201370\u00b0; crosses forward-lean 55\u00b0): torso 26\u00b0\n  \u2717 knee \u2264 90\u00b0: knee 102\u00b0\n  \u2713 wrists near shoulder height (within 10% of body height): wrist 2% of body height below the shoulder",
+      "passed": false,
+      "date": "2026-12-12",
+      "cost_usd": 0.04194,
+      "route": "K"
+    },
+    {
+      "file": "clips/keyframes/squat/lean-try2.jpg",
+      "kind": "keyframe",
+      "exercise": "squat",
+      "keyframe": "lean",
+      "attempt": 2,
+      "model": "google/gemini-nano-banana-2.1",
+      "prompt": "Create one photorealistic still. Image 1 is the athlete: copy her face, hair, build, outfit (light grey top, black leggings with the thin lime line, plain black trainers) and the deep graphite studio and lighting exactly. Image 2 is a pose skeleton: place her body in EXACTLY this position, matching every joint and every angle (white lines are limbs, lime dots are joints). Image 3, if present, is a different person shown only to illustrate the exercise; do not copy that person, their clothes or their room.\nStatic camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. Vertical 9:16, whole body in frame with space around the hands and feet.\nPosition: bodyweight squat, mistake: forward lean. the chest has dropped forward so the torso leans about 65 degrees from vertical, far over the thighs, knee angle about 85 degrees, heels flat; the arms stay extended forward at chest height the whole time.\nNo text, no numbers, no skeleton lines visible in the final image.",
+      "references": [
+        "clips/hero/option-1-trainers.jpg",
+        "clips/keyframes/squat/skeleton-lean.png",
+        "clips/reference/photos/squat/end.jpg"
+      ],
+      "measured": "FAIL lean-try2.jpg [lean] hip 94, knee 104, torsoLean 28\n  \u2717 torso 60\u201365\u00b0 (accept 58\u201370\u00b0; crosses forward-lean 55\u00b0): torso 28\u00b0\n  \u2717 knee \u2264 90\u00b0: knee 104\u00b0\n  \u2713 wrists near shoulder height (within 10% of body height): wrist 4% of body height below the shoulder",
+      "passed": false,
+      "date": "2026-12-12",
+      "cost_usd": 0.0419,
+      "route": "K"
+    },
+    {
+      "file": "clips/keyframes/squat/lean-try3.jpg",
+      "kind": "keyframe",
+      "exercise": "squat",
+      "keyframe": "lean",
+      "attempt": 3,
+      "model": "google/gemini-nano-banana-2.1",
+      "prompt": "Create one photorealistic still. Image 1 is the athlete: copy her face, hair, build, outfit (light grey top, black leggings with the thin lime line, plain black trainers) and the deep graphite studio and lighting exactly. Image 2 is a pose skeleton: place her body in EXACTLY this position, matching every joint and every angle (white lines are limbs, lime dots are joints). Image 3, if present, is a different person shown only to illustrate the exercise; do not copy that person, their clothes or their room.\nStatic camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. Vertical 9:16, whole body in frame with space around the hands and feet.\nPosition: bodyweight squat, mistake: forward lean. the chest has dropped forward so the torso leans about 65 degrees from vertical, far over the thighs, knee angle about 85 degrees, heels flat; the arms stay extended forward at chest height the whole time.\nNo text, no numbers, no skeleton lines visible in the final image.",
+      "references": [
+        "clips/hero/option-1-trainers.jpg",
+        "clips/keyframes/squat/skeleton-lean.png",
+        "clips/reference/photos/squat/end.jpg"
+      ],
+      "measured": "FAIL lean-try3.jpg [lean] hip 105, knee 117, torsoLean 29\n  \u2717 torso 60\u201365\u00b0 (accept 58\u201370\u00b0; crosses forward-lean 55\u00b0): torso 29\u00b0\n  \u2717 knee \u2264 90\u00b0: knee 117\u00b0\n  \u2713 wrists near shoulder height (within 10% of body height): wrist 4% of body height below the shoulder",
+      "passed": false,
+      "date": "2026-12-12",
+      "cost_usd": 0.04494,
+      "route": "K"
     }
   ],
   "hero": {
@@ -457,6 +514,6 @@
     "chosen_by": "maroof",
     "note": "Option 1: graphite set matches, side view faces frame-right."
   },
-  "bakeoff_spend_usd": 2.30156,
-  "routek_key2_spend_usd": 1.38806
+  "bakeoff_spend_usd": 2.43034,
+  "routek_key2_spend_usd": 1.51684
 }

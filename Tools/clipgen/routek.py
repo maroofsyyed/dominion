@@ -24,7 +24,7 @@ IMAGE_MODEL = os.environ.get("ROUTEK_IMAGE_MODEL", "google/gemini-3.1-flash-lite
 VIDEO_MODEL = "google/gemini-omni-1.2-flash"
 BAKEOFF_CAP = 5.00          # approval point 2
 KEY_LIMIT_RUN = 2.90        # this key's $3 limit, with a margin, for everything run from here
-WORST = {"image": 0.05, "360p": 0.08, "720p": 0.22}   # list price, 3 s clips
+WORST = {"image": 0.25 if "banana" in IMAGE_MODEL else 0.05, "360p": 0.08, "720p": 0.22}   # list price, 3 s clips
 
 # --- docs/VIDEO_PROMPTS.md blocks, verbatim ---
 CAMERA_SIDE = "Static camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right."
