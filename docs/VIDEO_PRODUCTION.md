@@ -155,9 +155,10 @@ model with the most first-try passes and the best look. Record the result in `cl
 5. Strip any generated audio, then encode HEVC 720p ≤ 500 KB.
 6. QA gate, then a human look.
 
-The API key lives on the Mac only, as `OPENROUTER_API_KEY` in the shell environment. It's never printed,
-committed, pasted in chat or bundled in the app. The app never calls a video API: clips are made offline
-and shipped as assets.
+The API key lives on the Mac only, in the macOS login Keychain (service `dominion-openrouter`), read at
+call time by `Tools/clipgen/secret.py`. It's never printed, committed, written to a file, logged or bundled
+in the app. Store or rotate it with `security add-generic-password -U -a "$USER" -s dominion-openrouter -w`
+(it prompts for the key). The app never calls a video API: clips are made offline and shipped as assets.
 
 ## Prompt template (fill per clip)
 ```

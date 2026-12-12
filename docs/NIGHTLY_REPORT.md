@@ -9,10 +9,10 @@ the last "Now" line says exactly where work stopped.
 | 1 QA gate (`Tools/dominion-videocheck`, `ClipJudge`) | done, PR 30 (selftest on a synthetic clip passes) | $0 |
 | AP1 hero sheets | done: option 1 chosen by maroof | $0.20 |
 | AP2 bake-off, prompt-only route | Gemini: 3 half-squat drafts fail the gate, edit had no effect; Seedance rejects our athlete. Superseded by Route K; the prompt-tweak experiments were declined | $0.91 |
-| AP2 Route K squat test | reference photos fetched (71 files, PD / CC0 / CC BY, logged in SOURCES.md; 8 yoga exercises rate-limited by Commons, retry later); skeleton renderer and still measurer built (`dominion-keyframe`); squat start/peak/lean skeletons drawn. **Waiting for the OpenRouter key in the shell** before the keyframe stills | $0 so far |
+| AP2 Route K squat test | keyframes: start PASS (1 try), peak PASS (2 tries: knee 77°, torso 37°), forward-lean FLAGGED (3 tries, torso never past 40°). Correct clip PASSES the QA gate at 360p and 720p (1 rep, 0 faults, seam 0.002, 348 KB). Mistake clip not made. See clips/keyframes/squat/RESULTS.md. Key now read from the Keychain. 90 reference photos, all PD / CC0 / CC BY | $0.76 |
 | Last step | Rotate the OpenRouter key (maroof) | — |
 
-Phase D spend so far: **$1.12** (bake-off budget $5: $0.91 used, $4.09 left).
+Phase D spend so far: **$1.88** (bake-off budget $5: $1.68 used, $3.32 left). Waiting for maroof's yes before the pilot.
 
 ## Morning hand-over (MASTER_BRIEF §6), 12 Dec 08:55
 

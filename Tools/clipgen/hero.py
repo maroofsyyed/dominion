@@ -21,12 +21,10 @@ OPTIONS = int(sys.argv[sys.argv.index("--options") + 1]) if "--options" in sys.a
 PER_CALL_CEILING = 0.15   # never start a call unless this much headroom is left under the cap
 
 def key():
-    # The process environment first (set for this run only), then launchctl. Never printed or stored.
-    k = os.environ.get("OPENROUTER_API_KEY", "").strip()
-    if not k:
-        k = subprocess.run(["launchctl", "getenv", "OPENROUTER_API_KEY"], capture_output=True, text=True).stdout.strip()
-    if not k: sys.exit("OPENROUTER_API_KEY not available")
-    return k
+    # The macOS Keychain (Tools/clipgen/secret.py); never printed or stored.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from secret import openrouter_key
+    return openrouter_key()
 
 def generate(prompt, reference_png=None):
     content = [{"type": "text", "text": prompt}]

@@ -18,7 +18,8 @@ file's source URL, author and licence to clips/reference/photos/SOURCES.md.
 Commons gives candidates, not a final pick: open them and keep the one whose camera angle matches the
 spec's cameraView (side or front) as start.jpg / end.jpg. Holds need only start.jpg.
 """
-import json, os, re, sys, urllib.parse, urllib.request
+import json
+import time, os, re, sys, urllib.parse, urllib.request
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "clips", "reference", "photos")
@@ -45,7 +46,12 @@ COMMONS_QUERIES = {  # our spec id -> Commons search terms (photos of the pose)
 ALLOWED = re.compile(r"^(public domain|pd|cc0|cc[- ]?by( \d(\.\d)?)?)$", re.I)
 
 
+THROTTLE = 0.0   # seconds between requests (--throttle N), to stay under Wikimedia's rate limit
+
+
 def get(url):
+    if THROTTLE:
+        time.sleep(THROTTLE)
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
@@ -106,4 +112,9 @@ def main(selected):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    args = sys.argv[1:]
+    if "--throttle" in args:
+        i = args.index("--throttle")
+        THROTTLE = float(args[i + 1])
+        del args[i:i + 2]
+    main(args)

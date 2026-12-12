@@ -1,5 +1,5 @@
 {
-  "spend_usd": 1.1162,
+  "spend_usd": 1.87922,
   "items": [
     {
       "file": "clips/hero/option-1-trainers.jpg",
@@ -167,6 +167,185 @@
       "file": "clips/bakeoff/gemini-forward-lean-360p.mp4",
       "date": "2026-12-12",
       "cost_usd": 0.11586
+    },
+    {
+      "file": "clips/keyframes/squat/start-try1.jpg",
+      "kind": "keyframe",
+      "exercise": "squat",
+      "keyframe": "start",
+      "attempt": 1,
+      "model": "google/gemini-3.1-flash-lite-image",
+      "prompt": "Create one photorealistic still. Image 1 is the athlete: copy her face, hair, build, outfit (light grey top, black leggings with the thin lime line, plain black trainers) and the deep graphite studio and lighting exactly. Image 2 is a pose skeleton: place her body in EXACTLY this position, matching every joint and every angle (white lines are limbs, lime dots are joints). Image 3, if present, is a different person shown only to illustrate the exercise; do not copy that person, their clothes or their room.\nStatic camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. Vertical 9:16, whole body in frame with space around the hands and feet.\nPosition: bodyweight squat, start. standing tall, feet slightly wider than hip-width, toes turned slightly out, knees straight, torso upright, arms relaxed forward at chest height.\nNo text, no numbers, no skeleton lines visible in the final image.",
+      "references": [
+        "clips/hero/option-1-trainers.jpg",
+        "clips/keyframes/squat/skeleton-start.png",
+        "clips/reference/photos/squat/start.jpg"
+      ],
+      "measured": "PASS start-try1.jpg [start] hip 168, knee 163, torsoLean 3\n  \u2713 knee \u2265 155\u00b0 (start position): knee 163\u00b0\n  \u2713 torso \u2264 45\u00b0 (clear of forward-lean 55\u00b0): torso 3\u00b0",
+      "passed": true,
+      "date": "2026-12-12",
+      "cost_usd": 0.03449,
+      "route": "K"
+    },
+    {
+      "file": "clips/keyframes/squat/peak-try1.jpg",
+      "kind": "keyframe",
+      "exercise": "squat",
+      "keyframe": "peak",
+      "attempt": 1,
+      "model": "google/gemini-3.1-flash-lite-image",
+      "prompt": "Create one photorealistic still. Image 1 is the athlete: copy her face, hair, build, outfit (light grey top, black leggings with the thin lime line, plain black trainers) and the deep graphite studio and lighting exactly. Image 2 is a pose skeleton: place her body in EXACTLY this position, matching every joint and every angle (white lines are limbs, lime dots are joints). Image 3, if present, is a different person shown only to illustrate the exercise; do not copy that person, their clothes or their room.\nStatic camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. Vertical 9:16, whole body in frame with space around the hands and feet.\nPosition: bodyweight squat, bottom of the rep. the hip crease is just below the top of the knee, thighs level with the floor, knee angle about 75 degrees, torso leaning about 35 degrees forward, heels flat, knees over the toes, arms reaching forward at chest height.\nNo text, no numbers, no skeleton lines visible in the final image.",
+      "references": [
+        "clips/hero/option-1-trainers.jpg",
+        "clips/keyframes/squat/skeleton-peak.png",
+        "clips/reference/photos/squat/end.jpg"
+      ],
+      "measured": "PASS peak-try1.jpg [peak] hip 78, knee 98, torsoLean 36\n  \u2713 knee \u2264 100\u00b0 (a full rep; aim 75\u00b0): knee 98\u00b0\n  \u2713 torso < 45\u00b0 (clear of forward-lean 55\u00b0): torso 36\u00b0\n  \u2713 hip crease at or below the top of the knee: hip 0.24 thigh-lengths above the knee",
+      "passed": false,
+      "date": "2026-12-12",
+      "cost_usd": 0.0345,
+      "route": "K",
+      "note": "passed the first, looser measurer (knee <= 100); fails maroof's targets (knee about 75, hip crease at or below the knee)"
+    },
+    {
+      "file": "clips/keyframes/squat/lean-try1.jpg",
+      "kind": "keyframe",
+      "exercise": "squat",
+      "keyframe": "lean",
+      "attempt": 1,
+      "model": "google/gemini-3.1-flash-lite-image",
+      "prompt": "Create one photorealistic still. Image 1 is the athlete: copy her face, hair, build, outfit (light grey top, black leggings with the thin lime line, plain black trainers) and the deep graphite studio and lighting exactly. Image 2 is a pose skeleton: place her body in EXACTLY this position, matching every joint and every angle (white lines are limbs, lime dots are joints). Image 3, if present, is a different person shown only to illustrate the exercise; do not copy that person, their clothes or their room.\nStatic camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. Vertical 9:16, whole body in frame with space around the hands and feet.\nPosition: bodyweight squat, mistake: forward lean. the chest has dropped forward so the torso leans about 65 degrees from vertical, far over the thighs, knee angle about 85 degrees, heels flat, arms reaching forward.\nNo text, no numbers, no skeleton lines visible in the final image.",
+      "references": [
+        "clips/hero/option-1-trainers.jpg",
+        "clips/keyframes/squat/skeleton-lean.png",
+        "clips/reference/photos/squat/end.jpg"
+      ],
+      "measured": "FAIL lean-try1.jpg [lean] hip 98, knee 120, torsoLean 33\n  \u2717 torso > 55\u00b0 (crosses forward-lean): torso 33\u00b0\n  \u2717 knee \u2264 100\u00b0 (still a full rep): knee 120\u00b0",
+      "passed": false,
+      "date": "2026-12-12",
+      "cost_usd": 0.03449,
+      "route": "K"
+    },
+    {
+      "file": "clips/keyframes/squat/lean-try2.jpg",
+      "kind": "keyframe",
+      "exercise": "squat",
+      "keyframe": "lean",
+      "attempt": 2,
+      "model": "google/gemini-3.1-flash-lite-image",
+      "prompt": "Create one photorealistic still. Image 1 is the athlete: copy her face, hair, build, outfit (light grey top, black leggings with the thin lime line, plain black trainers) and the deep graphite studio and lighting exactly. Image 2 is a pose skeleton: place her body in EXACTLY this position, matching every joint and every angle (white lines are limbs, lime dots are joints). Image 3, if present, is a different person shown only to illustrate the exercise; do not copy that person, their clothes or their room.\nStatic camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. Vertical 9:16, whole body in frame with space around the hands and feet.\nPosition: bodyweight squat, mistake: forward lean. the chest has dropped forward so the torso leans about 65 degrees from vertical, far over the thighs, knee angle about 85 degrees, heels flat, arms reaching forward.\nNo text, no numbers, no skeleton lines visible in the final image.",
+      "references": [
+        "clips/hero/option-1-trainers.jpg",
+        "clips/keyframes/squat/skeleton-lean.png",
+        "clips/reference/photos/squat/end.jpg"
+      ],
+      "measured": "FAIL lean-try2.jpg [lean] hip 94, knee 118, torsoLean 36\n  \u2717 torso > 55\u00b0 (crosses forward-lean): torso 36\u00b0\n  \u2717 knee \u2264 100\u00b0 (still a full rep): knee 118\u00b0",
+      "passed": false,
+      "date": "2026-12-12",
+      "cost_usd": 0.03449,
+      "route": "K"
+    },
+    {
+      "file": "clips/keyframes/squat/lean-try3.jpg",
+      "kind": "keyframe",
+      "exercise": "squat",
+      "keyframe": "lean",
+      "attempt": 3,
+      "model": "google/gemini-3.1-flash-lite-image",
+      "prompt": "Create one photorealistic still. Image 1 is the athlete: copy her face, hair, build, outfit (light grey top, black leggings with the thin lime line, plain black trainers) and the deep graphite studio and lighting exactly. Image 2 is a pose skeleton: place her body in EXACTLY this position, matching every joint and every angle (white lines are limbs, lime dots are joints). Image 3, if present, is a different person shown only to illustrate the exercise; do not copy that person, their clothes or their room.\nStatic camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. Vertical 9:16, whole body in frame with space around the hands and feet.\nPosition: bodyweight squat, mistake: forward lean. the chest has dropped forward so the torso leans about 65 degrees from vertical, far over the thighs, knee angle about 85 degrees, heels flat, arms reaching forward.\nNo text, no numbers, no skeleton lines visible in the final image.",
+      "references": [
+        "clips/hero/option-1-trainers.jpg",
+        "clips/keyframes/squat/skeleton-lean.png",
+        "clips/reference/photos/squat/end.jpg"
+      ],
+      "measured": "FAIL lean-try3.jpg [lean] hip 83, knee 111, torsoLean 40\n  \u2717 torso > 55\u00b0 (crosses forward-lean): torso 40\u00b0\n  \u2717 knee \u2264 100\u00b0 (still a full rep): knee 111\u00b0",
+      "passed": false,
+      "date": "2026-12-12",
+      "cost_usd": 0.03449,
+      "route": "K"
+    },
+    {
+      "file": "clips/keyframes/squat/peak-try2.jpg",
+      "kind": "keyframe",
+      "exercise": "squat",
+      "keyframe": "peak",
+      "attempt": 2,
+      "model": "google/gemini-3.1-flash-lite-image",
+      "prompt": "Create one photorealistic still. Image 1 is the athlete: copy her face, hair, build, outfit (light grey top, black leggings with the thin lime line, plain black trainers) and the deep graphite studio and lighting exactly. Image 2 is a pose skeleton: place her body in EXACTLY this position, matching every joint and every angle (white lines are limbs, lime dots are joints). Image 3, if present, is a different person shown only to illustrate the exercise; do not copy that person, their clothes or their room.\nStatic camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. Vertical 9:16, whole body in frame with space around the hands and feet.\nPosition: bodyweight squat, bottom of the rep. the hip crease is just below the top of the knee, thighs level with the floor, knee angle about 75 degrees, torso leaning about 35 degrees forward, heels flat, knees over the toes, arms reaching forward at chest height.\nNo text, no numbers, no skeleton lines visible in the final image.",
+      "references": [
+        "clips/hero/option-1-trainers.jpg",
+        "clips/keyframes/squat/skeleton-peak.png",
+        "clips/reference/photos/squat/end.jpg"
+      ],
+      "measured": "PASS peak-try2.jpg [peak] hip 63, knee 77, torsoLean 37\n  \u2713 knee about 75\u00b0 (\u2264 85\u00b0): knee 77\u00b0\n  \u2713 torso about 35\u00b0 (25\u201345\u00b0, clear of forward-lean 55\u00b0): torso 37\u00b0\n  \u2713 hip crease at or below the top of the knee: hip 0.09 thigh-lengths above the knee",
+      "passed": true,
+      "date": "2026-12-12",
+      "cost_usd": 0.0345,
+      "route": "K"
+    },
+    {
+      "kind": "segment",
+      "exercise": "squat",
+      "segment": "down",
+      "first": "start",
+      "last": "peak",
+      "model": "google/gemini-omni-1.2-flash",
+      "resolution": "360p",
+      "prompt": "Static camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. The athlete from the reference images, same outfit, in the deep graphite studio with a matte floor, soft overhead light and a subtle cool rim light. Vertical 9:16, whole body in frame with space around the hands and feet, real-time speed, controlled tempo, seamless loop that starts and ends in the same pose. The athlete moves smoothly from the first frame to the last frame in one continuous, controlled motion over 2 seconds, lowering into the bodyweight squat, keeping the same form throughout: hips move back and down, chest stays proud, knees track over the toes, heels flat, until the hip crease is just below the top of the knee. The body path stays natural; feet stay planted exactly where they are. No text, no logos, no music, no other people, no camera movement, no cuts.",
+      "job_id": "gen-vid-1797055393-46G0cKpN5Si0KekRVS4I",
+      "status": "completed",
+      "file": "clips/keyframes/squat/seg-down-360p.mp4",
+      "date": "2026-12-12",
+      "cost_usd": 0.06952,
+      "route": "K"
+    },
+    {
+      "kind": "segment",
+      "exercise": "squat",
+      "segment": "up",
+      "first": "peak",
+      "last": "start",
+      "model": "google/gemini-omni-1.2-flash",
+      "resolution": "360p",
+      "prompt": "Static camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. The athlete from the reference images, same outfit, in the deep graphite studio with a matte floor, soft overhead light and a subtle cool rim light. Vertical 9:16, whole body in frame with space around the hands and feet, real-time speed, controlled tempo, seamless loop that starts and ends in the same pose. The athlete moves smoothly from the first frame to the last frame in one continuous, controlled motion over 1.5 seconds, rising out of the bodyweight squat, keeping the same form throughout: drive up through the whole foot, chest proud, knees over the toes, to standing tall. The body path stays natural; feet stay planted exactly where they are. No text, no logos, no music, no other people, no camera movement, no cuts.",
+      "job_id": "gen-vid-1797055451-s0Pe7aWhzpm3QHZ6kL5K",
+      "status": "completed",
+      "file": "clips/keyframes/squat/seg-up-360p.mp4",
+      "date": "2026-12-12",
+      "cost_usd": 0.06952,
+      "route": "K"
+    },
+    {
+      "kind": "segment",
+      "exercise": "squat",
+      "segment": "down",
+      "first": "start",
+      "last": "peak",
+      "model": "google/gemini-omni-1.2-flash",
+      "resolution": "720p",
+      "prompt": "Static camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. The athlete from the reference images, same outfit, in the deep graphite studio with a matte floor, soft overhead light and a subtle cool rim light. Vertical 9:16, whole body in frame with space around the hands and feet, real-time speed, controlled tempo, seamless loop that starts and ends in the same pose. The athlete moves smoothly from the first frame to the last frame in one continuous, controlled motion over 2 seconds, lowering into the bodyweight squat, keeping the same form throughout: hips move back and down, chest stays proud, knees track over the toes, heels flat, until the hip crease is just below the top of the knee. The body path stays natural; feet stay planted exactly where they are. No text, no logos, no music, no other people, no camera movement, no cuts.",
+      "job_id": "gen-vid-1797055618-zR1DrStLCqt21GnkIgmi",
+      "status": "completed",
+      "file": "clips/keyframes/squat/seg-down-720p.mp4",
+      "date": "2026-12-12",
+      "cost_usd": 0.20851,
+      "route": "K"
+    },
+    {
+      "kind": "segment",
+      "exercise": "squat",
+      "segment": "up",
+      "first": "peak",
+      "last": "start",
+      "model": "google/gemini-omni-1.2-flash",
+      "resolution": "720p",
+      "prompt": "Static camera, true side profile of the athlete, lens at hip height, the athlete facing frame-right. The athlete from the reference images, same outfit, in the deep graphite studio with a matte floor, soft overhead light and a subtle cool rim light. Vertical 9:16, whole body in frame with space around the hands and feet, real-time speed, controlled tempo, seamless loop that starts and ends in the same pose. The athlete moves smoothly from the first frame to the last frame in one continuous, controlled motion over 1.5 seconds, rising out of the bodyweight squat, keeping the same form throughout: drive up through the whole foot, chest proud, knees over the toes, to standing tall. The body path stays natural; feet stay planted exactly where they are. No text, no logos, no music, no other people, no camera movement, no cuts.",
+      "job_id": "gen-vid-1797055674-y2dfx3UMt3DDL9gnXPh6",
+      "status": "completed",
+      "file": "clips/keyframes/squat/seg-up-720p.mp4",
+      "date": "2026-12-12",
+      "cost_usd": 0.20851,
+      "route": "K"
     }
   ],
   "hero": {
@@ -176,5 +355,6 @@
     "chosen_by": "maroof",
     "note": "Option 1: graphite set matches, side view faces frame-right."
   },
-  "bakeoff_spend_usd": 0.9135
+  "bakeoff_spend_usd": 1.67652,
+  "routek_key2_spend_usd": 0.76302
 }

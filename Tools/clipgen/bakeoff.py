@@ -52,10 +52,10 @@ EDIT_PROMPT = f"Same video, but {SQUAT_LEAN}; everything else unchanged. {END}"
 
 
 def key():
-    k = os.environ.get("OPENROUTER_API_KEY", "").strip() or subprocess.run(
-        ["launchctl", "getenv", "OPENROUTER_API_KEY"], capture_output=True, text=True).stdout.strip()
-    if not k: sys.exit("OPENROUTER_API_KEY not available")
-    return k
+    # The macOS Keychain (Tools/clipgen/secret.py); never printed or stored.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from secret import openrouter_key
+    return openrouter_key()
 
 
 def http(method, url, body=None, binary=False):

@@ -43,8 +43,8 @@ Skills (use them): `dominion-cto`, `product-lead`, `premium-experience`, `design
 - **This Mac:** 8 GB RAM. Run one heavy job at a time (xcodebuild, Simulator or UI tests); at most one
   background shell or monitor; `xcrun simctl shutdown all` after Simulator use; if `df -h /` shows under
   15 GB free, clear DerivedData first. Keep `caffeinate -dimsu` running during long unattended work.
-- **Secrets:** `OPENROUTER_API_KEY` lives in the shell only. Never print, commit or bundle it; the app
-  never calls a generation API.
+- **Secrets:** the OpenRouter key lives in the macOS login Keychain (service `dominion-openrouter`), read by
+  `Tools/clipgen/secret.py`. Never print, commit, log or bundle it; the app never calls a generation API.
 - **Spending:** only inside the caps below, and only after maroof's approval at each approval point.
 - **Ask maroof only about:** product direction, money, anything outward-facing (TestFlight, App Store,
   uploads), validation targets, wording near medical claims, and the approval points listed here.
@@ -101,8 +101,8 @@ animates between them. Joint and angle targets come from `scripts/pose_targets.p
    exercise keeps the ghost coach); premium models only if maroof approves.
 6. Record every clip's model, prompt, date and cost in `clips/manifest.json`; report total spend.
 7. **Rotate the OpenRouter key** (maroof): it was pasted into a chat during the bake-off. Revoke it on
-   OpenRouter, set the new one in the shell (`launchctl setenv OPENROUTER_API_KEY …` from a Terminal, never in
-   chat), and confirm the old key no longer works.
+   OpenRouter, store the new one in the Keychain (`security add-generic-password -U -a "$USER" -s
+   dominion-openrouter -w`, which prompts for it), and confirm the old key no longer works.
 
 ### Phase E: day 2–7
 Live Activity for the rest timer and current set; a widget (today's plan, streak); reminders asked only

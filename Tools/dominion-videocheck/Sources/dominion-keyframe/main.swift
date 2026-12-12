@@ -31,14 +31,14 @@ func squatTargets(_ keyframe: String) -> [Target] {
         return [Target(name: "knee ≥ 155° (start position)") { m, _ in ((knee(m) ?? 0) >= 155, "knee \(fmt(knee(m)))") },
                 Target(name: "torso ≤ 45° (clear of forward-lean 55°)") { m, _ in ((lean(m) ?? 99) <= 45, "torso \(fmt(lean(m)))") }]
     case "peak":
-        return [Target(name: "knee ≤ 100° (a full rep; aim 75°)") { m, _ in ((knee(m) ?? 180) <= 100, "knee \(fmt(knee(m)))") },
-                Target(name: "torso < 45° (clear of forward-lean 55°)") { m, _ in ((lean(m) ?? 99) < 45, "torso \(fmt(lean(m)))") },
+        return [Target(name: "knee about 75° (≤ 85°)") { m, _ in ((knee(m) ?? 180) <= 85, "knee \(fmt(knee(m)))") },
+                Target(name: "torso about 35° (25–45°, clear of forward-lean 55°)") { m, _ in let v = lean(m) ?? 99; return (v >= 25 && v <= 45, "torso \(fmt(lean(m)))") },
                 Target(name: "hip crease at or below the top of the knee") { _, k in
-                    // y down: the hip joint may sit at most a third of a thigh above the knee joint.
+                    // y down. Vision's hip joint sits a little above the visible crease: allow 0.10 thigh-lengths.
                     guard let h = best(k, .leftHip, .rightHip), let kn = best(k, .leftKnee, .rightKnee),
                           let a = best(k, .leftAnkle, .rightAnkle) else { return (false, "hip/knee not seen") }
                     let thigh = hypot(h.x - kn.x, h.y - kn.y), _ = a
-                    return (kn.y - h.y <= thigh * 0.34, String(format: "hip %.2f thigh-lengths above the knee", (kn.y - h.y) / max(thigh, 1e-6)))
+                    return (kn.y - h.y <= thigh * 0.10, String(format: "hip %.2f thigh-lengths above the knee", (kn.y - h.y) / max(thigh, 1e-6)))
                 }]
     case "lean":
         return [Target(name: "torso > 55° (crosses forward-lean)") { m, _ in ((lean(m) ?? 0) > 55, "torso \(fmt(lean(m)))") },
