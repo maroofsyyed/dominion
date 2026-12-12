@@ -5,6 +5,10 @@
   "mode": "reps",
   "cameraView": "side",
   "setup": "Prop the phone at bar height, screen facing you, about 2.5 m to your side. Hang under a low bar with your body straight and heels on the floor.",
+  "watchPoints": [
+    "Body like a plank",
+    "Chest to the bar"
+  ],
   "requires": [
     "pullUpBar"
   ],

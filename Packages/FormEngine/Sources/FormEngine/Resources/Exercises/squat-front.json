@@ -5,6 +5,10 @@
   "mode": "reps",
   "cameraView": "front",
   "setup": "Prop the phone at hip height facing you, about 2.5 m away. Feet shoulder-width apart, toes slightly out.",
+  "watchPoints": [
+    "Chest up",
+    "Knees over toes"
+  ],
   "status": "draft",
   "metrics": {
     "hipHeight": {

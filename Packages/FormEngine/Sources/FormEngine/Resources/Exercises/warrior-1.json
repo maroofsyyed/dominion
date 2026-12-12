@@ -5,6 +5,10 @@
   "mode": "hold",
   "cameraView": "side",
   "setup": "Prop the phone at hip height, screen facing you, about 3 m to your side. Long stance, front knee bent, arms reaching up.",
+  "watchPoints": [
+    "Front knee over ankle",
+    "Arms reach up"
+  ],
   "status": "draft",
   "metrics": {
     "frontKnee": {

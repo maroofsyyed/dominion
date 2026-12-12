@@ -166,7 +166,7 @@ Source quality: **A** certifying body or established publication; **B** reputabl
 - **Mistakes → faults:** leaning → `torso-lean` ✓ · lifted-side hip hiking → `hip-hike` ✓ · shoulders
   uneven → `shoulders-uneven` ✓ · **foot pressed on the knee** → gap, **measurable** (lifted ankle at the
   height of the standing knee). Add it; it's the one alignment rule every source repeats.
-- **Watch points:** "Foot above or below the knee" · "Hips level".
+- **Watch points:** "Foot above or below knee" · "Hips level".
 - **Sources:** Yoga Journal, Tree Pose (A) yogajournal.com/poses/tree-pose-2 · Glo, Tree pose (B) blog.glo.com/2019/01/vrksasana-tree-pose
 
 ### Warrior II (`warrior-2`)

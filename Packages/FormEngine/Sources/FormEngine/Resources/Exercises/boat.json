@@ -5,6 +5,10 @@
   "mode": "hold",
   "cameraView": "side",
   "setup": "Prop the phone on the floor, screen facing you, about 2 m to your side. Sit, lean back, and lift your feet so you balance on your sit bones.",
+  "watchPoints": [
+    "Long spine",
+    "Shins parallel, if bent"
+  ],
   "status": "draft",
   "metrics": {
     "hip": {

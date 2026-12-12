@@ -28,6 +28,16 @@ public struct MetricEvaluator: Sendable {
             guard let l = metric.points.first,
                   let a = point(l, .left, frame), let b = point(l, .right, frame) else { return nil }
             return Geometry.inclinationFromHorizontal(from: a, to: b)
+        case .crossVerticalGap:
+            guard metric.points.count == 2,
+                  let aL = point(metric.points[0], .left, frame), let aR = point(metric.points[0], .right, frame),
+                  let s = midpoint(.shoulder, frame), let h = midpoint(.hip, frame) else { return nil }
+            let torso = Geometry.distance(s, h)
+            guard torso > Geometry.epsilon else { return nil }
+            // y points down: the lifted side's landmark is the higher one (smaller y).
+            let liftedIsLeft = aL.y < aR.y
+            guard let other = point(metric.points[1], liftedIsLeft ? .right : .left, frame) else { return nil }
+            return abs((liftedIsLeft ? aL : aR).y - other.y) / torso
         default:
             break
         }
@@ -115,7 +125,7 @@ public struct MetricEvaluator: Sendable {
             guard let n = norm, n > Geometry.epsilon else { return nil }
             // y points down, so "a above b" means a.y < b.y.
             return (p[1].y - p[0].y) / n
-        case .widthRatio, .tilt:
+        case .widthRatio, .tilt, .crossVerticalGap:
             return nil
         }
     }

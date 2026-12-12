@@ -5,6 +5,10 @@
   "mode": "hold",
   "cameraView": "front",
   "setup": "Prop the phone on the floor facing you, about 2 m away. Prop up on one forearm with your body sideways to the camera.",
+  "watchPoints": [
+    "Lift your hips",
+    "Elbow under shoulder"
+  ],
   "status": "draft",
   "metrics": {
     "bodyLine": {

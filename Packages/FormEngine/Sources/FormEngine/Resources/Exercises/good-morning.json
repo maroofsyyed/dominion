@@ -5,6 +5,10 @@
   "mode": "reps",
   "cameraView": "side",
   "setup": "Prop the phone at hip height, screen facing you, about 2.5 m to your side. Stand tall, hands behind your head.",
+  "watchPoints": [
+    "Hips back",
+    "Flat back"
+  ],
   "status": "draft",
   "metrics": {
     "hip": {

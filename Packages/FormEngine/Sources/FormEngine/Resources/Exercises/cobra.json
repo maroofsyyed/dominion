@@ -5,6 +5,10 @@
   "mode": "hold",
   "cameraView": "side",
   "setup": "Prop the phone on the floor, screen facing you, about 2 m to your side. Lie face down, hands under shoulders, then lift your chest.",
+  "watchPoints": [
+    "Elbows soft, close in",
+    "Shoulders away from ears"
+  ],
   "status": "draft",
   "metrics": {
     "torso": {

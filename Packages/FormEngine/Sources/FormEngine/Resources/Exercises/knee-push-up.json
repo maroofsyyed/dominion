@@ -5,6 +5,10 @@
   "mode": "reps",
   "cameraView": "side",
   "setup": "Prop the phone on the floor, screen facing you, about 2 m to your side. Knees down, arms straight, body straight from shoulders to knees.",
+  "watchPoints": [
+    "Knees to head, one line",
+    "Lower with control"
+  ],
   "status": "draft",
   "harder": "push-up",
   "metrics": {

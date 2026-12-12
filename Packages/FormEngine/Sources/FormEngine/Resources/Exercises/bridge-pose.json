@@ -5,6 +5,10 @@
   "mode": "hold",
   "cameraView": "side",
   "setup": "Prop the phone on the floor, screen facing you, about 2 m to your side. Lie on your back, feet flat, then lift your hips.",
+  "watchPoints": [
+    "Knees over ankles",
+    "Lift your hips"
+  ],
   "status": "draft",
   "metrics": {
     "hip": {

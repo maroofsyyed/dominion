@@ -5,6 +5,10 @@
   "mode": "hold",
   "cameraView": "side",
   "setup": "Prop the phone at hip height, screen facing you, about 2.5 m to your side. Feet together, sit back as if into a chair, arms up.",
+  "watchPoints": [
+    "Sit back into your heels",
+    "Chest lifted"
+  ],
   "status": "draft",
   "metrics": {
     "knee": {
