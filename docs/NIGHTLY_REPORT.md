@@ -3,19 +3,64 @@
 Live log of the overnight run. Newest status first in each section. If this file stops mid-way,
 the last "Now" line says exactly where work stopped.
 
-## Morning hand-over (MASTER_BRIEF §6)
+## Morning hand-over (MASTER_BRIEF §6), 12 Dec 08:55
 
-**On your phone now:** main e709336 (gated, installed 05:38; the phone was locked so it wasn't launched).
-1. Set flow: target −/+ or "twelve reps", countdown, "Target hit. Bonus reps?", +1/+2 bonus, clean-streak flame.
-2. Ghost coach: a form preview before each exercise (one clean rep, two watch points, "Got it"); "show me" replays it.
-3. Review sheet: one action at a time (check-in, then Finish / Next set); rest on top; stats never truncate.
-4. Every button is tested; voice "next set" can no longer skip the pain check-in; demo launches no longer touch your answers.
-5. Coming next on the phone once the stack merges: the whole day one (icon, welcome, name, personalise,
-   equipment, safety, camera primer, phone setup with a live check, voice primer, plan reveal, Today,
-   Settings, the guided first session and its reveal).
+**On your phone now: main b991ac3, fully gated, installed 08:52** (the phone was locked, so it wasn't launched;
+tap the icon). What's new since your preview test:
+1. The whole day one: new icon, welcome with the ghost coach, optional name, goal/level/days/focus, equipment,
+   safety, camera primer, phone setup with a live green check, voice primer, "3 exercises, about 10 minutes".
+2. Today: one Start button runs a guided first session (3 exercises × 2 sets, "Up next" with rest between),
+   then "Your baseline is set."
+3. A form preview before each exercise: one clean rep by the ghost coach, two watch points, "Got it";
+   "show me" replays it mid-set.
+4. Settings: voice, voice commands, haptics, equipment, health answers, "What we store", "Delete all my data".
+5. Haptics and sounds across rest, target and personal bests. Because you answered safety before personalise
+   existed, the app walks you through day one once (your answers are pre-filled).
 
-**Spend:** $0 of $42 (no OpenRouter calls; Phase D hasn't started). **Waiting on you:** the icon (option B
-recommended, below; veto if you like another). Nothing else needs a decision.
+**Release gate (main b991ac3)**
+| # | Item | Result |
+|---|---|---|
+| 1 | `swift test`; Linux CI | ✅ 169 passed; Linux green |
+| 2 | Full local UI suite + audit, posted on the PR | ✅ 48/48 (47 in the full run, the 48th after fixing a test race); audit 0 unaccepted findings |
+| 3 | TEST_MATRIX 100% + guard | ✅ 320/320 rows; 65 identifiers, 0 missing, 0 untested |
+| 4 | Code review (high) since last install | ✅ 3 reviews, 11 findings + 13 bot threads, all fixed or answered |
+| 5 | Live loop | ✅ nothing new per camera frame; engine 2 ms test passes |
+| 6 | Strict concurrency | ✅ 0 warnings in the app target (ghost PR) |
+| 7 | Privacy and copy greps | ✅ no network APIs, no video writes, no medical words |
+| 8 | Screenshots vs "does it look odd?" | ✅ onboarding rebuilt on one layout (progress bar, 72 pt cards, one primary); lime only for primary + progress |
+| 9 | Smoke run | ✅ covered by the UI suite end to end in demo mode; device console not checked (phone locked) |
+
+**Merged tonight:** #11 demo mode · #14 set flow + every-button tests · #15 ghost coach · #27 day one complete
+(carrying #23–#26, closed). Screenshots: `docs/nightly/form-preview.png`, `docs/nightly/icon-options.png`.
+
+**The icon:** B, the D monogram with a squatting figure. It's the only option that says both "Dominion" and
+"body" at a glance and still reads at 29 pt. Veto if you prefer A or C: it's one file.
+
+**Spend:** $0 of $42. No OpenRouter calls. **Waiting on you:** only the icon veto. Phase D's first approval
+point (≤ $2 hero sheets) comes after Phase B.
+
+**Still open, and why**
+- Phase B: `claude/form-research` (local) has watch points for all 28 exercises, the downward-dog and
+  forward-fold cue fixes and the tree foot-on-knee fault (173 engine tests). It needs a rebase on main and
+  its own gate. Remaining faults (bridge arch, head dropping, pull-up hang, wall-sit knees) not started.
+- The form preview uses the ghost figure; real coach video waits for Phase D.
+- Phases E and F not started. Dynamic Type, contrast and clipping on the workout screen are still reported
+  rather than failing (roadmap 8).
+- Rotate the OpenRouter key: it was pasted into the chat (never written anywhere).
+
+**Hands-on test (about 15 minutes, phone propped side-on, 2.5 m away)**
+1. Open Dominion. Good: the welcome shows the ghost figure squatting; "Your form coach. Out loud, in real time."
+2. Type your first name, then pick Build strength → I train sometimes → 3 days → Full body. Good: one tap each, a lime progress bar fills.
+3. Equipment: tap Pull-up bar, Continue. Answer the safety questions as before.
+4. Phone setup: prop the phone, step back side-on. Good: the frame turns lime and says "Perfect. That's the spot." with a chime.
+5. Voice primer: "Turn on voice commands", allow both prompts. Plan reveal: "3 exercises, about 10 minutes" → Let's go.
+6. Today shows "Start your streak today". Tap Start. Good: a full-screen clean squat with "Chest up" and "Knees over toes", then Got it.
+7. Squat 8. Good: "3 left, 2 left, Last one", chime, "Target hit. Bonus reps?". After 5 clean in a row you hear "Nice, <your name>. 5 clean reps in a row."
+8. Mid-set say "show me". Good: a small figure appears and disappears on your next rep; the set doesn't pause.
+9. Answer "Good", let the rest run. Good: a firm tap at 10 s left (phone in hand), the chime when rest ends.
+10. Finish both squat sets. Good: "Up next: Push-up" with the ghost and a 60 s rest that starts it by itself.
+11. After the third exercise. Good: "Your baseline is set." with your reps, best clean streak and the thing to work on.
+12. Settings (gear on Today): All exercises now shows pull-ups (you have a bar). Turn Haptics off, start a set, and feel nothing on a rep.
 
 **Now (05:40, 12 Dec): following docs/MASTER_BRIEF.md, Phase A.** PR 15 (ghost coach) merged and installed
 (e709336, 05:38; the phone was locked, so the launch and console check wait for the next install). The day-one
