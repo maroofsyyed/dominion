@@ -84,9 +84,8 @@ private struct ProgressBar: View {
             }
         }
         .frame(height: 4)
-        .accessibilityElement()
-        .accessibilityLabel("Progress")
-        .accessibilityValue("\(Int((value * 100).rounded())) percent")
+        // Decoration: the step's title says where you are; a 4 pt bar isn't something to touch.
+        .accessibilityHidden(true)
     }
 }
 

@@ -3,6 +3,20 @@
 Live log of the overnight run. Newest status first in each section. If this file stops mid-way,
 the last "Now" line says exactly where work stopped.
 
+## Morning hand-over (MASTER_BRIEF §6)
+
+**On your phone now:** main e709336 (gated, installed 05:38; the phone was locked so it wasn't launched).
+1. Set flow: target −/+ or "twelve reps", countdown, "Target hit. Bonus reps?", +1/+2 bonus, clean-streak flame.
+2. Ghost coach: a form preview before each exercise (one clean rep, two watch points, "Got it"); "show me" replays it.
+3. Review sheet: one action at a time (check-in, then Finish / Next set); rest on top; stats never truncate.
+4. Every button is tested; voice "next set" can no longer skip the pain check-in; demo launches no longer touch your answers.
+5. Coming next on the phone once the stack merges: the whole day one (icon, welcome, name, personalise,
+   equipment, safety, camera primer, phone setup with a live check, voice primer, plan reveal, Today,
+   Settings, the guided first session and its reveal).
+
+**Spend:** $0 of $42 (no OpenRouter calls; Phase D hasn't started). **Waiting on you:** the icon (option B
+recommended, below; veto if you like another). Nothing else needs a decision.
+
 **Now (05:40, 12 Dec): following docs/MASTER_BRIEF.md, Phase A.** PR 15 (ghost coach) merged and installed
 (e709336, 05:38; the phone was locked, so the launch and console check wait for the next install). The day-one
 stack (PRs 23–27) is on its local gate run: the full UI suite (48 tests) on the top of the stack. Next: post
