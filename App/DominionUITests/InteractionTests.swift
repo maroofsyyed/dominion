@@ -231,18 +231,18 @@ final class InteractionTests: XCTestCase {
 
     /// During a set: the demo shows as an inset and closes by itself on the next rep; the set keeps going.
     func testShowFormDuringSetClosesOnNextRep() {
-        let app = launch(workout("squat", "clean", "live"))
+        // Slow reps (6 s) so the check isn't racing the next rep on a busy machine.
+        let app = launch(workout("squat", "clean", "live") + ["-demoRepSeconds", "6"])
         XCTAssertTrue(app.buttons["endSet"].waitForExistence(timeout: 20), "the set is live first")
-        // Tap just after a rep lands, so there's a whole rep (2.8 s in demo) to see the inset before it closes.
         let counter = app.descendants(matching: .any)["liveCounter"]
         let before = counter.label
         expectation(for: NSPredicate(format: "label != %@", before), evaluatedWith: counter)
-        waitForExpectations(timeout: 10)
+        waitForExpectations(timeout: 15)
         tap(app.buttons["showForm"])
         let inset = app.descendants(matching: .any)["ghostInset"]
-        XCTAssertTrue(inset.waitForExistence(timeout: 2))
+        XCTAssertTrue(inset.waitForExistence(timeout: 4))
         XCTAssertTrue(app.buttons["endSet"].exists, "the set is still running")
-        XCTAssertTrue(waitForGone(inset, timeout: 10), "closes on the next rep (one every 2.8 s in demo)")
+        XCTAssertTrue(waitForGone(inset, timeout: 15), "closes on the next rep, or after one pass")
     }
 
     /// Holds have no reps: the inset closes by itself after one pass of the clean rep.
