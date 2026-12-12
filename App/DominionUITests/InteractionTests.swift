@@ -233,9 +233,14 @@ final class InteractionTests: XCTestCase {
     func testShowFormDuringSetClosesOnNextRep() {
         let app = launch(workout("squat", "clean", "live"))
         XCTAssertTrue(app.buttons["endSet"].waitForExistence(timeout: 20), "the set is live first")
+        // Tap just after a rep lands, so there's a whole rep (2.8 s in demo) to see the inset before it closes.
+        let counter = app.descendants(matching: .any)["liveCounter"]
+        let before = counter.label
+        expectation(for: NSPredicate(format: "label != %@", before), evaluatedWith: counter)
+        waitForExpectations(timeout: 10)
         tap(app.buttons["showForm"])
         let inset = app.descendants(matching: .any)["ghostInset"]
-        XCTAssertTrue(inset.waitForExistence(timeout: 3))
+        XCTAssertTrue(inset.waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["endSet"].exists, "the set is still running")
         XCTAssertTrue(waitForGone(inset, timeout: 10), "closes on the next rep (one every 2.8 s in demo)")
     }
