@@ -23,3 +23,5 @@ App/.team
 
 # Simulator screenshots from ui-verify
 screenshots/
+# Raw generator output stays local (re-encoded .mov clips are committed)
+clips/**/*.mp4
