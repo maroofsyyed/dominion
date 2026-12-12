@@ -5,6 +5,10 @@
   "mode": "hold",
   "cameraView": "side",
   "setup": "Prop the phone on the floor, screen facing you, about 2.5 m to your side. Hands and feet down, hips lifted high.",
+  "watchPoints": [
+    "Hips up and back",
+    "Long arms, long spine"
+  ],
   "status": "draft",
   "metrics": {
     "hip": {
@@ -61,20 +65,11 @@
     {
       "id": "shoulders-closed",
       "title": "Shoulders closed",
-      "cue": "Push the floor away and lengthen through your arms and spine.",
+      "cue": "Bend your knees and lift your hips. Push the floor away.",
       "severity": "warning",
       "metric": "shoulder",
       "below": 150,
       "minDuration": 0.6
-    },
-    {
-      "id": "knees-bent",
-      "title": "Knees bent",
-      "cue": "If your hamstrings allow, straighten your legs and press your heels down.",
-      "severity": "info",
-      "metric": "knee",
-      "below": 150,
-      "minDuration": 0.8
     }
   ]
 }

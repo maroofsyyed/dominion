@@ -5,6 +5,10 @@
   "mode": "hold",
   "cameraView": "side",
   "setup": "Prop the phone at hip height, screen facing you, about 2.5 m to your side. Hinge at your hips and let your upper body hang.",
+  "watchPoints": [
+    "Hinge from your hips",
+    "Knees soft"
+  ],
   "status": "draft",
   "metrics": {
     "hip": {
@@ -43,7 +47,7 @@
     {
       "id": "shallow-fold",
       "title": "Folding from the back",
-      "cue": "Hinge deeper from your hips and let your head hang heavy.",
+      "cue": "Soften your knees and hinge from your hips.",
       "severity": "info",
       "metric": "hip",
       "above": 75,

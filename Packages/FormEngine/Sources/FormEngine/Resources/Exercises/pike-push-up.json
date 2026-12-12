@@ -5,6 +5,10 @@
   "mode": "reps",
   "cameraView": "side",
   "setup": "Prop the phone on the floor, screen facing you, about 2 m to your side. Hands and feet on the floor, hips high in an upside-down V.",
+  "watchPoints": [
+    "Hips high",
+    "Head between your hands"
+  ],
   "status": "draft",
   "metrics": {
     "elbow": {

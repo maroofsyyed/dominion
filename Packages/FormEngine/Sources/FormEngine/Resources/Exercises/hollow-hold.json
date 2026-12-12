@@ -5,6 +5,10 @@
   "mode": "hold",
   "cameraView": "side",
   "setup": "Prop the phone on the floor, screen facing you, about 2 m to your side. Lie on your back, lift shoulders and legs, arms reaching long.",
+  "watchPoints": [
+    "Lower back down",
+    "Shoulders off the floor"
+  ],
   "status": "draft",
   "metrics": {
     "legLift": {

@@ -17,7 +17,7 @@ extension ExerciseSpec {
             let expected: Int
             switch metric.kind {
             case .angle, .lineDeviation: expected = 3
-            case .inclination, .widthRatio, .verticalOffset: expected = 2
+            case .inclination, .widthRatio, .verticalOffset, .crossVerticalGap: expected = 2
             case .tilt: expected = 1
             }
             if metric.points.count != expected {
@@ -26,7 +26,7 @@ extension ExerciseSpec {
             if metric.kind == .inclination, metric.reference == nil {
                 issues.append("metric \(name): inclination needs a reference")
             }
-            if metric.kind == .widthRatio || metric.kind == .tilt,
+            if metric.kind == .widthRatio || metric.kind == .tilt || metric.kind == .crossVerticalGap,
                metric.points.contains(where: { !$0.isPaired }) {
                 issues.append("metric \(name): \(metric.kind.rawValue) needs paired landmarks")
             }

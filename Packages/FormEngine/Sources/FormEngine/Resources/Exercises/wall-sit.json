@@ -5,6 +5,10 @@
   "mode": "hold",
   "cameraView": "side",
   "setup": "Prop the phone at knee height, screen facing you, about 2 m to your side. Back against the wall, slide down until your knees are bent.",
+  "watchPoints": [
+    "Knees over ankles",
+    "Back flat on the wall"
+  ],
   "status": "draft",
   "metrics": {
     "knee": {

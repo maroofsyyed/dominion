@@ -5,6 +5,10 @@
   "mode": "hold",
   "cameraView": "side",
   "setup": "Prop the phone at hip height, screen facing you, about 3 m to your side. Step one foot far back, bend the front knee, arms up.",
+  "watchPoints": [
+    "Front knee over ankle",
+    "Back leg strong"
+  ],
   "status": "draft",
   "metrics": {
     "frontKnee": {

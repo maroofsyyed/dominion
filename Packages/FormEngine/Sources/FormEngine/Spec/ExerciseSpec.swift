@@ -60,6 +60,10 @@ public enum MetricKind: String, Codable, Sendable {
     case verticalOffset
     /// Angle from horizontal of the line joining the left and right landmark, 0...90.
     case tilt
+    /// Height gap between the first landmark on the lifted side (the side where it's higher) and the
+    /// second landmark on the other side, divided by torso length (mid-shoulder to mid-hip). Tree pose:
+    /// the lifted foot against the standing knee; near 0 means the foot rests on the knee.
+    case crossVerticalGap
 }
 
 public enum InclinationReference: String, Codable, Sendable {
