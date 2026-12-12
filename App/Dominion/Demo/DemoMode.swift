@@ -70,6 +70,10 @@ enum DemoMode {
             AppData.screening = ScreeningRecord(answers: answers)
             AppData.profile = TrainingProfile(goal: .strength, level: .regular, daysPerWeek: 3, focus: .fullBody)
         }
+        // Demo settings start from their defaults on every launch, like history (tests never inherit them).
+        for name in ["voiceCoaching", "voiceCommands", "haptics"] {
+            UserDefaults.standard.removeObject(forKey: AppData.settingsKey(name))
+        }
         // Start every demo launch from a known history: wipe, then seed.
         try? FileManager.default.removeItem(at: historyDirectory)
         if let library, historyDays > 0 {

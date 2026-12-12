@@ -30,12 +30,12 @@ final class InteractionTests: XCTestCase {
     func testOnboardingBack() {
         let app = launch(["-demoResetOnboarding", "YES"])
         tap(app.buttons["getStarted"])
-        tap(app.buttons["nameContinue"])
+        tap(app.buttons["nameSkip"])
         tap(app.buttons["choice-strength"])
         tap(app.buttons["onboardingBack"])
         XCTAssertTrue(app.buttons["choice-strength"].waitForExistence(timeout: 3), "back on the goal page")
         tap(app.buttons["onboardingBack"])
-        XCTAssertTrue(app.buttons["nameContinue"].waitForExistence(timeout: 3), "back on the name page")
+        XCTAssertTrue(app.buttons["nameSkip"].waitForExistence(timeout: 3), "back on the name page")
     }
 
     /// A name and a pull-up bar: the bar unlocks pull-ups; without it they're hidden. The voice primer
@@ -49,9 +49,9 @@ final class InteractionTests: XCTestCase {
         tap(app.buttons["allowCamera"])
         tap(app.buttons["phoneSetupSkip"], timeout: 10)
         tap(app.buttons["voiceOn"])
-        let summary = app.staticTexts["planSummary"]
-        XCTAssertTrue(summary.waitForExistence(timeout: 5))
-        XCTAssertTrue(summary.label.hasPrefix("3 exercises, about"), summary.label)
+        let summary = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '3 exercises, about'")).firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 5), "the plan reveal's title")
+        XCTAssertTrue(app.descendants(matching: .any)["planSummary"].exists)
         tap(app.buttons["planStart"])
         tap(app.buttons["allExercises"], timeout: 5)
         XCTAssertTrue(app.buttons["exerciseRow-pull-up"].waitForExistence(timeout: 5), "the bar unlocks pull-ups")
@@ -122,7 +122,9 @@ final class InteractionTests: XCTestCase {
         let chart = app.descendants(matching: .any)["rangeChart"].firstMatch
         XCTAssertTrue(chart.waitForExistence(timeout: 3))
         XCTAssertFalse(app.staticTexts["chartSelection"].exists)
-        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
+        // A short drag across the chart (it also takes a tap; through two sheets a drag is steadier).
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: chart.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)))
         XCTAssertTrue(app.staticTexts["chartSelection"].waitForExistence(timeout: 3),
                       "selecting a session shows its day and value in words")
         tap(app.buttons["historyDone"])
@@ -290,6 +292,7 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.buttons["answer-heart-no"].waitForExistence(timeout: 5))
         tap(app.buttons["continueButton"])
         XCTAssertTrue(waitForGone(app.buttons["continueButton"]))
+        scrollTo(app.buttons["settingWhatWeStore"], in: app)
         tap(app.buttons["settingWhatWeStore"])
         XCTAssertTrue(app.staticTexts["No video, ever"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["whatWeStore"].exists)
@@ -299,6 +302,7 @@ final class InteractionTests: XCTestCase {
     func testDeleteAllReturnsToDayOne() {
         let app = launch(["-demoSkipOnboarding", "YES", "-demoHistory", "14"])
         tap(app.buttons["openSettingsScreen"], timeout: 10)
+        scrollTo(app.buttons["settingDeleteAll"], in: app)
         tap(app.buttons["settingDeleteAll"])
         tap(app.buttons["cancelDeleteAll"])
         XCTAssertTrue(app.descendants(matching: .any)["settingsView"].exists, "Cancel keeps everything")
@@ -410,7 +414,7 @@ final class InteractionTests: XCTestCase {
             XCTAssertTrue(field.waitForExistence(timeout: 5))
             field.typeText(name)
         }
-        tap(app.buttons["nameContinue"])
+        tap(app.buttons[name == nil ? "nameSkip" : "nameContinue"])
         for choice in ["choice-strength", level, "choice-3", "choice-fullBody"] { tap(app.buttons[choice]) }
         for item in equipment { tap(app.buttons["equip-\(item)"]) }
         tap(app.buttons["equipmentContinue"])
@@ -424,6 +428,12 @@ final class InteractionTests: XCTestCase {
         tap(app.buttons["voiceNotNow"])
         tap(app.buttons["planStart"])
         XCTAssertTrue(app.descendants(matching: .any)["todayView"].waitForExistence(timeout: 5))
+    }
+
+    /// Lists build rows lazily: swipe up until the element exists (or give up after a few swipes).
+    private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
+        var tries = 0
+        while !element.exists && tries < 6 { app.swipeUp(); tries += 1 }
     }
 
     private func answerAll(_ app: XCUIApplication, _ answer: String) {

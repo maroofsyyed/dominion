@@ -20,7 +20,7 @@ final class DemoStateTests: XCTestCase {
         app.buttons["getStarted"].tap()
         XCTAssertTrue(app.textFields["nameField"].waitForExistence(timeout: 5))
         try audit("onboarding-name", app)
-        app.buttons["nameContinue"].tap()
+        app.buttons["nameSkip"].tap()
         XCTAssertTrue(app.buttons["choice-strength"].waitForExistence(timeout: 5))
         try audit("personalise-goal", app)
     }
@@ -28,7 +28,7 @@ final class DemoStateTests: XCTestCase {
     func testCameraPrimer() throws {
         let app = launch(["-demoResetOnboarding", "YES"])
         app.buttons["getStarted"].tap()
-        app.buttons["nameContinue"].tap()
+        app.buttons["nameSkip"].tap()
         for choice in ["choice-strength", "choice-regular", "choice-3", "choice-fullBody"] {
             XCTAssertTrue(app.buttons[choice].waitForExistence(timeout: 5)); app.buttons[choice].tap()
         }

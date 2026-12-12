@@ -134,6 +134,7 @@ FILE_TESTS = {
     "WorkoutModel.swift": ["testLiveLinesNeverEndTheSet", "testReviewLinesNeverAnswerForThePerson", "testNoMedicalWordsInCoachLines"],
     "LatencyHUD.swift": ["testWorkoutToggles"],
     "PhoneSetupView.swift": ["testCameraPrimer"],
+    "OnboardingStep.swift": ["testPersonalise", "testCameraPrimer", "testOnboardingBack"],
     "SettingsView.swift": ["testSettingsTogglesPersistAndReachTheWorkout", "testSettingsHealthAnswersAndWhatWeStore", "testDeleteAllReturnsToDayOne"],
     "SessionViews.swift": ["testUpNext", "testReveal"],
     "TodayView.swift": ["testTodayFirstRun", "testTodayWithHistory", "testTodayDone"],
