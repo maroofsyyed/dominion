@@ -34,7 +34,39 @@ translatable, accessible (VoiceOver reads the captions), and match the live coac
 | Audio | None (the app speaks) | Voice stays in sync with the coach |
 | Mistake clips | The same athlete, angle and set as the correct clip; exactly **one** fault, clearly visible but realistic, not cartoonish | The overlay can point at it; the person learns one thing at a time |
 
-## Model and workflow (OpenRouter, December 2026)
+## Route M: motion-driven generation (preferred, free model)
+The bake-off (12 Dec 2026) showed that text and image prompts can't reliably control depth: every Gemini
+squat stopped short of parallel and failed the gate. So the motion is no longer asked for; it's **given**:
+
+```
+driving motion (keypoints that pass FormEngine) → pose video ─┐
+                                                               ├→ Wan 2.2 Animate (animation mode) → clip
+approved hero athlete (Option 1 sheets)  ─────────────────────┘
+```
+
+- **Model:** Wan 2.2 Animate 14B (`Wan-AI/Wan2.2-Animate-14B`, Apache-2.0, open weights; diffusers
+  `WanAnimatePipeline`, mode `animate`): a reference image plus a pose video gives the reference person
+  performing that motion. Its successor Wan 2.2 Animate-2 (Aug 2026, Apache-2.0) takes a driving video
+  directly; try it if the pose route struggles.
+- **Driving motion, in order of preference:**
+  1. **maroof's own record-mode traces** (`Documents/Traces` on his phone): real reps, already labelled by
+     the script. A clean rep drives the correct clip; his scripted fault reps drive the mistake clips.
+     Use only traces that pass the gate (`dominion-eval`).
+  2. **Synthetic reference reps** (the ghost coach's traces, `Sources/FormEngine/Demo`), shaped to hit
+     the "demo aims for" targets in `VIDEO_PROMPTS.md`.
+- **Pose video:** render the trace as a skeleton video in the format Wan's preprocessing expects
+  (COCO-style body keypoints, its colour convention, 9:16 at the clip's frame rate), mapping our 19 Vision
+  joints to COCO. Keep the camera angle the spec prescribes. Faces aren't needed (neutral expression).
+- **Prompt:** only the look (LOOK + END blocks); the motion comes from the pose video.
+- **Compute:** a GPU with 24 GB or more (80 GB+ is comfortable for 14B). maroof has access to an
+  AMD MI300X (192 GB). Run it on ROCm PyTorch; AMD has published a Wan 2.2 on ROCm guide. Verify the
+  attention kernels on ROCm before batch runs. The model is free; only compute time is spent. The 8 GB Mac
+  can't run it.
+- **QA gate:** unchanged. The finished clip must pass FormEngine, and the mistake clip must fire only its fault.
+
+The text-to-video route below stays as a fallback for exercises where no good driving motion exists.
+
+## Route T: text and image to video (fallback; OpenRouter, December 2026)
 There's no public benchmark for exercise-form accuracy, so the model is chosen on the capabilities this
 job needs, then confirmed by a bake-off through the QA gate:
 - **Same athlete in every clip:** multi-reference generation from one hero image.
