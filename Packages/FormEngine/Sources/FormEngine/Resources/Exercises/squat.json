@@ -5,6 +5,10 @@
   "mode": "reps",
   "cameraView": "side",
   "setup": "Prop the phone at hip height, screen facing you, about 2.5 m to your side so your whole body is in frame. Stand tall to start.",
+  "watchPoints": [
+    "Chest up",
+    "Knees over toes"
+  ],
   "status": "draft",
   "harder": "lunge",
   "metrics": {

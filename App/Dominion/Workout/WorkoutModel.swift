@@ -80,6 +80,7 @@ final class WorkoutModel {
     let ghost: GhostReference?
     private(set) var ghostShowing: GhostPresentation?
     @ObservationIgnored private var ghostIntroPlayed = false
+    @ObservationIgnored private var isStopped = false
     /// Consecutive clean reps, for the flame. Resets on a fault.
     private(set) var cleanStreak = 0
 
@@ -184,6 +185,7 @@ final class WorkoutModel {
     }
 
     func stop() {
+        isStopped = true
         reviewTask?.cancel()
         restTask?.cancel()
         listener.stop()
@@ -305,7 +307,10 @@ final class WorkoutModel {
         }
         Task { [weak self] in
             guard let self else { return }
-            switch await listener.prepare() {
+            let availability = await listener.prepare()
+            // Closed while the permission prompt was up: never start the microphone for a gone screen.
+            guard !self.isStopped else { return }
+            switch availability {
             case let .unavailable(reason):
                 showVoiceNotice(reason)
             case .ready:

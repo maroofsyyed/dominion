@@ -39,6 +39,25 @@ reference bar is Apple Fitness+, Ladder, Future, Oura and Headspace, not a demo.
 | 11 | Day 2–7 | Optional reminders on their chosen days (ask after the first session, never at first launch); a widget with today's plan and training streak; rest timer as a Live Activity on the Lock Screen and Dynamic Island |
 | 12 | Paywall (designed, OFF) | Build the screen and StoreKit 2 plumbing behind a flag. Pricing, trial, what's free: **maroof decides**. Never shipped until he does |
 
+## Before the first workout: everything a new user meets, in order
+No account and no sign-up: Dominion works fully on the phone, so a sign-up screen would only add a step
+and a privacy question. Add "Sign in with Apple" only when sync or subscriptions need it (maroof decides).
+1. **Welcome** with the ghost coach doing a clean rep, and the promise in one line.
+2. **Name** (optional, first name only, used in spoken praise: "Nice set, Maroof").
+3. **Goal, level, days a week, focus areas**: large cards, ≤ 4 taps in total.
+4. **Equipment**: none / pull-up bar / dip bars / mat. Hides exercises the person can't do.
+5. **Safety check**: the 7 `SafetyGuard` questions, and the advice screen when needed.
+6. **Camera primer**, then the system camera permission; denied state with Open Settings.
+7. **Set up your phone**: a 3-step illustrated guide (hip height, 2.5 m away, side-on), then a live
+   setup check that turns green: the person learns the setup once, before any exercise.
+8. **Voice primer** (optional): how voice commands work, then the microphone and speech permissions only
+   if they turn them on. Skippable.
+9. **Plan reveal**: "Your first session: 3 exercises, about 12 minutes", built from steps 3–4.
+10. **Form preview before every new exercise**: the ghost coach plays one clean rep full screen with the
+    two things to watch ("Chest up", "Knees track over toes"), then "Got it". Say "show me" any time to
+    see it again. A real coach video replaces the figure later, only after it passes `dominion-eval`.
+Never ask for notifications, Health or reminders before the first session is done.
+
 ## Haptics and sound map
 | Event | Haptic | Sound |
 |---|---|---|
